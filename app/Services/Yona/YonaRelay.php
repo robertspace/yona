@@ -9,7 +9,6 @@ use App\Messaging\Inbound\Events\RecallEvent;
 use App\Messaging\Inbound\InboundAttachment;
 use App\Messaging\Inbound\InboundMessage;
 use App\Messaging\Inbound\InboundMessageWriter;
-use App\Messaging\Inbound\InboundSender;
 use App\Messaging\Inbound\MessageEventService;
 use App\Messaging\Inbound\ReplyReference;
 use App\Messaging\Stickers\StickerContent;
@@ -38,6 +37,7 @@ class YonaRelay
         private readonly MessageEventService $events,
         private readonly Friendships $friendships,
         private readonly MessageReceiptService $receipts,
+        private readonly YonaContactProfiles $profiles,
     ) {}
 
     public function deliver(Message $message): void
@@ -56,8 +56,10 @@ class YonaRelay
             return;
         }
 
+        $this->contactFor($recipientInbox->account, $sender);
+
         $sourceId = Yona::MESSAGE_SOURCE_PREFIX.$message->id;
-        $this->writer->write($recipientInbox, $this->senderOf($sender), new InboundMessage(
+        $this->writer->write($recipientInbox, $this->profiles->senderOf($sender), new InboundMessage(
             sourceId: $sourceId,
             text: $message->content,
             sentAt: $message->created_at,
@@ -81,11 +83,17 @@ class YonaRelay
     // Người dùng Yona trong hộp thư Yona của account, chưa có thì thêm (chưa mở hội thoại).
     public function contactFor(Account $account, User $person): ?ContactInbox
     {
-        return (new ContactInboxWithContactBuilder(
+        $contactInbox = (new ContactInboxWithContactBuilder(
             inbox: $this->inboxes->ensureForAccount($account),
-            contactAttributes: $this->senderOf($person)->contactAttributes(),
+            contactAttributes: $this->profiles->senderOf($person)->contactAttributes(),
             sourceId: Yona::contactSourceIdFor($person->id),
         ))->perform();
+
+        if ($contactInbox?->wasRecentlyCreated) {
+            $this->profiles->linkAvatar($contactInbox->contact, $person);
+        }
+
+        return $contactInbox;
     }
 
     public function react(Message $message, ?string $emoji): void
@@ -130,16 +138,6 @@ class YonaRelay
             ->where('source_id', Yona::contactSourceIdFor($sender->id))
             ->whereHas('contact', fn ($contact) => $contact->where('blocked', true))
             ->exists();
-    }
-
-    public function senderOf(User $user): InboundSender
-    {
-        return new InboundSender(
-            sourceId: Yona::contactSourceIdFor($user->id),
-            name: $user->availableName(),
-            avatarUrl: $user->avatarUrl() ?: null,
-            identifier: $user->username !== null ? '@'.$user->username : null,
-        );
     }
 
     private function relayEvent(Message $message, \Closure $event): void
