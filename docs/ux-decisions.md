@@ -227,3 +227,7 @@ Founder chốt: tính năng dành cho đội ngũ doanh nghiệp (nhân viên, t
 - **Bộ lọc kênh trong chuông:** hàng chip kênh (dùng chung `FilterChip`/`InboxFilterChip` với hàng chip của danh sách hội thoại) nằm ngay dưới tiêu đề bảng Thông báo, chọn được nhiều kênh; "Mọi kênh" = không lọc. Chọn chip thay vì menu thả xuống vì bảng chuông cuộn bên trong, menu nổi bị cắt khi danh sách ngắn, và chip chạm 44px trên điện thoại. Bộ lọc giữ nguyên khi đổi tab Chưa đọc/Tất cả và khi đóng mở lại chuông trong phiên.
 - **Hai nút áp đúng bộ lọc:** "Đánh dấu đã đọc" và "Xóa" ở đầu bảng; không lọc thì áp mọi kênh như trước. Đánh dấu đã đọc tắt cả chấm chưa đọc của hội thoại trong các kênh đó (chuông đếm cả hai), kênh khác giữ nguyên. Xóa chỉ xoá thông báo, chấm chưa đọc của hội thoại vẫn còn cho tới khi đọc. Không hỏi xác nhận, giống trang thông báo đầy đủ.
 - **Menu từng kênh ở sidebar máy tính:** chuột phải vào kênh, hoặc nút ba chấm hiện khi rê chuột (luôn hiện trên màn cảm ứng), có "Đánh dấu đã đọc thông báo của kênh này". Điện thoại không mở ngăn kéo sidebar nên dùng bộ lọc trong chuông.
+
+## Hồ sơ người dùng Yona trong hộp thư người khác (01/11/2026)
+
+- Người dùng đổi tên, `@username` hoặc ảnh thì mọi hộp thư đang có họ đổi theo, kể cả hội thoại cũ. Ảnh đọc thẳng từ hồ sơ nên hiện ngay; tên cập nhật theo lô ở nền và **không đẩy realtime**: người đang mở hộp thư thấy tên mới ở lần tải danh sách kế tiếp. Chấp nhận độ trễ này để một người có hàng nghìn bạn đổi tên không bắn hàng nghìn sự kiện.
