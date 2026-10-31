@@ -255,7 +255,7 @@ export default function ChatList({
                 // rộng nhất bên trong và tràn khỏi màn hình điện thoại, không cuộn ngang được.
                 className={`flex flex-col flex-shrink-0 min-w-0 conversations-list-wrap bg-n-surface-list relative ${
                     showConversationList ? '' : 'hidden'
-                } ${isOnExpandedLayout ? 'basis-full' : 'w-[340px] 2xl:w-[412px]'}`}
+                } ${isOnExpandedLayout ? 'basis-full' : 'w-[310px] 2xl:w-[372px]'}`}
             >
                 <ChatListHeader
                     pageTitle={pageTitle}
