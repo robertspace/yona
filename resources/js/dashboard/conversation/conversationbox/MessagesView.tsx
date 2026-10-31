@@ -81,6 +81,7 @@ export default function MessagesView() {
 
     const currentChat = selectedConversation!;
     const chatWallpaperSettings = useChatWallpaperSettings();
+    const wallpaperBackground = wallpaperStyle(effectiveWallpaper(chatWallpaperSettings, currentChat.id));
     // Hội thoại chờ do bot giữ đã có băng bàn giao riêng ở khung trả lời.
     const awaitsAcceptance =
         currentChat.status === STATUS_TYPE.PENDING && currentChat.meta.assignee_type !== AGENT_BOT_ASSIGNEE_TYPE;
@@ -214,7 +215,12 @@ export default function MessagesView() {
     };
 
     return (
-        <div ref={messagesViewRef} className="flex flex-col justify-between flex-grow h-full min-w-0 m-0">
+        <div
+            ref={messagesViewRef}
+            className="group/messages-view flex flex-col justify-between flex-grow h-full min-w-0 m-0"
+            style={wallpaperBackground}
+            data-wallpaper={wallpaperBackground ? '' : undefined}
+        >
             <div ref={topBannerRef}>
                 {inbox?.reauthorization_required && (
                     <Banner
@@ -234,7 +240,7 @@ export default function MessagesView() {
             <MessageList
                 ref={conversationPanelRef}
                 className="conversation-panel flex-shrink flex-grow basis-px flex flex-col overflow-y-auto relative h-full m-0 pb-4"
-                backgroundStyle={wallpaperStyle(effectiveWallpaper(chatWallpaperSettings, currentChat.id))}
+                hasWallpaper={wallpaperBackground !== undefined}
                 messages={messages}
                 channelType={inbox?.channel_type ?? null}
                 inboxCapabilities={inbox?.capabilities ?? []}
@@ -264,7 +270,7 @@ export default function MessagesView() {
                     </li>
                 }
             />
-            <div className="flex relative flex-col bg-n-surface-canvas pb-[env(safe-area-inset-bottom)]">
+            <div className="flex relative flex-col bg-n-surface-canvas group-data-[wallpaper]/messages-view:bg-transparent pb-[env(safe-area-inset-bottom)]">
                 {scrollToLatest.isAwayFromLatest ? (
                     <ScrollToLatestButton unseenCount={scrollToLatest.unseenCount} onClick={scrollToLatest.jump} />
                 ) : null}

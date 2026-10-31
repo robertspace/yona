@@ -1,5 +1,4 @@
 import { forwardRef, Fragment, useMemo } from 'react';
-import type { CSSProperties } from 'react';
 import { messageSentAt } from 'dashboard/conversation/messageTime';
 import type { ReactNode, UIEventHandler } from 'react';
 import { fromUnixTime, isToday } from 'date-fns';
@@ -34,8 +33,8 @@ interface MessageListProps {
     chatAttachments?: MessageAttachment[];
     firstUnreadId?: number | null;
     className?: string;
-    // Hình nền khung chat: thay nền mặc định của danh sách, vạch ngày đổi sang dạng viên để đọc được trên nền.
-    backgroundStyle?: CSSProperties;
+    // Khung chat có hình nền (vẽ ở khung ngoài): danh sách trong suốt, vạch ngày đổi sang dạng viên để đọc được trên nền.
+    hasWallpaper?: boolean;
     beforeAll?: ReactNode;
     unreadBadge?: ReactNode;
     after?: ReactNode;
@@ -110,7 +109,7 @@ const MessageList = forwardRef<HTMLUListElement, MessageListProps>(function Mess
         chatAttachments = [],
         firstUnreadId = null,
         className = '',
-        backgroundStyle,
+        hasWallpaper = false,
         beforeAll,
         unreadBadge,
         after,
@@ -139,9 +138,8 @@ const MessageList = forwardRef<HTMLUListElement, MessageListProps>(function Mess
     return (
         <ul
             ref={ref}
-            className={`group/message-list px-4 bg-n-surface-1 ${className}`}
-            style={backgroundStyle}
-            data-wallpaper={backgroundStyle ? '' : undefined}
+            className={`group/message-list px-4 ${hasWallpaper ? '' : 'bg-n-surface-1'} ${className}`}
+            data-wallpaper={hasWallpaper ? '' : undefined}
             onScroll={onScroll}
         >
             {beforeAll}
