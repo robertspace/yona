@@ -104,7 +104,7 @@ class YonaContactProfiles
         DB::transaction(function () use ($links, $avatarUrl, $contactIds, $contactsWithCopies) {
             if ($avatarUrl === '') {
                 $links->delete();
-                $contactsWithCopies->each(fn (Contact $contact) => $contact->removeAvatar());
+                $contactsWithCopies->eachById(fn (Contact $contact) => $contact->removeAvatar());
 
                 return;
             }
@@ -113,7 +113,7 @@ class YonaContactProfiles
 
             Contact::query()->whereIn('id', $contactIds)->with('avatar')
                 ->whereDoesntHave('avatar', fn ($avatar) => $avatar->whereNull('path'))
-                ->each(fn (Contact $contact) => $contact->linkAvatar($avatarUrl));
+                ->eachById(fn (Contact $contact) => $contact->linkAvatar($avatarUrl));
         });
     }
 }
