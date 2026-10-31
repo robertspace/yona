@@ -46,6 +46,7 @@ use App\Services\Email\SocketMailServerProbe;
 use App\Services\Email\Verification\MailDomainResolver;
 use App\Services\Email\Verification\TimeLimitedMailDomainResolver;
 use App\Services\Stickers\StickerLibraryManager;
+use App\Services\Yona\YonaContactProfiles;
 use App\Support\MessengerBridgeLog;
 use App\Support\Queue\SlowJobBreakdown;
 use App\Support\SharedModels;
@@ -134,6 +135,7 @@ class AppServiceProvider extends ServiceProvider
         $this->refreshConversationTabCountsOnChange();
         $this->scopeSharedModels();
         $this->registerOpsAlerts();
+        $this->syncYonaContactsOnProfileChange();
         // Polymorphic type lưu đúng tên lớp Ruby ('Channel::Api',
         // 'User', 'Contact'…) để DB + payload API khớp bản gốc.
         Relation::morphMap([
@@ -170,6 +172,16 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(JobFailed::class, AlertOnJobFailure::class);
         Event::listen(LongWaitDetected::class, AlertOnLongWaitDetected::class);
         SlowJobBreakdown::register($this->app['events']);
+    }
+
+    // Đổi ảnh đại diện chỉ chạm updated_at của user (Avatarable), nên lượt lưu chỉ đổi mỗi cột đó cũng tính.
+    private function syncYonaContactsOnProfileChange(): void
+    {
+        User::updated(function (User $user): void {
+            if ($user->wasChanged(['name', 'display_name', 'username']) || array_keys($user->getChanges()) === ['updated_at']) {
+                $this->app->make(YonaContactProfiles::class)->syncFor($user);
+            }
+        });
     }
 
     private function scopeSharedModels(): void
