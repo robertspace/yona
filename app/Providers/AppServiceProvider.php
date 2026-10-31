@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Database\PostgresConnection;
 use App\Finders\ConversationFinder;
 use App\Http\RateLimiting\MessagingRateLimiters;
+use App\Jobs\Yona\SyncContactProfilesJob;
 use App\Listeners\Alerts\AlertOnJobFailure;
 use App\Listeners\Alerts\AlertOnLongWaitDetected;
 use App\Livewire\Pulse\SearchOutboxCard;
@@ -46,7 +47,6 @@ use App\Services\Email\SocketMailServerProbe;
 use App\Services\Email\Verification\MailDomainResolver;
 use App\Services\Email\Verification\TimeLimitedMailDomainResolver;
 use App\Services\Stickers\StickerLibraryManager;
-use App\Services\Yona\YonaContactProfiles;
 use App\Support\MessengerBridgeLog;
 use App\Support\Queue\SlowJobBreakdown;
 use App\Support\SharedModels;
@@ -174,14 +174,16 @@ class AppServiceProvider extends ServiceProvider
         SlowJobBreakdown::register($this->app['events']);
     }
 
-    // Đổi ảnh đại diện chỉ chạm updated_at của user (Avatarable), nên lượt lưu chỉ đổi mỗi cột đó cũng tính.
     private function syncYonaContactsOnProfileChange(): void
     {
-        User::updated(function (User $user): void {
-            if ($user->wasChanged(['name', 'display_name', 'username']) || array_keys($user->getChanges()) === ['updated_at']) {
-                $this->app->make(YonaContactProfiles::class)->syncFor($user);
+        $dispatch = fn (User $user) => SyncContactProfilesJob::dispatch($user->id)->afterCommit();
+
+        User::updated(function (User $user) use ($dispatch): void {
+            if ($user->wasChanged(['name', 'display_name', 'username'])) {
+                $dispatch($user);
             }
         });
+        Event::listen('eloquent.'.User::AVATAR_CHANGED_EVENT.': '.User::class, $dispatch);
     }
 
     private function scopeSharedModels(): void

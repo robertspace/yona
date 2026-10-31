@@ -15,6 +15,9 @@ trait Avatarable
 {
     public const ALLOWED_AVATAR_CONTENT_TYPES = AvatarContentType::ALLOWED;
 
+    // Model event riêng: nơi khác nghe "eloquent.avatarChanged: <lớp>" thay vì đoán từ updated_at.
+    public const AVATAR_CHANGED_EVENT = 'avatarChanged';
+
     public function avatar(): MorphOne
     {
         return $this->morphOne(Attachment::class, 'attachable');
@@ -64,6 +67,20 @@ trait Avatarable
         );
     }
 
+    // Ảnh của chủ khác (vd. liên hệ trỏ tới ảnh hồ sơ người dùng): chỉ giữ URL, không sao chép tệp.
+    public function linkAvatar(string $url): void
+    {
+        $this->avatar?->delete();
+
+        $this->avatar()->create([
+            'account_id' => $this->account_id ?? null,
+            'file_type' => Attachment::FILE_TYPE_IMAGE,
+            'external_url' => $url,
+        ]);
+
+        $this->saveOwnerAfterAvatarChange();
+    }
+
     private function avatarDirectory(): string
     {
         return sprintf('avatars/%s/%d', Str::snake(class_basename($this)), $this->id);
@@ -103,5 +120,7 @@ trait Avatarable
         if (! $this->isDirty()) {
             $this->touch();
         }
+
+        $this->fireModelEvent(self::AVATAR_CHANGED_EVENT, false);
     }
 }

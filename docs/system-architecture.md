@@ -525,13 +525,28 @@ Yona khai năng lực, có service gửi, có hành động ra ngoài, và tin �
   `user_id` từ `source_id` của liên hệ), dựng `InboundMessage` (chữ, sticker, đính
   kèm dạng URL ngoài, trả lời trích dẫn theo `source_id` tin gốc) rồi ghi qua
   `InboundMessageWriter::write()`, tức đường vào chung của mọi kênh (mục 3, "Tin
-  đến và sự kiện"). Người gửi xuất hiện bên kia là `InboundSender` mang tên, ảnh và
-  `@username`. Sau đó gán `source_id` cho tin gốc.
+  đến và sự kiện"). Liên hệ người gửi ở bên kia dựng qua `contactFor()` trước khi
+  ghi tin. Sau đó gán `source_id` cho tin gốc.
 - `react()` / `recall()`: phát `ReactionEvent` / `RecallEvent` vào hộp thư bên kia
   qua `MessageEventService::apply()`.
 - `openWith(Account, User)`: mở (hoặc lấy lại) hội thoại với một người dùng trong
   hộp thư Yona của mình, qua `ContactInboxWithContactBuilder` +
   `IncomingConversationResolver::resolve()`.
+
+### Hồ sơ liên hệ: `App\Services\Yona\YonaContactProfiles`
+
+- Liên hệ kênh Yona là hình chiếu hồ sơ người dùng (`senderOf()`): tên
+  (`availableName()`) và `@username` chép vào `contacts.name` / `identifier` vì tìm
+  kiếm và sắp xếp đọc thẳng bảng này; ảnh **không** sao chép, liên hệ giữ một đính
+  kèm chỉ có `external_url` trỏ tới ảnh hồ sơ (`Avatarable::linkAvatar()`).
+- Người dùng đổi tên, `@username` (`User::updated`) hoặc ảnh (model event
+  `avatarChanged` của `Avatarable`) → `App\Jobs\Yona\SyncContactProfilesJob` (một
+  job chờ cho mỗi người) → `syncFor()` cập nhật theo lô: số câu truy vấn không phụ
+  thuộc số hộp thư đang có người đó. Ghi lô không phát `contact.updated`; tìm kiếm
+  riêng nhận thay đổi qua `SearchOutbox::recordUpserts()`. `@username` trùng với một
+  liên hệ khác trong cùng account thì giữ nguyên ở account đó.
+- `php artisan yona:sync-contact-profiles`: đưa liên hệ tạo trước khi có đồng bộ về
+  hồ sơ hiện tại (đổi bản sao ảnh cũ thành link). Chạy lại không đổi gì thêm.
 
 ### Route
 

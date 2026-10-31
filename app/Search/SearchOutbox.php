@@ -5,6 +5,7 @@ namespace App\Search;
 use App\Jobs\Search\ProcessSearchOutboxJob;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,6 +31,23 @@ final class SearchOutbox
     public function recordUpsert(Model $model): void
     {
         $this->record($model, self::OPERATION_UPSERT);
+    }
+
+    // Cho các đường ghi hàng loạt bằng query builder (không qua hook của model).
+    /** @param Collection<int, Model> $models */
+    public function recordUpserts(Collection $models): void
+    {
+        $documents = $models->filter(fn (Model $model) => $model->isSearchDocument());
+
+        if (! $this->enabled() || $documents->isEmpty()) {
+            return;
+        }
+
+        $documents->first()->getConnection()->table(self::TABLE)->insert(
+            $documents->map(fn (Model $model) => $this->row($model, self::OPERATION_UPSERT))->values()->all(),
+        );
+
+        ProcessSearchOutboxJob::dispatchSoon();
     }
 
     public function recordRemoval(Model $model): void
@@ -104,13 +122,19 @@ final class SearchOutbox
         }
 
         // Cùng kết nối với model: nằm trong transaction của thay đổi.
-        $model->getConnection()->table(self::TABLE)->insert([
+        $model->getConnection()->table(self::TABLE)->insert($this->row($model, $operation));
+
+        ProcessSearchOutboxJob::dispatchSoon();
+    }
+
+    /** @return array<string, mixed> */
+    private function row(Model $model, string $operation): array
+    {
+        return [
             'account_id' => $model->getAttribute('account_id'),
             'document_type' => SearchTarget::forModel($model)->value,
             'document_id' => $model->getKey(),
             'operation' => $operation,
-        ]);
-
-        ProcessSearchOutboxJob::dispatchSoon();
+        ];
     }
 }

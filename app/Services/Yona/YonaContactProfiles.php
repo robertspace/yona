@@ -2,50 +2,118 @@
 
 namespace App\Services\Yona;
 
-use App\Jobs\Avatar\AvatarFromUrlJob;
 use App\Messaging\Inbound\InboundSender;
+use App\Models\Attachment;
+use App\Models\Channel\Yona;
 use App\Models\Contact;
+use App\Models\ContactInbox;
 use App\Models\User;
+use App\Search\SearchOutbox;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
-// Liên hệ kênh Yona là bản chụp hồ sơ người dùng lúc mới nhắn. Người đó đổi tên, @username
-// hoặc ảnh đại diện thì mọi bản chụp trong hộp thư của người khác phải theo.
+// Liên hệ kênh Yona là hình chiếu hồ sơ một người dùng vào hộp thư người khác. Tên và @username
+// được chép vào liên hệ (tìm kiếm, sắp xếp cần chúng nằm trong bảng contacts); ảnh thì không:
+// liên hệ chỉ giữ link tới ảnh hồ sơ. Người đó đổi hồ sơ thì cập nhật theo lô, số câu truy vấn
+// không phụ thuộc số người đang có họ trong hộp thư.
 class YonaContactProfiles
 {
-    public function __construct(private readonly YonaRelay $relay) {}
+    public function __construct(private readonly SearchOutbox $searchOutbox) {}
+
+    public function senderOf(User $user): InboundSender
+    {
+        return new InboundSender(
+            sourceId: Yona::contactSourceIdFor($user->id),
+            name: $user->availableName(),
+            identifier: $user->username !== null ? '@'.$user->username : null,
+        );
+    }
+
+    public function linkAvatar(Contact $contact, User $user): void
+    {
+        $this->syncAvatars(collect([$contact->id]), $user->avatarUrl());
+    }
 
     public function syncFor(User $user): void
     {
-        $profile = $this->relay->senderOf($user);
+        $contactIds = ContactInbox::query()
+            ->where('source_id', Yona::contactSourceIdFor($user->id))
+            ->whereHas('inbox', fn ($inbox) => $inbox->where('channel_type', 'Channel::Yona'))
+            ->pluck('contact_id');
 
-        Contact::query()
-            ->whereHas('contactInboxes', fn ($contactInbox) => $contactInbox
-                ->where('source_id', $profile->sourceId)
-                ->whereHas('inbox', fn ($inbox) => $inbox->where('channel_type', 'Channel::Yona')))
-            ->with('avatar')
-            ->each(fn (Contact $contact) => $this->syncContact($contact, $profile));
-    }
-
-    private function syncContact(Contact $contact, InboundSender $profile): void
-    {
-        $contact->fill(array_filter(['name' => $profile->name, 'identifier' => $profile->identifier]));
-
-        if ($contact->isDirty()) {
-            $contact->save();
-        }
-
-        $this->syncAvatar($contact, $profile->avatarUrl);
-    }
-
-    private function syncAvatar(Contact $contact, ?string $avatarUrl): void
-    {
-        if ($avatarUrl === null) {
-            $contact->removeAvatar();
-
+        if ($contactIds->isEmpty()) {
             return;
         }
 
-        if (($contact->additional_attributes['avatar_url_hash'] ?? null) !== hash('sha256', $avatarUrl)) {
-            AvatarFromUrlJob::dispatch($contact, $avatarUrl);
+        $profile = $this->senderOf($user);
+        $changedIds = $this->rename($contactIds, (string) $profile->name)->merge($this->reidentify($contactIds, $profile->identifier));
+
+        $this->searchOutbox->recordUpserts(Contact::query()->whereIn('id', $changedIds->unique())->get(['id', 'account_id']));
+        $this->syncAvatars($contactIds, $user->avatarUrl());
+    }
+
+    /** @return Collection<int, int> */
+    private function rename(Collection $contactIds, string $name): Collection
+    {
+        return $this->updateWhereDistinct($contactIds, 'name', $name);
+    }
+
+    /** @return Collection<int, int> */
+    private function reidentify(Collection $contactIds, ?string $identifier): Collection
+    {
+        if ($identifier === null) {
+            return collect();
         }
+
+        // identifier là duy nhất trong một account: account nào đã có liên hệ khác giữ @username
+        // này thì để nguyên, tránh câu UPDATE cả lô vỡ vì một dòng.
+        return $this->updateWhereDistinct($contactIds, 'identifier', $identifier, fn ($query) => $query->whereNotExists(
+            fn ($taken) => $taken->from('contacts as holder')
+                ->whereColumn('holder.account_id', 'contacts.account_id')
+                ->where('holder.identifier', $identifier),
+        ));
+    }
+
+    /** @return Collection<int, int> */
+    private function updateWhereDistinct(Collection $contactIds, string $column, string $value, ?\Closure $constrain = null): Collection
+    {
+        $stale = Contact::query()
+            ->whereIn('id', $contactIds)
+            ->whereRaw("{$column} IS DISTINCT FROM ?", [$value])
+            ->when($constrain, $constrain)
+            ->pluck('id');
+
+        if ($stale->isNotEmpty()) {
+            Contact::query()->whereIn('id', $stale)->update([$column => $value, 'updated_at' => now()]);
+        }
+
+        return $stale;
+    }
+
+    private function syncAvatars(Collection $contactIds, string $avatarUrl): void
+    {
+        $links = Attachment::query()
+            ->where('attachable_type', (new Contact)->getMorphClass())
+            ->whereIn('attachable_id', $contactIds)
+            ->whereNull('path');
+
+        // Bản sao tải về từ trước khi có link thì đi qua model để tệp trên đĩa được xoá theo.
+        $contactsWithCopies = Contact::query()->whereIn('id', $contactIds)->with('avatar')
+            ->whereHas('avatar', fn ($avatar) => $avatar->whereNotNull('path'));
+
+        DB::transaction(function () use ($links, $avatarUrl, $contactIds, $contactsWithCopies) {
+            if ($avatarUrl === '') {
+                $links->delete();
+                $contactsWithCopies->each(fn (Contact $contact) => $contact->removeAvatar());
+
+                return;
+            }
+
+            $links->update(['external_url' => $avatarUrl, 'updated_at' => now()]);
+
+            Contact::query()->whereIn('id', $contactIds)->with('avatar')
+                ->whereDoesntHave('avatar', fn ($avatar) => $avatar->whereNull('path'))
+                ->each(fn (Contact $contact) => $contact->linkAvatar($avatarUrl));
+        });
     }
 }
