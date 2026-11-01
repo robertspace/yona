@@ -22,7 +22,10 @@ class ReplyPublisher
 
     private const TYPING_REFRESH_SECONDS = 5;
 
-    public function __construct(private readonly PendingPermissions $pendingPermissions) {}
+    public function __construct(
+        private readonly PendingPermissions $pendingPermissions,
+        private readonly AssistantGroupMembers $groupMembers,
+    ) {}
 
     /** @param  array<string, mixed>  $event */
     public function publish(array $event): void
@@ -70,7 +73,12 @@ class ReplyPublisher
         }
 
         try {
-            (new MessageBuilder($assistant, $conversation, ['content' => $content]))->perform();
+            $mentions = $this->groupMembers->mentionedIn($conversation, $content);
+
+            (new MessageBuilder($assistant, $conversation, [
+                'content' => $content,
+                ...($mentions !== [] ? ['content_attributes' => ['mentions' => $mentions]] : []),
+            ]))->perform();
         } catch (Throwable $error) {
             Cache::forget($this->postedKey($messageId));
 
