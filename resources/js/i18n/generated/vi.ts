@@ -13092,7 +13092,7 @@ const messages: Record<string, unknown> = {
         }
     },
     "YONA_AGENT": {
-        "PERMISSION_REQUEST": ":description\n\n:preview\n\nTrả lời *allow* hoặc *deny*."
+        "PERMISSION_REQUEST": ":description\n\n:preview\n\nTrả lời *allow* để cho phép hoặc *deny* để từ chối."
     }
 };
 
