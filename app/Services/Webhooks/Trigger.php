@@ -7,6 +7,7 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Services\Messages\StatusUpdateService;
 use App\Support\SafeHttp;
+use App\Support\TimestampedSignature;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -97,7 +98,7 @@ class Trigger
         if (filled($this->secret)) {
             $timestamp = (string) now()->getTimestamp();
             $signedValues['Timestamp'] = $timestamp;
-            $signedValues['Signature'] = 'sha256='.hash_hmac('sha256', "{$timestamp}.{$body}", (string) $this->secret);
+            $signedValues['Signature'] = TimestampedSignature::sign((string) $this->secret, $timestamp, $body);
         }
 
         foreach (self::HEADER_PREFIXES as $prefix) {

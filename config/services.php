@@ -105,6 +105,14 @@ return [
         'api_secret' => env('LIVEKIT_API_SECRET'),
     ],
 
+    // Yona Agent: trợ lý chạy ngoài, gọi qua API ký HMAC (client ký). Bridge ở
+    // App\Services\Integrations\YonaAgent; thiếu secret thì bridge không gửi gì.
+    'yona_agent' => [
+        'api_url' => env('YONA_AGENT_API_URL'),
+        'kid' => env('YONA_AGENT_KID'),
+        'secret' => env('YONA_AGENT_SECRET'),
+    ],
+
     'microsoft_mail' => [
         'client_id' => env('MICROSOFT_MAIL_CLIENT_ID'),
         'client_secret' => env('MICROSOFT_MAIL_CLIENT_SECRET'),

@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\Webhooks\TiktokController as TiktokWebhooksControll
 use App\Http\Controllers\Api\Webhooks\TwilioController as TwilioWebhooksController;
 use App\Http\Controllers\Api\Webhooks\TwitterController as TwitterWebhooksController;
 use App\Http\Controllers\Api\Webhooks\WhatsappController as WhatsappWebhooksController;
+use App\Http\Controllers\Api\Webhooks\YonaAgentController as YonaAgentWebhooksController;
 use App\Http\Controllers\Api\Webhooks\ZaloController as ZaloWebhooksController;
 use App\Http\Controllers\Calls\TelemetryController;
 use App\Http\Controllers\Platform\Api\V1\AccountsController as PlatformAccountsController;
@@ -174,6 +175,14 @@ Route::post('/webhooks/zalo', ZaloWebhooksController::class)
 // tin và trạng thái phiên về đây; xác thực bằng secret dùng chung trên header.
 Route::post('/webhooks/messenger-personal', MessengerPersonalWebhooksController::class)
     ->middleware(VerifyMessengerBridgeSecret::class);
+
+// Bridge Yona Agent: Agent Bot của hộp thư báo tin mới (ký bằng secret của bot) và agent báo
+// câu trả lời (ký bằng secret client); mỗi đầu tự kiểm chữ ký.
+Route::post('/webhooks/yona-agent/bots/{agentBot}', [YonaAgentWebhooksController::class, 'botEvent'])
+    ->whereNumber('agentBot')
+    ->name('webhooks.yona-agent.bot');
+Route::post('/webhooks/yona-agent/events', [YonaAgentWebhooksController::class, 'agentEvent'])
+    ->name('webhooks.yona-agent.events');
 
 // Nhà cung cấp phòng media (cuộc gọi) báo vào/ra phòng; driver theo {provider} trong
 // config/calls.php tự kiểm chữ ký.
