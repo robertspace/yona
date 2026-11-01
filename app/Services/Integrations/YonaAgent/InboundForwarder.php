@@ -22,6 +22,7 @@ class InboundForwarder
     public function __construct(
         private readonly YonaAgentClient $client,
         private readonly PendingPermissions $pendingPermissions,
+        private readonly AssistantGroupMembers $groupMembers,
     ) {}
 
     public function forward(Conversation $conversation, Message $stored): void
@@ -59,7 +60,10 @@ class InboundForwarder
         $this->client->call('message.send', [
             'conversationId' => $key,
             'chatKind' => $isGroup ? 'group' : 'direct',
-            ...($isGroup ? ['mentionsAgent' => $this->mentionsAssistant($conversation, $message)] : []),
+            ...($isGroup ? [
+                'mentionsAgent' => $this->mentionsAssistant($conversation, $message),
+                'chatMembers' => array_column($this->groupMembers->of($conversation), 'name'),
+            ] : []),
             'sender' => $sender,
             'text' => (string) $message->content,
         ]);
