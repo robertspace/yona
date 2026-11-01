@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'ACCOUNT_CONFIGURATION' => [
+        'LABEL' => 'Account bot',
+        'DESCRIPTION' => 'A superadmin configures the bot for this account. Each channel can only enable or disable the configured bot.',
+        'NONE' => 'No bot configured for this account',
+        'ENABLE_CHANNEL' => 'Enable the bot on this channel',
+        'CHANNEL_HINT' => 'Enable or disable the bot in each channel settings.',
+    ],
     'HEADER' => 'Bots',
     'LOADING_EDITOR' => 'Loading editor...',
     'DESCRIPTION' => 'Agent Bots are like the most fabulous members of your team. They can handle the small stuff, so you can focus on the stuff that matters. Give them a try. You can manage your bots from this page or create new ones using the \'Add Bot\' button.',
@@ -15,13 +22,13 @@ return [
         'ERROR_DELETE' => 'Error deleting bot avatar, please try again',
     ],
     'BOT_CONFIGURATION' => [
-        'TITLE' => 'Select an agent bot',
-        'DESC' => 'Assign an Agent Bot to your inbox. They can handle initial conversations and transfer them to a live agent when necessary.',
+        'TITLE' => 'Bot on this channel',
+        'DESC' => 'The bot comes from the account configuration. This channel can only enable or disable it.',
         'SUBMIT' => 'Update',
         'DISCONNECT' => 'Disconnect bot',
-        'SUCCESS_MESSAGE' => 'Successfully updated the agent bot.',
+        'SUCCESS_MESSAGE' => 'Bot status updated.',
         'DISCONNECTED_SUCCESS_MESSAGE' => 'Successfully disconnected the agent bot.',
-        'ERROR_MESSAGE' => 'Could not update the agent bot. Please try again.',
+        'ERROR_MESSAGE' => 'Could not update the bot status. Please try again.',
         'DISCONNECTED_ERROR_MESSAGE' => 'Could not disconnect the agent bot. Please try again.',
         'SELECT_PLACEHOLDER' => 'Select bot',
     ],

@@ -77,9 +77,9 @@ final class AssignmentService
             return null;
         }
 
-        return AgentBot::query()
-            ->accessibleTo($this->conversation->account)
-            ->whereKey((int) $this->assigneeId)
-            ->first();
+        $inbox = $this->conversation->inbox;
+        $configured = $inbox->activeBot() ? $inbox->agentBot : null;
+
+        return $configured?->id === (int) $this->assigneeId ? $configured : null;
     }
 }

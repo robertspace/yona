@@ -9,6 +9,7 @@ use Database\Factories\AccountFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -263,6 +264,11 @@ class Account extends Model
     public function agentBots(): HasMany
     {
         return $this->hasMany(AgentBot::class);
+    }
+
+    public function agentBot(): BelongsTo
+    {
+        return $this->belongsTo(AgentBot::class);
     }
 
     public function dashboardApps(): HasMany

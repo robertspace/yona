@@ -5,8 +5,10 @@ namespace App\Http\Controllers\SuperAdmin;
 use App\Jobs\DeleteObjectJob;
 use App\Models\Account;
 use App\Models\AccountUser;
+use App\Models\AgentBot;
 use App\Models\User;
 use App\Services\Admin\Operations\AccountSuspension;
+use App\Services\AgentBots\AccountBotConfiguration;
 use App\Support\SuperAdmin\Dashboard;
 use App\Support\SuperAdmin\Dashboards\AccountDashboard;
 use App\Support\SuperAdminArea;
@@ -14,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class AccountsController extends ResourceController
@@ -52,10 +55,44 @@ class AccountsController extends ResourceController
 
         $record->name = $payload['name'] ?? $record->name;
         $record->locale = $payload['locale'] ?? $record->locale;
+        if (array_key_exists('agentBot', $payload)) {
+            app(AccountBotConfiguration::class)->select(
+                $record,
+                filled($payload['agentBot']) && (int) $payload['agentBot'] !== 0 ? (int) $payload['agentBot'] : null,
+            );
+        }
 
         if (array_key_exists('status', $payload)) {
             $this->applyStatus($record, $payload);
         }
+    }
+
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        return DB::transaction(function () use ($request, $id) {
+            $response = parent::update($request, $id);
+            app(AccountBotConfiguration::class)->releaseObsoleteAssignments(Account::query()->findOrFail($id));
+
+            return $response;
+        });
+    }
+
+    protected function formFields(Model $record): array
+    {
+        return array_map(function (array $field) use ($record) {
+            if ($field['name'] !== 'agentBot') {
+                return $field;
+            }
+
+            $field['value'] ??= '0';
+            $field['options'] = [
+                ['value' => '0', 'label' => __('agent_bots.ACCOUNT_CONFIGURATION.NONE')],
+                ...AgentBot::query()->accessibleTo($record->exists ? $record : null)->orderBy('name')->get()
+                    ->map(fn (AgentBot $bot) => ['value' => (string) $bot->id, 'label' => "#{$bot->id} {$bot->name}"])->all(),
+            ];
+
+            return $field;
+        }, parent::formFields($record));
     }
 
     // Xoá account chạy nền như bản gốc (DeleteObjectJob) vì kéo theo cả cây dữ liệu.

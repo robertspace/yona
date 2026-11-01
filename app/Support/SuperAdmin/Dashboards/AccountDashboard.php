@@ -3,6 +3,7 @@
 namespace App\Support\SuperAdmin\Dashboards;
 
 use App\Models\Account;
+use App\Models\AgentBot;
 use App\Services\Admin\Operations\AccountActivity;
 use App\Services\Admin\Operations\AccountSuspension;
 use App\Support\SuperAdmin\Dashboard;
@@ -22,6 +23,7 @@ class AccountDashboard extends Dashboard
         return [
             'id' => 'number',
             'name' => 'string',
+            'agentBot' => 'belongs_to',
             'created_at' => 'date_time',
             'updated_at' => 'date_time',
             'users' => 'count_field',
@@ -47,18 +49,19 @@ class AccountDashboard extends Dashboard
 
     public function showPageAttributes(): array
     {
-        return ['id', 'name', 'created_at', 'updated_at', 'locale', 'status', 'suspension_history', 'conversations', 'account_users'];
+        return ['id', 'name', 'agentBot', 'created_at', 'updated_at', 'locale', 'status', 'suspension_history', 'conversations', 'account_users'];
     }
 
     public function formAttributes(): array
     {
-        return ['name', 'locale', 'status', 'suspension_category', 'suspension_reason'];
+        return ['name', 'agentBot', 'locale', 'status', 'suspension_category', 'suspension_reason'];
     }
 
     public function validationRules(Model $record): array
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'agentBot' => ['nullable', 'integer', Rule::in([0, ...AgentBot::query()->accessibleTo($record->exists ? $record : null)->pluck('id')->all()])],
             'locale' => ['required', Rule::in($this->selectOptions('locale'))],
             'status' => ['required', Rule::in($this->selectOptions('status'))],
             'suspension_category' => ['exclude_unless:account.status,suspended', 'required', Rule::in(AccountSuspension::categories())],
@@ -78,6 +81,7 @@ class AccountDashboard extends Dashboard
     public function formFieldLabel(string $attribute): ?string
     {
         return match ($attribute) {
+            'agentBot' => __('agent_bots.ACCOUNT_CONFIGURATION.LABEL'),
             'suspension_category' => __('super_admin.account_suspension.form.category'),
             'suspension_reason' => __('super_admin.account_suspension.form.reason'),
             AccountActivity::RECENT_MESSAGES_COUNT, AccountActivity::LAST_ACTIVITY_AT => __("admin_operations.ACCOUNT_COLUMNS.{$attribute}"),

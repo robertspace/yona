@@ -39,7 +39,10 @@ class YonaAgentController extends Controller
 
         $conversation = ConversationKey::resolve(($payload['account']['id'] ?? '').':'.($payload['conversation']['id'] ?? ''));
 
-        if ($conversation !== null && ($agentBot->isSystemBot() || $conversation->account_id === $agentBot->account_id)) {
+        if ($conversation !== null
+            && $conversation->inbox->activeBot()
+            && $conversation->inbox->agentBot?->id === $agentBot->id
+            && ($agentBot->isSystemBot() || $conversation->account_id === $agentBot->account_id)) {
             ForwardToAgentJob::dispatch($conversation->id, (int) ($payload['id'] ?? 0));
         }
 

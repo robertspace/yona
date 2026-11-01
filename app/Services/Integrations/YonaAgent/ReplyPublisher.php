@@ -61,6 +61,10 @@ class ReplyPublisher
             return;
         }
 
+        if (! $conversation->inbox->activeBot()) {
+            return;
+        }
+
         $locale = $conversation->account->locale;
         $content = $permission !== null
             ? __('yona_agent.PERMISSION_REQUEST', [

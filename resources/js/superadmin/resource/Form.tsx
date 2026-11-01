@@ -17,7 +17,7 @@ type FormField = {
     name: string;
     label: string;
     type: string;
-    options: string[];
+    options: (string | { value: string; label: string })[];
     value: string | number | null;
     depends_on: { field: string; value: string } | null;
 };
@@ -98,10 +98,10 @@ export default function ResourceForm({ resource, resourceLabel, singular, singul
                 const update = (value: string) => setData(singular, { ...values, [field.name]: value });
                 const longText = LONG_TEXT_FIELDS.includes(field.name);
                 // Trạng thái dùng nhãn tiếng Việt của bộ lọc (active → Đang hoạt động); lựa chọn khác giữ nguyên.
-                const options = field.options.map(option => ({
+                const options = field.options.map(option => typeof option === 'string' ? ({
                     value: option,
                     label: field.name === 'status' ? dictionary.filter(option) : option,
-                }));
+                }) : option);
 
                 return (
                     <Field key={field.name} data-invalid={error ? true : undefined} className={cn('gap-2', longText && 'sm:col-span-2')}>

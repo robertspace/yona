@@ -23,6 +23,7 @@ class AgentBotDashboard extends Dashboard
             'account' => 'belongs_to',
             'description' => 'string',
             'outgoing_url' => 'string',
+            'secret' => 'string',
             'created_at' => 'date_time',
             'updated_at' => 'date_time',
         ];
@@ -35,7 +36,7 @@ class AgentBotDashboard extends Dashboard
 
     public function showPageAttributes(): array
     {
-        return ['id', 'avatar_url', 'account', 'name', 'description', 'outgoing_url', 'access_token'];
+        return ['id', 'avatar_url', 'account', 'name', 'description', 'outgoing_url', 'access_token', 'secret'];
     }
 
     public function formAttributes(): array

@@ -10,7 +10,6 @@ use App\Http\Resources\InboxResource;
 use App\Jobs\DeleteObjectJob;
 use App\Models\Account;
 use App\Models\AccountUser;
-use App\Models\AgentBot;
 use App\Models\Channel\Api;
 use App\Models\Channel\Email;
 use App\Models\Channel\FacebookPage;
@@ -26,6 +25,7 @@ use App\Models\Channel\WebWidget;
 use App\Models\Channel\Whatsapp;
 use App\Models\Channel\Zalo;
 use App\Models\Inbox;
+use App\Services\AgentBots\AccountBotConfiguration;
 use App\Services\Channels\ChannelCredentialsCheck;
 use App\Services\Channels\ChannelSetupService;
 use App\Services\Channels\InboxNaming;
@@ -228,35 +228,27 @@ class InboxesController extends Controller
     // jbuilder gốc trả `{"agent_bot": {}}`.
     public function agentBot(Request $request, Account $account, int $inboxId): JsonResponse
     {
-        $agentBot = $this->fetchInbox($request, $account, $inboxId)->agentBot;
-        $accountUser = $request->attributes->get('currentAccountUser');
+        $inbox = $this->fetchInbox($request, $account, $inboxId);
+        $agentBot = $inbox->agentBot;
 
         return response()->json([
             'agent_bot' => $agentBot === null ? (object) [] : (new AgentBotResource(
                 $agentBot,
                 $account,
-                $accountUser instanceof AccountUser && $accountUser->isAdministrator(),
+                false,
             ))->toArray($request),
+            'enabled' => $inbox->agent_bot_enabled,
         ]);
     }
 
-    // #set_agent_bot — không truyền `agent_bot` (hoặc null) là gỡ bot khỏi inbox.
+    // Kênh chỉ đổi trạng thái; lựa chọn bot nằm ở tài khoản và do superadmin quản lý.
     public function setAgentBot(Request $request, Account $account, int $inboxId): Response
     {
         $this->authorizeAdministrator($request);
 
         $inbox = $this->fetchInbox($request, $account, $inboxId);
-        $agentBotId = $request->input('agent_bot');
-
-        if (filled($agentBotId)) {
-            $agentBot = AgentBot::query()->accessibleTo($account)->whereKey($agentBotId)->firstOrFail();
-
-            $inbox->agentBotInbox()->updateOrCreate([], ['agent_bot_id' => $agentBot->id]);
-        } else {
-            $inbox->agentBotInbox?->delete();
-        }
-
-        $inbox->unsetRelation('agentBotInbox')->unsetRelation('agentBot');
+        $validated = $request->validate(['enabled' => ['required', 'boolean'], 'agent_bot' => ['prohibited']]);
+        app(AccountBotConfiguration::class)->setEnabled($inbox, (bool) $validated['enabled']);
 
         return response()->noContent(200);
     }

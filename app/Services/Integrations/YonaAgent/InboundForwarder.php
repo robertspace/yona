@@ -27,6 +27,10 @@ class InboundForwarder
 
     public function forward(Conversation $conversation, Message $stored): void
     {
+        if (! $conversation->inbox->activeBot()) {
+            return;
+        }
+
         $message = $conversation->presentMessage($stored);
 
         if ($message->message_type !== Message::TYPE_INCOMING || $message->private || blank($message->content)) {

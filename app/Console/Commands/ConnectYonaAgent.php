@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\AgentBot;
-use App\Models\AgentBotInbox;
 use App\Models\Inbox;
+use App\Services\AgentBots\AccountBotConfiguration;
 use Illuminate\Console\Command;
 
 /**
@@ -30,10 +30,9 @@ class ConnectYonaAgent extends Command
         );
         $agentBot->update(['outgoing_url' => route('webhooks.yona-agent.bot', $agentBot)]);
 
-        $inbox->agentBotInbox()->updateOrCreate([], [
-            'agent_bot_id' => $agentBot->id,
-            'status' => AgentBotInbox::STATUS_ACTIVE,
-        ]);
+        $configuration = app(AccountBotConfiguration::class);
+        $configuration->configure($inbox->account, $agentBot->id);
+        $configuration->setEnabled($inbox, true);
 
         $this->info("Agent Bot #{$agentBot->id} đã gắn vào hộp thư #{$inbox->id} ({$inbox->name}).");
         $this->line('Bot gửi tin tới: '.$agentBot->outgoing_url);

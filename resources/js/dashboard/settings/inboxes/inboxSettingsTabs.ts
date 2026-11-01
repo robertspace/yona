@@ -28,6 +28,6 @@ export function inboxSettingsTabKeys(inbox: InboxWithCapabilities | null | undef
         ...(isProductFeatureVisible('csat') ? ['csat'] : []),
         ...(inboxSupports(inbox, 'settings_pre_chat_form') ? ['pre-chat-form'] : []),
         ...(declaredConfigurationSections(inbox).length > 0 ? ['configuration'] : []),
-        ...(isProductFeatureVisible('agentBots') ? ['bot-configuration'] : []),
+        'bot-configuration',
     ];
 }
