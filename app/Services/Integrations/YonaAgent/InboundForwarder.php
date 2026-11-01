@@ -79,13 +79,17 @@ class InboundForwarder
     private function senderOf(Conversation $conversation, Message $message): array
     {
         $person = $message->sender;
-        $contactSourceId = $conversation->contactInbox?->source_id;
-        $userId = $person instanceof User ? $person->id : Yona::userIdFromSourceId($contactSourceId);
+        // Tin nhóm: contact của hội thoại là cả nhóm, người viết thật nằm ở `content_attributes.sender`.
+        $groupAuthor = $message->content_attributes['sender'] ?? null;
+        $groupAuthor = is_array($groupAuthor) && filled($groupAuthor['external_id'] ?? null) ? $groupAuthor : null;
+        $sourceId = $groupAuthor !== null ? (string) $groupAuthor['external_id'] : $conversation->contactInbox?->source_id;
+        $userId = $person instanceof User ? $person->id : Yona::userIdFromSourceId($sourceId);
 
         return [
-            'id' => $userId !== null ? (string) $userId : (string) ($contactSourceId ?? "contact:{$message->sender_id}"),
+            'id' => $userId !== null ? (string) $userId : (string) ($sourceId ?? "contact:{$message->sender_id}"),
             'name' => match (true) {
                 $person instanceof User => $person->availableName(),
+                $groupAuthor !== null => (string) ($groupAuthor['name'] ?? ''),
                 $person instanceof Contact => (string) $person->name,
                 default => '',
             },
