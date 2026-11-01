@@ -82,7 +82,7 @@ class ActionCableListener extends BaseListener
             return;
         }
 
-        SharedThreadBroadcastJob::dispatch($message->id, $type->value, is_array($previousChanges) ? $previousChanges : null);
+        SharedThreadBroadcastJob::dispatch($message->id, $type->value, is_array($previousChanges) ? $previousChanges : null, $message->echoId);
     }
 
     public function firstReplyCreated(DomainEvent $event): void

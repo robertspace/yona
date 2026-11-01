@@ -30,6 +30,7 @@ class SharedThreadBroadcastJob extends ApplicationJob
         public readonly int $messageId,
         public readonly string $eventName,
         public readonly ?array $previousChanges = null,
+        public readonly ?string $echoId = null,
     ) {
         $this->onQueue('critical');
     }
@@ -41,6 +42,8 @@ class SharedThreadBroadcastJob extends ApplicationJob
         if ($message === null) {
             return;
         }
+
+        $message->echoId = $this->echoId;
 
         $views = Conversation::query()
             ->where('thread_conversation_id', $message->conversation_id)
