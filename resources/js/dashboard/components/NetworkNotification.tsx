@@ -9,6 +9,8 @@ import { ICONS } from 'dashboard/icons';
 
 // Port từ dashboard/components/NetworkNotification.vue.
 const RECONNECTED_BANNER_TIMEOUT = 2000;
+// Socket nối lại trong khoảng này (quay lại tab, mạng chập chờn) thì không báo gì.
+const DISCONNECTED_BANNER_DELAY = 5000;
 
 // routeHelpers.isAConversationRoute(name, true) / isAInboxViewRoute(name, true) —
 // không có route name phía Inertia nên nhận diện theo URL: mọi trang dưới
@@ -28,6 +30,9 @@ export default function NetworkNotification() {
     const [isReconnecting, setIsReconnecting] = useState(false);
     const [isReconnected, setIsReconnected] = useState(false);
     const reconnectTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const disconnectedBannerTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const isBannerVisibleRef = useRef(showNotification);
+    isBannerVisibleRef.current = showNotification;
     const isDisconnectedRef = useRef(false);
     isDisconnectedRef.current = isDisconnected;
 
@@ -46,6 +51,11 @@ export default function NetworkNotification() {
         reconnectTimeout.current = null;
     };
 
+    const clearDisconnectedBannerTimeout = () => {
+        if (disconnectedBannerTimeout.current) clearTimeout(disconnectedBannerTimeout.current);
+        disconnectedBannerTimeout.current = null;
+    };
+
     const closeNotification = useCallback(() => {
         setShowNotification(false);
         setIsReconnected(false);
@@ -53,8 +63,10 @@ export default function NetworkNotification() {
     }, []);
 
     const handleReconnectionCompleted = useCallback(() => {
+        clearDisconnectedBannerTimeout();
         setIsDisconnected(false);
         setIsReconnecting(false);
+        if (!isBannerVisibleRef.current) return;
         setIsReconnected(true);
         setShowNotification(true);
         clearReconnectTimeout();
@@ -65,11 +77,16 @@ export default function NetworkNotification() {
 
     useRealtimeEvent(BUS_EVENTS.WEBSOCKET_DISCONNECT, () => {
         setIsDisconnected(true);
-        setShowNotification(true);
+        clearDisconnectedBannerTimeout();
+        disconnectedBannerTimeout.current = setTimeout(() => {
+            disconnectedBannerTimeout.current = null;
+            // Tab ẩn: lúc mở lại connector tự nối lại và phát lại sự kiện mất kết nối.
+            if (isDisconnectedRef.current && document.visibilityState === 'visible') setShowNotification(true);
+        }, DISCONNECTED_BANNER_DELAY);
     });
     useRealtimeEvent(BUS_EVENTS.WEBSOCKET_RECONNECT_COMPLETED, handleReconnectionCompleted);
     useRealtimeEvent(BUS_EVENTS.WEBSOCKET_RECONNECT, () => {
-        if (isInAnyOfTheRoutes(new URL(url, window.location.origin).pathname)) {
+        if (isBannerVisibleRef.current && isInAnyOfTheRoutes(new URL(url, window.location.origin).pathname)) {
             setIsReconnecting(true);
             setIsReconnected(false);
             setShowNotification(true);
@@ -94,6 +111,7 @@ export default function NetworkNotification() {
             window.removeEventListener('online', updateOnlineStatus);
             window.removeEventListener('offline', updateOnlineStatus);
             clearReconnectTimeout();
+            clearDisconnectedBannerTimeout();
         };
     }, [handleReconnectionCompleted]);
 
