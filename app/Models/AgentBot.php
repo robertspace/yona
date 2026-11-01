@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\Access\Authorizable;
+use Illuminate\Validation\ValidationException;
 
 // Implement Authenticatable vì
 // bot đăng nhập Application API bằng access_token như một "người dùng" (bản gốc
@@ -40,6 +41,16 @@ class AgentBot extends Model implements Authenticatable
     ];
 
     protected $attributes = ['bot_type' => self::TYPE_WEBHOOK];
+
+    protected static function booted(): void
+    {
+        static::saving(function (AgentBot $bot) {
+            if ($bot->exists && $bot->isDirty('account_id') && $bot->account_id !== null
+                && Account::query()->where('agent_bot_id', $bot->id)->where('id', '!=', $bot->account_id)->exists()) {
+                throw ValidationException::withMessages(['account' => 'Bot đang được cấu hình cho tài khoản khác.']);
+            }
+        });
+    }
 
     protected function casts(): array
     {

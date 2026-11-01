@@ -79,11 +79,13 @@ class Inbox extends Model
         'lock_to_single_conversation' => false,
         'sender_name_type' => self::SENDER_NAME_TYPE_FRIENDLY,
         'csat_config' => '{}',
+        'agent_bot_enabled' => false,
     ];
 
     protected function casts(): array
     {
         return [
+            'agent_bot_enabled' => 'boolean',
             'greeting_enabled' => 'boolean',
             'enable_email_collect' => 'boolean',
             'csat_survey_enabled' => 'boolean',
@@ -174,17 +176,22 @@ class Inbox extends Model
     // InboxBotStatus#active_bot? — CE chỉ còn nhánh agent bot (dialogflow là EE).
     public function activeBot(): bool
     {
-        return $this->agentBotInbox?->isActive() === true;
+        return $this->agent_bot_enabled && $this->agentBot !== null;
+    }
+
+    public function scopeWithActiveBot(Builder $query): Builder
+    {
+        return $query->where('agent_bot_enabled', true)->whereHas('agentBot');
     }
 
     public function agentBot(): HasOneThrough
     {
         return $this->hasOneThrough(
             AgentBot::class,
-            AgentBotInbox::class,
-            'inbox_id',
+            Account::class,
             'id',
             'id',
+            'account_id',
             'agent_bot_id',
         );
     }

@@ -6,7 +6,6 @@ use App\Channels\Capability;
 use App\Channels\DeclaresCapabilities;
 use App\Models\Account;
 use App\Models\AccountUser;
-use App\Models\AgentBotInbox;
 use App\Models\Article;
 use App\Models\AutomationRule;
 use App\Models\Campaign;
@@ -54,11 +53,17 @@ final class ProductEventHooks
             ProductEventName::WebhookCreated, $webhook->account_id, ['webhook_id' => $webhook->id, 'inbox_id' => $webhook->inbox_id],
             dedupeKey: "webhook_created:{$webhook->id}",
         )));
-        AgentBotInbox::created(self::safely(fn (AgentBotInbox $connection) => $this->recorder->record(
-            ProductEventName::AgentBotConnected, $connection->account_id ?? $connection->inbox?->account_id,
-            ['agent_bot_id' => $connection->agent_bot_id, 'inbox_id' => $connection->inbox_id],
-            dedupeKey: "agent_bot_connected:{$connection->id}",
-        )));
+        Inbox::updated(self::safely(function (Inbox $inbox) {
+            if (! $inbox->wasChanged('agent_bot_enabled') || ! $inbox->activeBot()) {
+                return;
+            }
+
+            $this->recorder->record(
+                ProductEventName::AgentBotConnected, $inbox->account_id,
+                ['agent_bot_id' => $inbox->agentBot->id, 'inbox_id' => $inbox->id],
+                dedupeKey: "agent_bot_connected:inbox:{$inbox->id}:{$inbox->updated_at->format('U.u')}",
+            );
+        }));
         Campaign::created(self::safely(fn (Campaign $campaign) => $this->recorder->record(
             ProductEventName::CampaignCreated, $campaign->account_id,
             ['campaign_id' => $campaign->id, 'platform' => $this->channelTypes->platform($campaign->inbox?->channel_type)->key],

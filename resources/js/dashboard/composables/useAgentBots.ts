@@ -129,23 +129,23 @@ export async function resetAgentBotSecret(accountId: number, id: number): Promis
     return bot;
 }
 
-export async function fetchInboxAgentBot(accountId: number, inboxId: number): Promise<AgentBot | null> {
-    const response = await getJson<{ agent_bot?: Partial<AgentBot> } | null>(
+export async function fetchInboxAgentBot(accountId: number, inboxId: number): Promise<{ bot: AgentBot | null; enabled: boolean }> {
+    const response = await getJson<{ agent_bot?: Partial<AgentBot>; enabled: boolean } | null>(
         `/api/v1/accounts/${accountId}/inboxes/${inboxId}/agent_bot`,
     );
     // Inbox chưa gắn bot: API trả `{"agent_bot": {}}` — object rỗng
     // vẫn truthy nên phải xét theo `id`.
     const bot = response?.agent_bot;
-    return bot?.id ? (bot as AgentBot) : null;
+    return { bot: bot?.id ? (bot as AgentBot) : null, enabled: response?.enabled === true };
 }
 
 export async function setInboxAgentBot(
     accountId: number,
     inboxId: number,
-    botId: number | null,
+    enabled: boolean,
 ): Promise<void> {
     await postJson(`/api/v1/accounts/${accountId}/inboxes/${inboxId}/set_agent_bot`, {
-        agent_bot: botId ?? null,
+        enabled,
     });
 }
 

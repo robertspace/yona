@@ -3,6 +3,13 @@
 // Bản dịch tiếng Việt của lang/en/agent_bots.php.
 
 return [
+    'ACCOUNT_CONFIGURATION' => [
+        'LABEL' => 'Bot của tài khoản',
+        'DESCRIPTION' => 'Superadmin cấu hình bot cho toàn bộ tài khoản. Mỗi kênh chỉ bật hoặc tắt bot đã được chọn.',
+        'NONE' => 'Chưa cấu hình bot cho tài khoản',
+        'ENABLE_CHANNEL' => 'Bật bot trên kênh này',
+        'CHANNEL_HINT' => 'Vào cài đặt từng kênh để bật hoặc tắt bot.',
+    ],
     'HEADER' => 'Bot',
     'LOADING_EDITOR' => 'Đang tải trình soạn thảo...',
     'DESCRIPTION' => 'Bot nhân viên giống như những thành viên xuất sắc nhất trong đội của bạn. Chúng lo việc lặt vặt để bạn tập trung vào việc quan trọng. Hãy thử xem. Bạn quản lý bot ở trang này hoặc tạo bot mới bằng nút "Thêm bot".',
@@ -17,13 +24,13 @@ return [
         'ERROR_DELETE' => 'Lỗi khi xóa ảnh đại diện của bot, bạn hãy thử lại',
     ],
     'BOT_CONFIGURATION' => [
-        'TITLE' => 'Chọn một bot nhân viên',
-        'DESC' => 'Gán một bot nhân viên cho hộp thư. Bot có thể xử lý phần đầu hội thoại rồi chuyển cho nhân viên thật khi cần.',
+        'TITLE' => 'Bot trên kênh này',
+        'DESC' => 'Bot được lấy từ cấu hình tài khoản. Kênh chỉ bật hoặc tắt bot đã chọn.',
         'SUBMIT' => 'Cập nhật',
         'DISCONNECT' => 'Ngắt kết nối bot',
-        'SUCCESS_MESSAGE' => 'Đã cập nhật bot nhân viên.',
+        'SUCCESS_MESSAGE' => 'Đã cập nhật trạng thái bot.',
         'DISCONNECTED_SUCCESS_MESSAGE' => 'Đã ngắt kết nối bot nhân viên.',
-        'ERROR_MESSAGE' => 'Không cập nhật được bot nhân viên. Bạn hãy thử lại.',
+        'ERROR_MESSAGE' => 'Không cập nhật được trạng thái bot. Bạn hãy thử lại.',
         'DISCONNECTED_ERROR_MESSAGE' => 'Không ngắt kết nối được bot nhân viên. Bạn hãy thử lại.',
         'SELECT_PLACEHOLDER' => 'Chọn bot',
     ],

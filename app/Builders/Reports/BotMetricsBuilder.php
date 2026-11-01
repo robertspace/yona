@@ -59,7 +59,7 @@ final class BotMetricsBuilder
     private function botActivatedInboxIds(): array
     {
         return $this->account->inboxes()
-            ->with('agentBotInbox')
+            ->with('agentBot')
             ->get()
             ->filter(fn (Inbox $inbox) => $inbox->activeBot())
             ->pluck('id')

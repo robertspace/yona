@@ -830,3 +830,12 @@ POST /webhooks/media/{provider} ─► MediaDrivers ─► MediaWebhooks ─► 
 - Bộ lọc nâng cao chạy AudioWorklet/WASM với asset cùng origin; lỗi khởi tạo/bộ xử lý quay về NS browser. Bật lọc nâng cao thì tắt NS browser để tránh lọc kép; AEC/AGC vẫn tách riêng. Track âm thanh màn hình không qua bộ lọc giọng nói.
 - Phòng đông giới hạn camera được gắn vào DOM: tối đa 8 trong lưới, 4 thumbnail khi xem màn hình, ưu tiên người nói gần đây; vẫn giữ mọi luồng audio. Adaptive stream ngừng video không được xem. Hiệu ứng quả cầu tối đa 30 lần vẽ/giây và ngừng vẽ khi tab ẩn.
 - Tin có `content_attributes.call` luôn dùng `CallMessageBubble`. Khi snapshot phòng/cuộc gọi chưa tới thì thẻ dùng trạng thái đang cập nhật, không rơi về chữ và không giả kết thúc 0 giây.
+
+
+## 15. Bot theo tài khoản (01/11/2026)
+
+- Superadmin quản lý định nghĩa bot ở console và chọn `accounts.agent_bot_id` trên biểu mẫu sửa tài khoản. Chỉ được chọn bot hệ thống hoặc bot thuộc chính tài khoản đó; bot đang được tài khoản khác dùng không được chuyển sang sở hữu riêng.
+- Kênh chỉ lưu `inboxes.agent_bot_enabled`. `Inbox::activeBot()` là nguồn quyết định bot có hoạt động hay không; quan hệ `Inbox::agentBot()` lấy bot qua tài khoản. Trang cấu hình kênh không còn chọn bot, URL hay khóa bí mật.
+- `AccountBotConfiguration` tập trung chọn bot, đổi công tắc và gỡ phân công bot đã hết hiệu lực. API cũ không được dùng để gán bot riêng cho kênh. API quản lý bot của tài khoản chỉ cho phép ghi khi có phiên superadmin; người dùng thường không nhận token, secret hoặc cấu hình bot trong tài nguyên đọc.
+- Webhook, hội thoại nhóm, phân công hội thoại và báo cáo cùng dùng nguồn mới. Tắt kênh còn chặn chuyển tin và đăng phản hồi của Yona Agent ở ranh giới job, để phản hồi đang chờ không vượt qua công tắc đã tắt.
+- Migration giữ bảng `agent_bot_inboxes` cho lịch sử và chuyển các liên kết cũ sang tài khoản cùng trạng thái từng kênh. Tài khoản đang có nhiều bot khác nhau phải được chọn lại rõ ràng trước khi migration chạy; không tự chọn và làm mất cấu hình. Không dùng bảng cũ để định tuyến bot sau chuyển đổi.

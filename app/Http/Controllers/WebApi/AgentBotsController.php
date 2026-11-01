@@ -6,23 +6,22 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\AgentBotResource;
 use App\Jobs\Avatar\AvatarFromUrlJob;
 use App\Models\Account;
-use App\Models\AccountUser;
 use App\Models\AgentBot;
+use App\Models\SuperAdmin;
 use App\Support\RecordInvalidResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
 
-// Port từ Api::V1::Accounts::AgentBotsController + AgentBotPolicy
-// (index/show cho cả agent, mọi thao tác ghi chỉ administrator).
+// Tài khoản xem bot đã được chọn; chỉ phiên superadmin được sửa cấu hình.
 class AgentBotsController extends Controller
 {
     public function index(Request $request, Account $account): JsonResponse
     {
-        $agentBots = AgentBot::query()->accessibleTo($account)->orderBy('id')->get();
+        $agentBots = $account->agentBot === null ? [] : [$account->agentBot];
 
-        return response()->json(AgentBotResource::collectionFor($agentBots, $account, $this->isAdministrator($request)));
+        return response()->json(AgentBotResource::collectionFor($agentBots, $account, $this->isSuperAdmin($request)));
     }
 
     public function show(Request $request, Account $account, int $agentBotId): JsonResponse
@@ -34,7 +33,7 @@ class AgentBotsController extends Controller
 
     public function store(Request $request, Account $account): JsonResponse
     {
-        $this->authorizeAdministrator($request);
+        abort_unless($this->isSuperAdmin($request), 403);
         $agentBot = $account->agentBots()->create($this->validatedPayload($request, true));
         $this->processAvatarFromUrl($request, $agentBot);
 
@@ -43,7 +42,7 @@ class AgentBotsController extends Controller
 
     public function update(Request $request, Account $account, int $agentBotId): JsonResponse
     {
-        $this->authorizeAdministrator($request);
+        abort_unless($this->isSuperAdmin($request), 403);
         $agentBot = $this->fetchOwnedAgentBot($account, $agentBotId);
         $agentBot->update($this->validatedPayload($request, false));
         $this->processAvatarFromUrl($request, $agentBot);
@@ -53,7 +52,7 @@ class AgentBotsController extends Controller
 
     public function destroy(Request $request, Account $account, int $agentBotId): Response
     {
-        $this->authorizeAdministrator($request);
+        abort_unless($this->isSuperAdmin($request), 403);
         $this->fetchOwnedAgentBot($account, $agentBotId)->delete();
 
         return response()->noContent(200);
@@ -61,7 +60,7 @@ class AgentBotsController extends Controller
 
     public function destroyAvatar(Request $request, Account $account, int $agentBotId): JsonResponse
     {
-        $this->authorizeAdministrator($request);
+        abort_unless($this->isSuperAdmin($request), 403);
         $agentBot = $this->fetchOwnedAgentBot($account, $agentBotId);
         $agentBot->removeAvatar();
 
@@ -70,7 +69,7 @@ class AgentBotsController extends Controller
 
     public function resetAccessToken(Request $request, Account $account, int $agentBotId): JsonResponse
     {
-        $this->authorizeAdministrator($request);
+        abort_unless($this->isSuperAdmin($request), 403);
         $agentBot = $this->fetchOwnedAgentBot($account, $agentBotId);
         $accessToken = $agentBot->accessToken ?? $agentBot->accessToken()->create([]);
         $accessToken->update(['token' => AgentBot::generateSecret()]);
@@ -81,7 +80,7 @@ class AgentBotsController extends Controller
 
     public function resetSecret(Request $request, Account $account, int $agentBotId): JsonResponse
     {
-        $this->authorizeAdministrator($request);
+        abort_unless($this->isSuperAdmin($request), 403);
         $agentBot = $this->fetchOwnedAgentBot($account, $agentBotId);
         $agentBot->resetSecret();
 
@@ -126,13 +125,11 @@ class AgentBotsController extends Controller
 
     private function resource(Request $request, Account $account, AgentBot $agentBot): array
     {
-        return (new AgentBotResource($agentBot, $account, $this->isAdministrator($request)))->toArray($request);
+        return (new AgentBotResource($agentBot, $account, $this->isSuperAdmin($request)))->toArray($request);
     }
 
-    private function isAdministrator(Request $request): bool
+    private function isSuperAdmin(Request $request): bool
     {
-        $accountUser = $request->attributes->get('currentAccountUser');
-
-        return $accountUser instanceof AccountUser && $accountUser->isAdministrator();
+        return $request->user('super_admin') instanceof SuperAdmin;
     }
 }

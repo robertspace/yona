@@ -1,19 +1,16 @@
 import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
 import { usePage } from '@inertiajs/react';
 
 import { t } from '../../../../i18n';
 import { useAlert } from 'dashboard/composables/useAlert';
 import { parseApiErrorMessage } from 'dashboard/helper/apiClient';
-import { fetchInboxAgentBot, setInboxAgentBot, useAgentBots } from 'dashboard/composables/useAgentBots';
+import { fetchInboxAgentBot, setInboxAgentBot } from 'dashboard/composables/useAgentBots';
+import type { AgentBot } from 'dashboard/composables/useAgentBots';
 import LoadingState from 'dashboard/components/widgets/LoadingState';
-import SettingsFieldSection from 'dashboard/components-next/Settings/SettingsFieldSection';
-import Button from 'dashboard/components-next/button/Button';
-import SelectInput from 'dashboard/components-next/select/Select';
+import Switch from 'dashboard/components-next/switch/Switch';
 import type { Inbox } from '../types';
 import type { DashboardPageProps } from '../../../types';
 
-// Port từ dashboard/routes/dashboard/settings/inbox/components/BotConfiguration.vue.
 interface BotConfigurationPageProps {
     inbox: Inbox;
 }
@@ -21,94 +18,61 @@ interface BotConfigurationPageProps {
 export default function BotConfigurationPage({ inbox }: BotConfigurationPageProps) {
     const { currentAccount } = usePage<DashboardPageProps>().props;
     const accountId = currentAccount!.id;
-
-    const { bots, isFetching } = useAgentBots(accountId);
-    const [selectedAgentBotId, setSelectedAgentBotId] = useState('');
-    const [isFetchingAgentBot, setFetchingAgentBot] = useState(true);
-    const [isSettingAgentBot, setSettingAgentBot] = useState(false);
-    const [isDisconnecting, setDisconnecting] = useState(false);
+    const [bot, setBot] = useState<AgentBot | null>(null);
+    const [enabled, setEnabled] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [failed, setFailed] = useState(false);
 
     useEffect(() => {
-        setFetchingAgentBot(true);
+        let cancelled = false;
+        setLoading(true);
+        setFailed(false);
         void fetchInboxAgentBot(accountId, inbox.id)
-            .then(bot => setSelectedAgentBotId(bot ? String(bot.id) : ''))
-            .catch(() => undefined)
-            .finally(() => setFetchingAgentBot(false));
+            .then(configuration => {
+                if (cancelled) return;
+                setBot(configuration.bot);
+                setEnabled(configuration.enabled);
+            })
+            .catch(() => { if (!cancelled) setFailed(true); })
+            .finally(() => { if (!cancelled) setLoading(false); });
+        return () => { cancelled = true; };
     }, [accountId, inbox.id]);
 
-    const updateActiveAgentBot = async (event: FormEvent) => {
-        event.preventDefault();
-        setSettingAgentBot(true);
+    const toggle = async (next: boolean) => {
+        if (saving || !bot || failed) return;
+        setSaving(true);
         try {
-            await setInboxAgentBot(accountId, inbox.id, selectedAgentBotId ? Number(selectedAgentBotId) : null);
+            await setInboxAgentBot(accountId, inbox.id, next);
+            setEnabled(next);
             useAlert(t('AGENT_BOTS.BOT_CONFIGURATION.SUCCESS_MESSAGE'));
-        } catch {
-            useAlert(t('AGENT_BOTS.BOT_CONFIGURATION.ERROR_MESSAGE'));
-        } finally {
-            setSettingAgentBot(false);
-        }
-    };
-
-    const disconnectBot = async () => {
-        setDisconnecting(true);
-        try {
-            await setInboxAgentBot(accountId, inbox.id, null);
-            setSelectedAgentBotId('');
-            useAlert(t('AGENT_BOTS.BOT_CONFIGURATION.DISCONNECTED_SUCCESS_MESSAGE'));
         } catch (error) {
-            useAlert(
-                parseApiErrorMessage(error) || t('AGENT_BOTS.BOT_CONFIGURATION.DISCONNECTED_ERROR_MESSAGE'),
-            );
+            useAlert(parseApiErrorMessage(error) || t('AGENT_BOTS.BOT_CONFIGURATION.ERROR_MESSAGE'));
         } finally {
-            setDisconnecting(false);
+            setSaving(false);
         }
     };
 
-    if (isFetching || isFetchingAgentBot) {
-        return (
-            <div className="mx-6 max-w-4xl">
-                <LoadingState />
-            </div>
-        );
-    }
+    if (loading) return <div className="mx-6 max-w-4xl"><LoadingState /></div>;
 
     return (
         <div className="mx-6 max-w-4xl">
-            <form onSubmit={event => void updateActiveAgentBot(event)}>
-                <SettingsFieldSection
-                    label={t('AGENT_BOTS.BOT_CONFIGURATION.TITLE')}
-                    helpText={t('AGENT_BOTS.BOT_CONFIGURATION.DESC')}
-                    className="[&>div]:!items-start"
-                    extra={
-                        <div className="grid grid-cols-1 lg:grid-cols-8 mt-3">
-                            <div className="col-span-1 lg:col-span-2 invisible" />
-                            <div className="col-span-1 lg:col-span-6 flex gap-2 mx-1">
-                                <Button
-                                    type="submit"
-                                    label={t('AGENT_BOTS.BOT_CONFIGURATION.SUBMIT')}
-                                    isLoading={isSettingAgentBot}
-                                />
-                                <Button
-                                    type="button"
-                                    disabled={!selectedAgentBotId}
-                                    isLoading={isDisconnecting}
-                                    faded
-                                    ruby
-                                    label={t('AGENT_BOTS.BOT_CONFIGURATION.DISCONNECT')}
-                                    onClick={() => void disconnectBot()}
-                                />
-                            </div>
-                        </div>
-                    }
-                >
-                    <SelectInput
-                        value={selectedAgentBotId}
-                        placeholder={t('AGENT_BOTS.BOT_CONFIGURATION.SELECT_PLACEHOLDER')}
-                        options={bots.map(bot => ({ value: String(bot.id), label: bot.name }))}
-                        onChange={setSelectedAgentBotId}
-                    />
-                </SettingsFieldSection>
-            </form>
+            <section className="panel-surface rounded-xl p-4 flex items-start justify-between gap-4">
+                <div className="flex flex-col gap-2">
+                    <h2 className="text-heading-3 text-n-slate-12">{t('AGENT_BOTS.BOT_CONFIGURATION.TITLE')}</h2>
+                    <p className="text-body-main text-n-slate-11">{t('AGENT_BOTS.ACCOUNT_CONFIGURATION.DESCRIPTION')}</p>
+                    <p className="text-body-main text-n-slate-12">
+                        {failed ? t('AGENT_BOTS.BOT_CONFIGURATION.ERROR_MESSAGE') : bot?.name || t('AGENT_BOTS.ACCOUNT_CONFIGURATION.NONE')}
+                    </p>
+                </div>
+                <Switch
+                    className="flex min-h-11 min-w-11 items-center justify-center"
+                    value={enabled && bot !== null}
+                    disabled={saving || bot === null || failed}
+                    ariaLabel={t('AGENT_BOTS.ACCOUNT_CONFIGURATION.ENABLE_CHANNEL')}
+                    onChange={next => void toggle(next)}
+                />
+            </section>
         </div>
     );
 }

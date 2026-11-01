@@ -7,8 +7,7 @@ use App\Models\AgentBot;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-// Port từ api/v1/models/_agent_bot.json.jbuilder + AgentBotPresenter:
-// access_token chỉ lộ khi bot thuộc account đang đứng và người gọi là admin.
+// Cấu hình và khóa của bot chỉ trả cho phiên superadmin đã được xác thực.
 class AgentBotResource extends JsonResource
 {
     public function __construct(
@@ -33,9 +32,9 @@ class AgentBotResource extends JsonResource
             'name' => $agentBot->name,
             'description' => $agentBot->description,
             'thumbnail' => $agentBot->avatarUrl(),
-            ...($systemBot ? [] : ['outgoing_url' => $agentBot->outgoing_url]),
+            ...(! $systemBot && $this->administrator ? ['outgoing_url' => $agentBot->outgoing_url] : []),
             'bot_type' => $agentBot->botTypeName(),
-            'bot_config' => $agentBot->bot_config ?? [],
+            ...($this->administrator ? ['bot_config' => $agentBot->bot_config ?? []] : []),
             'account_id' => $agentBot->account_id,
             ...(filled($accessToken) && $this->administrator ? ['access_token' => $accessToken] : []),
             ...(! $systemBot && $this->administrator ? ['secret' => $agentBot->secret] : []),
@@ -51,7 +50,6 @@ class AgentBotResource extends JsonResource
             'name' => $agentBot->name,
             'description' => $agentBot->description,
             'thumbnail' => $agentBot->avatarUrl(),
-            ...($agentBot->isSystemBot() ? [] : ['outgoing_url' => $agentBot->outgoing_url]),
             'bot_type' => $agentBot->botTypeName(),
         ];
     }

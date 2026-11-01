@@ -247,7 +247,7 @@ class Conversation extends Model
     {
         $this->status = self::STATUS_PENDING;
 
-        if ($this->inbox->agentBotInbox?->isActive() !== true || $this->assignee_id !== null) {
+        if (! $this->inbox->activeBot() || $this->assignee_id !== null) {
             return;
         }
 

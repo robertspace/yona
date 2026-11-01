@@ -19,12 +19,14 @@ class AgentBotsController extends ResourceController
     {
         $payload = (array) $request->input('agent_bot', []);
 
-        $record->fill([
-            'name' => $payload['name'] ?? $record->name,
-            'description' => $payload['description'] ?? $record->description,
-            'outgoing_url' => $payload['outgoing_url'] ?? $record->outgoing_url,
-            'account_id' => $payload['account'] ?? $record->account_id,
-        ]);
+        foreach (['name', 'description', 'outgoing_url'] as $attribute) {
+            if (array_key_exists($attribute, $payload)) {
+                $record->{$attribute} = $payload[$attribute];
+            }
+        }
+        if (array_key_exists('account', $payload)) {
+            $record->account_id = filled($payload['account']) ? (int) $payload['account'] : null;
+        }
     }
 
     public function destroyAvatar(int $id): RedirectResponse

@@ -8,7 +8,6 @@ use App\Http\Resources\ConversationResource;
 use App\Http\Resources\MessageResource;
 use App\Jobs\AgentBots\WebhookJob;
 use App\Models\AgentBot;
-use App\Models\AgentBotInbox;
 use App\Models\ContactInbox;
 use App\Models\Conversation;
 use App\Models\Inbox;
@@ -17,8 +16,7 @@ use App\Services\Webhooks\Trigger;
 use Closure;
 use Illuminate\Support\Str;
 
-// Đẩy sự kiện tới
-// bot đang phụ trách hội thoại (bot được gán) và bot đang bật của inbox.
+// Bot được cấu hình ở tài khoản, chỉ nhận sự kiện trên các kênh đang bật.
 class AgentBotListener extends BaseListener
 {
     public function handle(DomainEvent $event): void
@@ -44,7 +42,7 @@ class AgentBotListener extends BaseListener
             ...ConversationResource::webhookData($conversation),
             'event' => $eventName,
             ...($withChangedAttributes ? ['changed_attributes' => $this->extractChangedAttributes($event)] : []),
-        ], $conversation);
+        ]);
     }
 
     private function messageEvent(DomainEvent $event, string $eventName): void
@@ -59,7 +57,6 @@ class AgentBotListener extends BaseListener
         $this->dispatchToBots(
             $message->inbox,
             fn () => [...MessageResource::webhookData($message), 'event' => $eventName],
-            $message->conversation,
         );
 
         $this->dispatchToThreadViewBots($message, $eventName);
@@ -74,10 +71,8 @@ class AgentBotListener extends BaseListener
         $viewsWithBots = Conversation::query()
             ->where('thread_conversation_id', $message->conversation_id)
             ->whereHas('threadMembership', fn ($membership) => $membership->whereNull('left_at'))
-            ->where(fn ($views) => $views
-                ->whereNotNull('assignee_agent_bot_id')
-                ->orWhereHas('inbox.agentBotInbox', fn ($agentBotInbox) => $agentBotInbox->where('status', AgentBotInbox::STATUS_ACTIVE)))
-            ->with(['inbox.agentBotInbox.agentBot', 'assigneeAgentBot', 'threadConversation', 'threadMembership'])
+            ->whereHas('inbox', fn ($inboxes) => $inboxes->withActiveBot())
+            ->with(['inbox.agentBot', 'threadConversation', 'threadMembership'])
             ->get();
 
         foreach ($viewsWithBots as $view) {
@@ -86,7 +81,6 @@ class AgentBotListener extends BaseListener
             $this->dispatchToBots(
                 $view->inbox,
                 fn () => [...MessageResource::webhookData($presented), 'event' => $eventName],
-                $view,
             );
         }
     }
@@ -104,20 +98,9 @@ class AgentBotListener extends BaseListener
     }
 
     /** @return list<AgentBot> */
-    private function agentBotsFor(Inbox $inbox, ?Conversation $conversation = null): array
+    private function agentBotsFor(Inbox $inbox): array
     {
-        $bots = [];
-
-        if ($conversation?->assigneeAgentBot !== null) {
-            $bots[] = $conversation->assigneeAgentBot;
-        }
-
-        $agentBotInbox = $inbox->agentBotInbox;
-        if ($agentBotInbox !== null && $agentBotInbox->isActive() && $agentBotInbox->agentBot !== null) {
-            $bots[] = $agentBotInbox->agentBot;
-        }
-
-        return collect($bots)->unique('id')->values()->all();
+        return $inbox->activeBot() ? [$inbox->agentBot] : [];
     }
 
     /**
@@ -125,11 +108,11 @@ class AgentBotListener extends BaseListener
      *
      * @param  Closure(): array<string, mixed>  $buildPayload
      */
-    private function dispatchToBots(Inbox $inbox, Closure $buildPayload, ?Conversation $conversation = null): void
+    private function dispatchToBots(Inbox $inbox, Closure $buildPayload): void
     {
         $payload = null;
 
-        foreach ($this->agentBotsFor($inbox, $conversation) as $agentBot) {
+        foreach ($this->agentBotsFor($inbox) as $agentBot) {
             if (blank($agentBot->outgoing_url)) {
                 continue;
             }
