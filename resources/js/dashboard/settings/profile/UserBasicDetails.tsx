@@ -5,6 +5,8 @@ import { t } from '../../../i18n';
 import { useAlert } from 'dashboard/composables/useAlert';
 import WootInput from 'dashboard/components/widgets/forms/Input';
 import NextButton from 'dashboard/components-next/button/Button';
+import UsernameField from 'shared/people/UsernameField';
+import { useUsernameAvailability } from 'shared/people/useUsernameAvailability';
 
 // Port từ dashboard/routes/dashboard/settings/profile/UserBasicDetails.vue
 // (vuelidate → validate tay cùng rule: name required, email required + format).
@@ -17,30 +19,44 @@ const INPUT_STYLES: CSSProperties = {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+export interface UserBasicDetailsPayload {
+    name: string;
+    displayName: string;
+    username: string;
+    email: string;
+}
+
 interface UserBasicDetailsProps {
     name: string;
     displayName: string;
+    username: string;
     email: string;
     emailEnabled?: boolean;
-    onUpdateUser: (payload: { name: string; displayName: string; email: string }) => void;
+    onUpdateUser: (payload: UserBasicDetailsPayload) => void;
 }
 
 export default function UserBasicDetails({
     name,
     displayName,
+    username,
     email,
     emailEnabled = false,
     onUpdateUser,
 }: UserBasicDetailsProps) {
     const [userName, setUserName] = useState(name);
     const [userDisplayName, setUserDisplayName] = useState(displayName);
+    const [userUsername, setUserUsername] = useState(username);
     const [userEmail, setUserEmail] = useState(email);
     const [nameTouched, setNameTouched] = useState(false);
     const [emailTouched, setEmailTouched] = useState(false);
 
     useEffect(() => setUserName(name), [name]);
     useEffect(() => setUserDisplayName(displayName), [displayName]);
+    useEffect(() => setUserUsername(username), [username]);
     useEffect(() => setUserEmail(email), [email]);
+
+    const usernameAvailability = useUsernameAvailability(userUsername, username).status;
+    const usernameInvalid = usernameAvailability !== 'available' && usernameAvailability !== 'unchanged';
 
     const nameInvalid = userName.trim().length < 1;
     const emailInvalid = !userEmail || !EMAIL_PATTERN.test(userEmail);
@@ -48,11 +64,11 @@ export default function UserBasicDetails({
     const updateUser = () => {
         setNameTouched(true);
         setEmailTouched(true);
-        if (nameInvalid || (emailEnabled && emailInvalid)) {
+        if (nameInvalid || usernameInvalid || (emailEnabled && emailInvalid)) {
             useAlert(t('PROFILE_SETTINGS.FORM.ERROR'));
             return;
         }
-        onUpdateUser({ name: userName, displayName: userDisplayName, email: userEmail });
+        onUpdateUser({ name: userName, displayName: userDisplayName, username: userUsername, email: userEmail });
     };
 
     return (
@@ -83,6 +99,7 @@ export default function UserBasicDetails({
                 placeholder={t('PROFILE_SETTINGS.FORM.DISPLAY_NAME.PLACEHOLDER')}
                 onChange={setUserDisplayName}
             />
+            <UsernameField value={userUsername} onChange={setUserUsername} availability={usernameAvailability} />
             {emailEnabled ? (
                 <WootInput
                     value={userEmail}
