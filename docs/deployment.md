@@ -2434,3 +2434,61 @@ DB::table('calls')->whereNull('ended_at')->where('status', 'active')->update(['s
 DB::table('calls')->whereNull('ended_at')->update(['ended_at' => now()]);"
 ```
 
+
+## 15. Yona Agent (trợ lý chạy ngoài)
+
+Bridge nằm ở `App\Services\Integrations\YonaAgent`. Agent Bot của một hộp thư báo tin mới về
+`POST /webhooks/yona-agent/bots/{id}` (ký bằng secret của bot). Bridge chuyển tin cho agent qua API
+client ký. Agent báo câu trả lời về `POST /webhooks/yona-agent/events` (ký bằng secret client), và
+bridge đăng câu trả lời dưới tên chủ hộp thư. Cả hai chiều chạy qua hàng đợi `high`.
+
+### 15.1 Cấu hình
+
+Trên máy agent, tạo client ký (`secret` chỉ in một lần):
+
+```bash
+yona-agent client add yona --signed
+```
+
+Điền vào `.env` production rồi nạp lại:
+
+```bash
+YONA_AGENT_API_URL=https://agent.yona.vn/v1/rpc
+YONA_AGENT_KID=c_…
+YONA_AGENT_SECRET=…
+```
+
+```bash
+php artisan config:cache && php artisan horizon:terminate
+```
+
+### 15.2 Gắn vào hộp thư
+
+```bash
+php artisan yona-agent:connect <id hộp thư>
+```
+
+Lệnh tạo hoặc dùng lại Agent Bot "Yona Agent" của account đó, bật bot cho hộp thư, rồi in URL
+callback. Trên máy agent, đặt callback theo URL vừa in:
+
+```bash
+yona-agent client callback yona https://yona.vn/webhooks/yona-agent/events
+```
+
+### 15.3 Định danh
+
+Bridge gửi `sender.id` là user id Yona của người nhắn (liên hệ ngoài kênh Yona thì gửi `source_id`).
+Gắn chủ máy bên agent bằng user id thật trên production:
+
+```bash
+yona-agent person link <tên> channel-api:<kid>:<user id>
+```
+
+Trợ lý là chủ hộp thư có bot. Trong nhóm, agent chỉ trả lời khi tin nhắc tên trợ lý, nhắc @All,
+hoặc trả lời một tin của trợ lý.
+
+### 15.4 Gỡ
+
+```bash
+php artisan tinker --execute="App\Models\Inbox::find(<id hộp thư>)->agentBotInbox?->delete();"
+```
