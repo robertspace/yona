@@ -19,7 +19,7 @@ import BaseSettingsHeader from '../BaseSettingsHeader';
 import RadioCard from 'dashboard/components-next/radioCard/RadioCard';
 import UserProfilePicture from './UserProfilePicture';
 import { avatarSeed } from 'shared/avatar/avatarSeed';
-import UserBasicDetails from './UserBasicDetails';
+import UserBasicDetails, { type UserBasicDetailsPayload } from './UserBasicDetails';
 import MessageSignature from './MessageSignature';
 import ChangePassword from './ChangePassword';
 import NotificationPreferences from './NotificationPreferences';
@@ -59,6 +59,7 @@ const HOT_KEYS = [
 
 interface ProfilePayload {
     avatar_url: string;
+    username: string;
     ui_settings: UISettings;
 }
 
@@ -73,6 +74,7 @@ export default function ProfileSettingsIndex() {
     const [avatarUrl, setAvatarUrl] = useState(user.avatar_url);
     const [name, setName] = useState(user.name);
     const [displayName, setDisplayName] = useState(user.display_name ?? '');
+    const [username, setUsername] = useState(user.username ?? '');
     const [email, setEmail] = useState(user.email);
     const [messageSignature, setMessageSignature] = useState(user.message_signature ?? '');
     const [uiSettings, setUiSettings] = useState<UISettings>(user.ui_settings ?? {});
@@ -86,12 +88,9 @@ export default function ProfileSettingsIndex() {
     const updateProfile = async ({
         name: newName,
         displayName: newDisplayName,
+        username: newUsername,
         email: newEmail,
-    }: {
-        name: string;
-        displayName: string;
-        email: string;
-    }) => {
+    }: UserBasicDetailsPayload) => {
         const hasEmailChanged = user.email !== newEmail.toLowerCase();
         setName(newName);
         setDisplayName(newDisplayName);
@@ -105,11 +104,13 @@ export default function ProfileSettingsIndex() {
             const form = new FormData();
             form.set('name', newName);
             form.set('display_name', newDisplayName);
+            form.set('username', newUsername);
             form.set('email', newEmail);
             if (avatarFile) form.set('avatar', avatarFile);
             const profile = await putForm<ProfilePayload>('/api/v1/profile', form);
             setAvatarUrl(profile.avatar_url);
             setAvatarFile(null);
+            setUsername(profile.username);
         } catch (error) {
             success = false;
             alertMessage = parseApiErrorMessage(error) || t('RESET_PASSWORD.API.ERROR_MESSAGE');
@@ -205,6 +206,7 @@ export default function ProfileSettingsIndex() {
                             <UserBasicDetails
                                 name={name}
                                 displayName={displayName}
+                                username={username}
                                 email={email}
                                 emailEnabled
                                 onUpdateUser={payload => void updateProfile(payload)}
