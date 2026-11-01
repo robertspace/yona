@@ -24,6 +24,9 @@ Chưa thấy tool `mcp__yona-dash__*` trong phiên → báo founder chạy `clau
 | `list_tasks` | tra việc đang mở, lọc `tag` (vd `bugs`, `module:inbox`), `search`, `statuses`; mặc định bỏ việc đã xong |
 | `get_task` | đọc đủ mọi trường, bình luận, checklist, danh sách file trước khi sửa hay bổ sung |
 | `find_related_records` | tìm id dự án/khách hàng/lead/hợp đồng/ticket… để điền `related` |
+| `list_projects`, `get_project`, `get_project_options` | tra dự án: trạng thái, tiến độ, số việc, thành viên, mốc |
+| `create_project`, `update_project`, `set_project_status`, `delete_project` | dựng và sửa dự án khi founder yêu cầu hoặc khi sản phẩm chưa có dự án (mục Dự án) |
+| `add_milestone`, `update_milestone`, `delete_milestone` | mốc ra mắt của dự án |
 | `create_task` | ghi việc mới với đầy đủ trường (xem mục dưới) |
 | `update_task` | sửa bất kỳ trường nào; `null` để xoá hạn/bản ghi gắn/mốc/lặp; thêm bớt thẻ; **đổi người làm** = `add_assignee_ids` + `remove_assignee_ids` trong cùng một lần gọi (tương tự người theo dõi) |
 | `set_task_status` | chuyển cột kanban |
@@ -43,6 +46,22 @@ Chưa thấy tool `mcp__yona-dash__*` trong phiên → báo founder chạy `clau
 6. **Nối việc liên quan** bằng `task #<id>` (id công việc trên dash, không phải số `#` issue GitHub nằm trong tên việc đồng bộ) kèm link `url` mà tool trả về; nếu việc này chặn/bị chặn bởi việc kia thì nói rõ bằng câu, không chỉ liệt kê số.
 7. **Báo cáo với founder luôn gọi việc bằng tên**, không bao giờ chỉ bằng số. Mỗi lần nhắc tới một việc (thống kê, danh sách, việc liên quan, việc vừa tạo) thì ghi tên ngắn gọn đủ hiểu đó là việc gì, số `#id` chỉ đi kèm làm link: `[Sticker lẫn vào mục Ảnh (#135)](url)`. Cấm những câu kiểu "#120–#124 chưa bắt đầu" — founder không nhớ số nào là việc nào. Danh sách dài thì gom theo nhóm (cột, ưu tiên, người làm) nhưng từng dòng vẫn phải có tên.
 
+## Dự án
+
+Mỗi sản phẩm là một dự án trên dash; **mọi công việc phải gắn đúng một dự án** (`related` = `{type: "project", id}`), không dồn chung một dự án.
+
+| Việc thuộc về | Dự án |
+|---|---|
+| repo `yona` (yona.vn: hộp thư, kênh, cuộc gọi, bridge sang agent) | Yona |
+| repo `yona-agent` (gateway, engine, kênh của agent, routine) | Yona Agent |
+| repo `dash_yona` (dash.yona.vn, MCP Công việc) | Dash |
+
+- Tra id bằng `list_projects` (hoặc `find_related_records` type `project`) mỗi phiên, không nhớ số.
+- Việc chạm nhiều repo thì gắn dự án của nơi sửa chính, nhắc dự án kia trong mô tả.
+- Sản phẩm chưa có dự án: tạo bằng `create_project` (khách hàng nội bộ của Yona, thành viên là founder), báo founder đã tạo.
+- Tra việc và báo cáo theo dự án: `list_tasks` với `project_id`; báo cáo gom theo dự án trước, rồi cột/ưu tiên.
+- Thấy việc gắn sai dự án thì `update_task` sửa `related` và ghi một bình luận ngắn lý do.
+
 ## Điền đủ mọi trường khi tạo
 
 Người đọc việc phải hiểu và bắt tay làm được mà không cần hỏi lại. Có thông tin thì điền, không để trống cho "sau này":
@@ -57,7 +76,7 @@ Người đọc việc phải hiểu và bắt tay làm được mà không cầ
 | `assignee_ids` | founder, hoặc người founder chỉ định |
 | `follower_ids` | người cần biết (người báo lỗi, người phụ trách vùng liên quan) |
 | `startdate`, `duedate` | ngày bắt đầu là hôm nay; hạn khi founder nêu hoặc việc có mốc rõ (ngày ra mắt, hạn hợp đồng) |
-| `related` | **bắt buộc tìm** khi có nhắc tới khách hàng, dự án, lead, ticket, hợp đồng cụ thể: `find_related_records` theo tên rồi gắn; tìm không ra thì ghi rõ tên đó trong mô tả |
+| `related` | **luôn gắn dự án** theo mục Dự án; khách hàng, lead, ticket, hợp đồng cụ thể thì nhắc trong mô tả (một việc chỉ gắn được một bản ghi) |
 | `milestone_id` | mốc của dự án đang gắn, khi việc thuộc một mốc ra mắt |
 | `checklist_items` | **luôn có**: mỗi gạch đầu dòng trong "Việc cần làm" là một mục checklist (mức 1 / mức 2 là hai mục riêng) để người làm tích được tiến độ |
 | `custom_fields` | mọi trường tuỳ chỉnh `get_task_options` trả về, nhất là trường `required` |
