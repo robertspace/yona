@@ -13,10 +13,12 @@ import type { AssigneeTab, ContactMeta, Conversation, ConversationMessage } from
 // sortComparator). Tách khỏi provider để test không cần React.
 
 // findPendingMessageIndex gốc: khớp theo id hoặc id tạm (= echo_id) của tin pending.
+function isSameMessage(item: ConversationMessage, message: ConversationMessage): boolean {
+    return item.id === message.id || (!!message.echo_id && item.echo_id === message.echo_id);
+}
+
 export function findPendingMessageIndex(messages: ConversationMessage[], message: ConversationMessage): number {
-    return messages.findIndex(
-        (item) => item.id === message.id || (!!message.echo_id && item.echo_id === message.echo_id),
-    );
+    return messages.findIndex((item) => isSameMessage(item, message));
 }
 
 export interface IncomingMessageResult {
@@ -24,18 +26,19 @@ export interface IncomingMessageResult {
     appended: boolean;
 }
 
-// ADD_MESSAGE: thay tin pending/đã có bằng bản server, không thì nối vào cuối.
+// ADD_MESSAGE: thay tin pending/đã có bằng bản server, không thì nối vào cuối. Bản realtime
+// thiếu echo_id có thể tới trước phản hồi gửi, nên cả tin tạm lẫn bản đó đều khớp: giữ một.
 export function applyIncomingMessage(
     messages: ConversationMessage[],
     message: ConversationMessage,
 ): IncomingMessageResult {
     const pendingIndex = findPendingMessageIndex(messages, message);
-    if (pendingIndex !== -1) {
-        const next = messages.slice();
-        next[pendingIndex] = message;
-        return { messages: next, appended: false };
+    if (pendingIndex === -1) {
+        return { messages: [...messages, message], appended: true };
     }
-    return { messages: [...messages, message], appended: true };
+    const next = messages.filter((item, index) => index === pendingIndex || !isSameMessage(item, message));
+    next[next.indexOf(messages[pendingIndex])] = message;
+    return { messages: next, appended: false };
 }
 
 // Phần ADD_MESSAGE tác động lên card trong list: timestamp + unread_count từ
