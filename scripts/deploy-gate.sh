@@ -117,14 +117,14 @@ run_deploy() {
   local needs_backup=0
   [[ -n $(pending_migrations) ]] && needs_backup=1
 
-  # Chạy tách khỏi phiên SSH: mất mạng giữa chừng không để server kẹt trong maintenance mode.
+  # Chạy tách khỏi phiên SSH: mất mạng giữa chừng không làm deploy dừng dở.
   setsid bash -c '
     set -o pipefail
     cd "$1"
     if [[ $2 == 1 ]]; then env -u SSH_ORIGINAL_COMMAND "$3" backup-db || { echo "KẾT QUẢ: THẤT BẠI (sao lưu lỗi, chưa deploy)"; exit 1; }; fi
     DEPLOY_BRANCH=main DEPLOY_FRESH_DB=0 DEPLOY_SEED_DEMO=0 DEPLOY_DRY_RUN=0 ./deploy.sh \
       && echo "KẾT QUẢ: THÀNH CÔNG $(git rev-parse --short HEAD)" \
-      || { echo "KẾT QUẢ: THẤT BẠI — deploy.sh giữ maintenance mode; xem log phía trên"; exit 1; }
+      || { echo "KẾT QUẢ: THẤT BẠI — ứng dụng có thể đang chạy bản dở dang; xem log phía trên"; exit 1; }
   ' _ "$APP_DIR" "$needs_backup" "$0" >> "$log" 2>&1 < /dev/null 9>&- &
   local pid=$!
 

@@ -1877,25 +1877,33 @@ Thứ tự `deploy.sh` thực hiện:
 
 1. Kiểm tra `.env`, binary, PHP-FPM, quyền ghi; lock chống deploy song song.
 2. Fetch + **fast-forward only** (không reset, không rewrite history).
-3. Bật maintenance mode.
-4. `composer install --no-dev` + `pnpm install --frozen-lockfile`.
-5. Đối chiếu bundle i18n với `lang/` (`i18n:generate --check`).
-6. `pnpm run build` — dashboard, widget, survey, portal, superadmin, landing, SDK.
-7. Migration (forward-only, hoặc dựng lại từ đầu nếu `DEPLOY_FRESH_DB=1`).
-8. `storage:link`, `optimize:clear`, `optimize`.
-9. Cài + `pm2 startOrReload` Zalo bridge, kiểm tra readiness và session.
-10. Chuẩn hóa quyền: `.env` thành `root:www 640`, `storage/` + `bootstrap/cache` cho group `www`.
-11. Dựng/đồng bộ Supervisor + cron scheduler, gỡ program cũ, cảnh báo trùng (mục 8).
-12. `horizon:terminate`, `reverb:restart`, reload PHP-FPM.
-13. Tắt maintenance, health-check `https://yona.vn/up`.
-14. Kiểm CDN còn giữ `sdk.js` cũ không, và kiểm nginx có để lỗi của Laravel đi
+3. Không bật maintenance mode (trừ khi `DEPLOY_MAINTENANCE=1`): khách dùng liên tục.
+   Phần backend chạy liền một mạch ngay sau khi kích hoạt code, để code mới, schema và
+   cache khớp nhau sau vài giây:
+   `composer install --no-dev` (hoặc chỉ dựng lại classmap) → đối chiếu bundle i18n với
+   `lang/` → migration (forward-only, hoặc dựng lại từ đầu nếu `DEPLOY_FRESH_DB=1`) →
+   `storage:link`, `optimize:clear`, `optimize` → chuẩn hóa quyền (`.env` thành
+   `root:www 640`, `storage/` + `bootstrap/cache` cho group `www`) → dựng/đồng bộ
+   Supervisor + cron (mục 8) → `horizon:terminate`, `reverb:restart`, reload PHP-FPM.
+4. Sau khi backend đã chạy bản mới: `pnpm install` + `pnpm run build` (dashboard, widget,
+   survey, portal, superadmin, landing, SDK), chỉ khi frontend đổi.
+5. Cài + `pm2 startOrReload` Zalo bridge, kiểm tra readiness và session; build + restart
+   Messenger bridge; cài renderer sticker và PDF.
+6. Health-check `https://yona.vn/up`.
+7. Kiểm CDN còn giữ `sdk.js` cũ không, và kiểm nginx có để lỗi của Laravel đi
     qua không: URL lạ phải ra trang 404 của Yona, `/api/v1/<lạ>` phải trả JSON,
     `/attachments/0/.../x.jpg` và `/hc/.../articles/x.png` phải tới được Laravel
     (mục 7). Hai bước này chỉ **cảnh báo**, không dừng deploy: ứng dụng đã chạy,
     cái hỏng nằm ở vhost.
 
-Lỗi giữa chừng → script **giữ nguyên maintenance mode**. Sửa nguyên nhân rồi
-chạy lại; đừng `artisan up` trước khi xác minh.
+Migration phải để bản cũ vẫn chạy được trong vài giây trước khi PHP-FPM nạp lại: thêm cột
+hoặc bảng thì được; xoá hay đổi tên cột thì tách thành hai lần deploy (lần đầu code thôi
+dùng cột, lần sau mới xoá). Trong khi frontend đang build (khoảng nửa phút), tab đang mở
+bản cũ có thể phải tải lại trang mới mở được màn chưa từng vào.
+
+Lỗi giữa chừng → ứng dụng vẫn phục vụ khách nhưng có thể đang chạy bản dở dang: sửa
+nguyên nhân, push rồi chạy lại ngay. Chỉ khi chạy với `DEPLOY_MAINTENANCE=1` thì script
+mới giữ maintenance mode lúc lỗi; khi đó đừng `artisan up` trước khi xác minh.
 
 ### Biến môi trường
 
@@ -1903,7 +1911,7 @@ chạy lại; đừng `artisan up` trước khi xác minh.
 |---|---|---|
 | `DEPLOY_BRANCH` | `main` | Branch deploy |
 | `DEPLOY_REMOTE` | `origin` | Git remote |
-| `DEPLOY_MAINTENANCE` | `1` | Bật maintenance mode khi deploy |
+| `DEPLOY_MAINTENANCE` | `0` | `1` = bật maintenance mode suốt lúc deploy (khách thấy 503) |
 | `DEPLOY_FRESH_DB` | `0` | `1` = **xóa sạch** database rồi migrate lại |
 | `DEPLOY_FRESH_DB_CONFIRM` | — | Bắt buộc khi `FRESH_DB=1`: đúng tên `DB_DATABASE` |
 | `DEPLOY_SEED_DEMO` | `0` | Chạy `DatabaseSeeder` (workspace demo Acme Inc) |

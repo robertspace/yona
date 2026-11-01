@@ -11,7 +11,9 @@
 # Optional environment variables:
 #   DEPLOY_BRANCH=main               Git branch to deploy.
 #   DEPLOY_REMOTE=origin             Git remote to fetch.
-#   DEPLOY_MAINTENANCE=1             Use Laravel maintenance mode.
+#   DEPLOY_MAINTENANCE=0             1 = Laravel maintenance mode suốt lúc deploy.
+#                                      Mặc định tắt: khách dùng liên tục, phần backend
+#                                      lên trước để khoảng lệch bản chỉ vài giây.
 #   DEPLOY_FRESH_DB=0                1 = XOÁ SẠCH database rồi migrate lại.
 #   DEPLOY_FRESH_DB_CONFIRM=         Bắt buộc khi FRESH_DB=1: đúng tên DB_DATABASE.
 #   DEPLOY_SEED_DEMO=0               Chạy DatabaseSeeder (workspace demo Acme Inc).
@@ -61,7 +63,7 @@ readonly LOCK_FILE="$APP_DIR/storage/framework/cache/yona-deploy.lock"
 
 readonly DEPLOY_BRANCH="${DEPLOY_BRANCH:-main}"
 readonly DEPLOY_REMOTE="${DEPLOY_REMOTE:-origin}"
-readonly DEPLOY_MAINTENANCE="${DEPLOY_MAINTENANCE:-1}"
+readonly DEPLOY_MAINTENANCE="${DEPLOY_MAINTENANCE:-0}"
 readonly DEPLOY_FRESH_DB="${DEPLOY_FRESH_DB:-0}"
 readonly DEPLOY_FRESH_DB_CONFIRM="${DEPLOY_FRESH_DB_CONFIRM:-}"
 readonly DEPLOY_SEED_DEMO="${DEPLOY_SEED_DEMO:-0}"
@@ -618,7 +620,7 @@ frontend_build_needed() {
     grep -qE "$FRONTEND_INPUT_PATTERN" <<<"$(git -C "$APP_DIR" diff --name-only "$built_revision" HEAD)"
 }
 
-install_dependencies() {
+install_php_dependencies() {
     if [[ ! -f "$APP_DIR/vendor/autoload.php" ]] || changed_matching "$COMPOSER_INPUT_PATTERN"; then
         log 'Cài PHP dependencies production'
         run "$COMPOSER_BIN" install \
@@ -635,13 +637,6 @@ install_dependencies() {
             --optimize \
             --no-interaction
     fi
-
-    if frontend_build_needed; then
-        log 'Cài frontend build dependencies'
-        run_pnpm install --frozen-lockfile --prod=false
-    else
-        log 'Frontend không đổi; bỏ qua cài devDependencies.'
-    fi
 }
 
 assert_i18n_bundles_current() {
@@ -656,6 +651,9 @@ build_frontend() {
         log 'Frontend không đổi; giữ nguyên bundle đã build.'
         return 0
     fi
+
+    log 'Cài frontend build dependencies'
+    run_pnpm install --frozen-lockfile --prod=false
 
     log 'Build frontend (dashboard, widget, survey, portal, superadmin, landing, SDK)'
     run_pnpm run build
@@ -1375,6 +1373,9 @@ on_exit() {
     if [[ "$exit_code" -ne 0 && "$MAINTENANCE_ACTIVE" -eq 1 ]]; then
         warn 'Deploy thất bại; ứng dụng được GIỮ ở maintenance mode để tránh chạy bản dở dang.'
         warn "Sửa lỗi rồi chạy lại $0. Không chạy 'artisan up' trước khi xác minh."
+    elif [[ "$exit_code" -ne 0 ]]; then
+        warn 'Deploy thất bại giữa chừng; ứng dụng vẫn phục vụ khách nhưng có thể đang chạy bản dở dang.'
+        warn "Sửa lỗi, push rồi chạy lại $0 càng sớm càng tốt."
     fi
 }
 
@@ -1400,22 +1401,24 @@ main() {
 
     step 'fetch'          fetch_code
     step 'maintenance on' enable_maintenance_mode
+    # Phần backend đi liền một mạch để code mới, schema và cache khớp nhau sau vài
+    # giây; frontend và các bridge dựng sau, lúc ứng dụng đã chạy bản mới.
     step 'activate'       activate_code
     step 'clear caches'   clear_stale_caches
     record_changed_files
-    step 'dependencies'   install_dependencies
+    step 'php deps'       install_php_dependencies
     step 'i18n check'     assert_i18n_bundles_current
-    step 'build frontend' build_frontend
     step 'db extensions'  ensure_database_extensions
     step 'migrate'        deploy_database
     step 'laravel cache'  prepare_laravel
     step 'permissions'    prepare_runtime_permissions
+    step 'services'       ensure_system_services
+    step 'restart'        restart_application_processes
+    step 'build frontend' build_frontend
     step 'zalo bridge'    deploy_zalo_bridge
     step 'messenger bridge' deploy_messenger_bridge
     step 'sticker renderer' deploy_sticker_renderer
     step 'pdf renderer'   deploy_pdf_renderer
-    step 'services'       ensure_system_services
-    step 'restart'        restart_application_processes
     step 'maintenance off' disable_maintenance_mode
     step 'health check'   health_check
     step 'cdn sdk.js'     verify_cdn_fresh

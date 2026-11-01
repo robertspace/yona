@@ -53,8 +53,9 @@ Việc cổng không làm được → đưa lệnh cho founder tự chạy.
 
 ## Khi deploy lỗi
 
-- Dòng cuối log là `KẾT QUẢ: THẤT BẠI` → `deploy.sh` **giữ maintenance mode** có chủ đích. Đọc `deploy-log`,
-  tìm nguyên nhân, sửa trong code, gate xanh, push, rồi `deploy` lại. Không có cách "tắt maintenance" qua cổng.
+- Dòng cuối log là `KẾT QUẢ: THẤT BẠI` → ứng dụng vẫn phục vụ khách (deploy không bật maintenance) nhưng có thể
+  đang chạy bản dở dang. Đọc `deploy-log`, tìm nguyên nhân, sửa trong code, gate xanh, push, rồi `deploy` lại ngay.
+- Migration phải để bản cũ vẫn chạy được trên schema mới: xoá hoặc đổi tên cột thì tách hai lần deploy.
 - Cần rollback code, khôi phục DB từ bản dump, xoá/dựng lại DB, seed, sửa nginx/.env, restart dịch vụ lẻ →
   **ngoài quyền của cổng**. Báo founder kèm lệnh cụ thể trong `docs/deployment.md` (mục 10, 13) để founder tự chạy.
 - "đang có một lần deploy khác chạy" → chờ, theo dõi bằng `deploy-log`, không thử lại liên tục.
