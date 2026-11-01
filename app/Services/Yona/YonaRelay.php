@@ -21,8 +21,11 @@ use App\Models\Inbox;
 use App\Models\Message;
 use App\Models\User;
 use App\Services\Channels\IncomingConversationResolver;
+use App\Services\Conversations\RelayedTyping;
 use App\Services\Messaging\MessageReceiptService;
 use App\Services\Users\Friendships;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 // Chuyển tin giữa hai hộp thư Yona: tin người A gửi trong hội thoại với B thành tin
 // đến trong hộp thư Yona của B. Hai bản tin mang chung source_id "yona-msg:{id}" nên
@@ -38,7 +41,14 @@ class YonaRelay
         private readonly Friendships $friendships,
         private readonly MessageReceiptService $receipts,
         private readonly YonaContactProfiles $profiles,
+        private readonly RelayedTyping $typing,
     ) {}
+
+    // Người dùng Yona không báo "thôi gõ" ra kênh; im chừng này thì bên kia tắt "đang nhập…".
+    private const TYPING_OFF_AFTER_SECONDS = 20;
+
+    // Một nhóm tới 500 người: mỗi hội thoại chỉ chuyển một lượt gõ trong khoảng này.
+    private const TYPING_RELAY_INTERVAL_SECONDS = 4;
 
     public function deliver(Message $message): void
     {
@@ -70,6 +80,7 @@ class YonaRelay
         ));
 
         $message->update(['source_id' => $sourceId]);
+        $this->stopTypingFor($recipientInbox, $sender);
         // Bản tin đã nằm trong hộp thư người nhận: đây là biên nhận "đã giao" chắc chắn của kênh.
         $this->receipts->applyToSourceIds($message->inbox, [$sourceId], MessageReceiptService::DELIVERED);
     }
@@ -110,6 +121,36 @@ class YonaRelay
         $this->relayEvent($message, fn () => new RecallEvent((string) $message->source_id));
     }
 
+    /**
+     * Chủ hộp thư đang soạn trong hội thoại này → "đang nhập…" ở phía người nhận: hội thoại
+     * 1-1 trong hộp thư người kia, hoặc dòng nhóm của từng thành viên còn lại.
+     */
+    public function typing(Conversation $conversation): void
+    {
+        $typist = $this->inboxes->ownerOf($conversation->inbox);
+
+        if ($typist === null || ! Cache::add("yona:typing-out:{$conversation->id}", true, self::TYPING_RELAY_INTERVAL_SECONDS)) {
+            return;
+        }
+
+        if ($conversation->isThreadView()) {
+            $member = $this->profiles->groupMemberOf($typist);
+
+            $this->otherMemberViews($conversation)->each(
+                fn (Conversation $view) => $this->typing->show($view, self::TYPING_OFF_AFTER_SECONDS, $member),
+            );
+
+            return;
+        }
+
+        $recipientInbox = $this->counterpartInbox($conversation);
+        $target = $recipientInbox === null ? null : $this->conversationWith($recipientInbox, $typist);
+
+        if ($target !== null) {
+            $this->typing->show($target, self::TYPING_OFF_AFTER_SECONDS);
+        }
+    }
+
     // Hai người vừa thành bạn bè: hội thoại người kia đang chờ trong hộp thư mình được mở.
     public function acceptPendingFrom(Account $account, User $person): void
     {
@@ -129,6 +170,38 @@ class YonaRelay
     public function counterpartOf(Conversation $conversation): ?User
     {
         return User::query()->find(Yona::userIdFromSourceId($conversation->contactInbox?->source_id));
+    }
+
+    private function stopTypingFor(Inbox $recipientInbox, User $typist): void
+    {
+        $target = $this->conversationWith($recipientInbox, $typist);
+
+        if ($target !== null) {
+            $this->typing->hide($target);
+        }
+    }
+
+    // Không tự tạo hội thoại: gõ mà chưa từng nhắn thì không có gì để hiện.
+    private function conversationWith(Inbox $inbox, User $person): ?Conversation
+    {
+        $contactInbox = ContactInbox::query()
+            ->where('inbox_id', $inbox->id)
+            ->where('source_id', Yona::contactSourceIdFor($person->id))
+            ->first();
+
+        return $contactInbox?->conversations()->where('status', '!=', Conversation::STATUS_RESOLVED)->latest('id')->first()
+            ?? $contactInbox?->conversations()->latest('id')->first();
+    }
+
+    /** @return Collection<int, Conversation> */
+    private function otherMemberViews(Conversation $view): Collection
+    {
+        return Conversation::query()
+            ->where('thread_conversation_id', $view->thread_conversation_id)
+            ->whereKeyNot($view->id)
+            ->whereHas('threadMembership', fn ($membership) => $membership->whereNull('left_at'))
+            ->with('contact')
+            ->get();
     }
 
     private function hasBlocked(Inbox $recipientInbox, User $sender): bool

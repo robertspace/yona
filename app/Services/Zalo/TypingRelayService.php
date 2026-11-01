@@ -2,35 +2,25 @@
 
 namespace App\Services\Zalo;
 
-use App\Jobs\Zalo\StopTypingJob;
 use App\Models\Conversation;
 use App\Models\Inbox;
 use App\Services\Conversations\GroupMembersService;
-use App\Services\Conversations\TypingStatusManager;
-use Illuminate\Support\Facades\Cache;
+use App\Services\Conversations\RelayedTyping;
 
 /**
- * Sự kiện `typing` của Zalo → ống dẫn "đang nhập…" CÓ SẴN của lõi
- * (TypingStatusManager → `conversation.typing_on`), đúng đường mà widget website
- * đang dùng. Kênh chỉ nói "luồng này đang gõ"; lõi lo phần hiển thị.
- *
- * Zalo KHÔNG có sự kiện "thôi gõ", nên tự hẹn giờ tắt: mỗi lượt gõ đặt một dấu
- * thời gian rồi đẩy job tắt sau vài giây; job chỉ tắt khi dấu đó vẫn là dấu mới
- * nhất (khách gõ tiếp = dấu mới, job cũ tự bỏ) — nghĩa là mỗi sự kiện typing mới
- * tự GIA HẠN cửa sổ chờ thay vì cộng dồn job tắt.
- *
- * Trong nhóm, liên hệ của hội thoại là cả nhóm nên người gõ được tra theo `uid`
- * thành viên; dấu thời gian cũng tách theo thành viên để hai người cùng gõ không
- * nuốt lượt tắt của nhau.
+ * Sự kiện `typing` của Zalo → "đang nhập…" của lõi (RelayedTyping). Zalo KHÔNG có sự
+ * kiện "thôi gõ", nên mỗi lượt gõ bật kèm hẹn giờ tắt. Trong nhóm, người gõ được tra
+ * theo `uid` thành viên.
  */
 class TypingRelayService
 {
     /** Dùng khi cấu hình thiếu; giá trị thật ở `config/zalo.php` → `typing_off_delay`. */
     public const DEFAULT_OFF_DELAY_SECONDS = 10;
 
-    private const STAMP_TTL_MINUTES = 5;
-
-    public function __construct(private readonly GroupMembersService $groupMembers) {}
+    public function __construct(
+        private readonly GroupMembersService $groupMembers,
+        private readonly RelayedTyping $typing,
+    ) {}
 
     /** @param array<int|string, mixed> $relayPayload */
     public function handle(Inbox $inbox, array $relayPayload): bool
@@ -49,12 +39,7 @@ class TypingRelayService
             return false;
         }
 
-        $groupMember = $this->groupMemberOf($conversation, $memberId);
-        $stamp = (string) now()->getPreciseTimestamp(3);
-        Cache::put(self::stampKey($conversation, $groupMember), $stamp, now()->addMinutes(self::STAMP_TTL_MINUTES));
-
-        $this->toggle($conversation, 'on', $groupMember);
-        StopTypingJob::dispatch($conversation, $stamp, $groupMember)->delay(now()->addSeconds($this->offDelaySeconds()));
+        $this->typing->show($conversation, $this->offDelaySeconds(), $this->groupMemberOf($conversation, $memberId));
 
         return true;
     }
@@ -62,23 +47,6 @@ class TypingRelayService
     public function offDelaySeconds(): int
     {
         return (int) config('zalo.typing_off_delay', self::DEFAULT_OFF_DELAY_SECONDS);
-    }
-
-    /** @param array{external_id: string, name: string, avatar: string|null}|null $groupMember */
-    public static function stampKey(Conversation $conversation, ?array $groupMember = null): string
-    {
-        $memberSuffix = $groupMember === null ? '' : ":{$groupMember['external_id']}";
-
-        return "zalo:typing-in:{$conversation->id}{$memberSuffix}";
-    }
-
-    /** @param array{external_id: string, name: string, avatar: string|null}|null $groupMember */
-    public function toggle(Conversation $conversation, string $status, ?array $groupMember = null): void
-    {
-        // Người đang gõ là KHÁCH — cùng hình dạng payload widget gửi lên, nên FE
-        // dashboard hiện bong bóng "đang nhập…" mà không cần biết đây là Zalo.
-        (new TypingStatusManager($conversation, $conversation->contact, ['typing_status' => $status], $groupMember))
-            ->toggleTypingStatus();
     }
 
     /**

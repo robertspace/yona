@@ -29,6 +29,16 @@ class YonaContactProfiles
         );
     }
 
+    /** @return array{external_id: string, name: string, avatar: string|null} */
+    public function groupMemberOf(User $user): array
+    {
+        return [
+            'external_id' => Yona::contactSourceIdFor($user->id),
+            'name' => $user->availableName(),
+            'avatar' => $user->avatarUrl() ?: null,
+        ];
+    }
+
     public function linkAvatar(Contact $contact, User $user): void
     {
         $this->syncAvatars(collect([$contact->id]), $user->avatarUrl());

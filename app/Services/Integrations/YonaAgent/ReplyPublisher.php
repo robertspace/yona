@@ -3,20 +3,24 @@
 namespace App\Services\Integrations\YonaAgent;
 
 use App\Builders\Messages\MessageBuilder;
+use App\Services\Conversations\TypingStatusManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
  * Sự kiện agent → tin trong hội thoại Yona, đăng dưới tên chủ hộp thư có bot (trợ lý).
- * Agent dựng trước một tin "Working…" rồi sửa dần; Yona không sửa tin đã gửi được, nên chỉ
- * tin đã xong (`working: false`) được đăng, mỗi `messageId` một lần.
+ * Agent dựng trước một tin "Working…" rồi sửa dần; Yona không sửa tin đã gửi được, nên lúc
+ * đó trợ lý chỉ hiện "đang nhập…", còn tin đã xong (`working: false`) được đăng, mỗi
+ * `messageId` một lần.
  */
 class ReplyPublisher
 {
     private const REPLY_EVENTS = ['message.created', 'message.updated'];
 
     private const POSTED_TTL_DAYS = 7;
+
+    private const TYPING_REFRESH_SECONDS = 5;
 
     public function __construct(private readonly PendingPermissions $pendingPermissions) {}
 
@@ -25,9 +29,13 @@ class ReplyPublisher
     {
         $reply = (array) ($event['data'] ?? []);
 
-        if (! in_array($event['type'] ?? null, self::REPLY_EVENTS, true)
-            || ($reply['fromAgent'] ?? false) !== true
-            || ($reply['working'] ?? false) !== false) {
+        if (! in_array($event['type'] ?? null, self::REPLY_EVENTS, true) || ($reply['fromAgent'] ?? false) !== true) {
+            return;
+        }
+
+        if (($reply['working'] ?? false) !== false) {
+            $this->showWorking((string) ($reply['conversationId'] ?? ''));
+
             return;
         }
 
@@ -74,6 +82,29 @@ class ReplyPublisher
         }
 
         Log::info('[YonaAgent] reply posted', ['conversation' => $key, 'message' => $messageId, 'permission' => $permission !== null]);
+    }
+
+    /**
+     * Agent đang làm (sửa dần bong bóng "Working…") → trợ lý "đang nhập…" trong hội thoại, đi
+     * đúng đường dashboard báo gõ nên kênh của hội thoại tự chuyển cho người bên kia. Agent
+     * sửa bong bóng mỗi giây, nên chỉ báo lại sau mỗi nhịp.
+     */
+    private function showWorking(string $key): void
+    {
+        if (! Cache::add("yona-agent:typing:{$key}", true, self::TYPING_REFRESH_SECONDS)) {
+            return;
+        }
+
+        $conversation = ConversationKey::resolve($key);
+        $assistant = $conversation?->account->owner();
+
+        if ($conversation === null || $assistant === null) {
+            return;
+        }
+
+        $typing = new TypingStatusManager($conversation, $assistant, ['typing_status' => 'on']);
+        $typing->toggleTypingStatus();
+        $typing->relayToChannel();
     }
 
     private function postedKey(string $messageId): string

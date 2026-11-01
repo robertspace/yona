@@ -24,5 +24,8 @@ class YonaOutboundActions implements ChannelOutboundActions
         return ['ok' => true];
     }
 
-    public function typing(Conversation $conversation): void {}
+    public function typing(Conversation $conversation): void
+    {
+        $this->relay->typing($conversation);
+    }
 }
