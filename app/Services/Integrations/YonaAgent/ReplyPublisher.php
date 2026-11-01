@@ -25,6 +25,7 @@ class ReplyPublisher
     public function __construct(
         private readonly PendingPermissions $pendingPermissions,
         private readonly AssistantGroupMembers $groupMembers,
+        private readonly ReplyAttachments $attachments,
     ) {}
 
     /** @param  array<string, mixed>  $event */
@@ -68,17 +69,20 @@ class ReplyPublisher
             ], $locale)
             : (string) ($reply['text'] ?? '');
 
-        if (blank($content) || ! Cache::add($this->postedKey($messageId), true, now()->addDays(self::POSTED_TTL_DAYS))) {
+        $files = $permission === null && is_array($reply['files'] ?? null) ? $reply['files'] : [];
+
+        if ((blank($content) && $files === []) || ! Cache::add($this->postedKey($messageId), true, now()->addDays(self::POSTED_TTL_DAYS))) {
             return;
         }
 
         try {
             $mentions = $this->groupMembers->mentionedIn($conversation, $content);
 
-            (new MessageBuilder($assistant, $conversation, [
+            $this->attachments->withUploads($files, fn (array $uploads) => (new MessageBuilder($assistant, $conversation, [
                 'content' => $content,
+                'attachments' => $uploads,
                 ...($mentions !== [] ? ['content_attributes' => ['mentions' => $mentions]] : []),
-            ]))->perform();
+            ]))->perform());
         } catch (Throwable $error) {
             Cache::forget($this->postedKey($messageId));
 
