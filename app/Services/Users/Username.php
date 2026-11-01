@@ -20,7 +20,7 @@ final class Username
 
     private const RESERVED = [
         'admin', 'administrator', 'api', 'app', 'chat', 'help', 'me', 'mod', 'moderator',
-        'null', 'root', 'settings', 'support', 'system', 'undefined', 'yona',
+        'null', 'root', 'settings', 'support', 'system', 'undefined',
     ];
 
     public static function normalize(?string $username): string
