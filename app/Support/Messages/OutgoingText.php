@@ -23,6 +23,7 @@ use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Strong;
 use League\CommonMark\Extension\Strikethrough\Strikethrough;
 use League\CommonMark\Extension\Strikethrough\StrikethroughExtension;
+use League\CommonMark\Node\Block\AbstractBlock;
 use League\CommonMark\Node\Block\Paragraph;
 use League\CommonMark\Node\Inline\Newline;
 use League\CommonMark\Node\Inline\Text;
@@ -44,13 +45,6 @@ final class OutgoingText
     /** Tiền tố mà autolink tự thêm vào chữ người gõ (`www.a.vn`, `a@b.vn`). */
     private const IMPLIED_SCHEME_PATTERN = '#^(mailto:|https?://)#i';
 
-    /** Markdown gộp nhiều dòng trống thành một ngắt đoạn; giữ nguyên số dòng người gõ. */
-    private const BLANK_LINES_PATTERN = '/\n{2,}/';
-
-    private const BLANK_LINES_MARKER = "\u{E000}%d\u{E001}";
-
-    private const BLANK_LINES_MARKER_PATTERN = '/\x{E000}(\d+)\x{E001}/u';
-
     private static ?MarkdownParser $parser = null;
 
     private function __construct(private readonly TextFormat $format) {}
@@ -71,19 +65,8 @@ final class OutgoingText
     private function convert(string $markdown): string
     {
         $normalized = preg_replace('/^[ \t]+$/m', '', str_replace("\r\n", "\n", $markdown)) ?? $markdown;
-        $marked = preg_replace_callback(
-            self::BLANK_LINES_PATTERN,
-            static fn (array $match) => sprintf(self::BLANK_LINES_MARKER, strlen($match[0])),
-            $normalized,
-        ) ?? $normalized;
 
-        $text = $this->blocks(self::parser()->parse($marked));
-
-        return preg_replace_callback(
-            self::BLANK_LINES_MARKER_PATTERN,
-            static fn (array $match) => str_repeat("\n", (int) $match[1]),
-            trim($text, "\n"),
-        ) ?? $text;
+        return trim($this->blocks(self::parser()->parse($normalized)), "\n");
     }
 
     private static function parser(): MarkdownParser
@@ -100,15 +83,37 @@ final class OutgoingText
         return self::$parser;
     }
 
-    private function blocks(Node $parent, string $separator = "\n"): string
+    /**
+     * Markdown gộp nhiều dòng trống thành một ngắt đoạn; số dòng trống người gõ giữa hai khối
+     * lấy lại từ số dòng của cây cú pháp, nên khối nào sau dòng trống cũng vẫn được hiểu đúng.
+     */
+    private function blocks(Node $parent): string
     {
-        $parts = [];
+        $text = '';
+        $previous = null;
 
         foreach ($parent->children() as $child) {
-            $parts[] = $this->block($child);
+            if ($previous !== null) {
+                $text .= "\n".str_repeat("\n", $this->blankLinesBetween($previous, $child));
+            }
+
+            $text .= $this->block($child);
+            $previous = $child;
         }
 
-        return implode($separator, $parts);
+        return $text;
+    }
+
+    private function blankLinesBetween(Node $previous, Node $next): int
+    {
+        if (! $previous instanceof AbstractBlock || ! $next instanceof AbstractBlock) {
+            return 0;
+        }
+
+        $previousEnd = $previous->getEndLine();
+        $nextStart = $next->getStartLine();
+
+        return $previousEnd !== null && $nextStart !== null ? max(0, $nextStart - $previousEnd - 1) : 0;
     }
 
     private function block(Node $node): string
