@@ -11,7 +11,9 @@ use App\Models\Channel\Yona;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\Conversations\RelayedTyping;
 use App\Services\Messages\OutboundMentionsBuilder;
+use App\Services\Yona\YonaContactProfiles;
 
 /**
  * Tin của hội thoại gốc (tạo mới, cảm xúc, thu hồi) tới dòng riêng của từng thành viên
@@ -32,7 +34,7 @@ class SharedThreadBroadcastJob extends ApplicationJob
         $this->onQueue('critical');
     }
 
-    public function handle(): void
+    public function handle(RelayedTyping $typing, YonaContactProfiles $profiles): void
     {
         $message = Message::query()->with(['attachments', 'sender'])->find($this->messageId);
 
@@ -51,6 +53,10 @@ class SharedThreadBroadcastJob extends ApplicationJob
             if ($this->opensViewOf($message, $view)) {
                 $view->reopenForNewMessage();
                 $this->notifyIfMentioned($message, $view);
+
+                if ($message->sender instanceof User) {
+                    $typing->hide($view, $profiles->groupMemberOf($message->sender));
+                }
             }
 
             $token = $view->threadMembership?->user?->pubsub_token;

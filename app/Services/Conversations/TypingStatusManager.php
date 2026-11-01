@@ -2,8 +2,10 @@
 
 namespace App\Services\Conversations;
 
+use App\Channels\Capability;
 use App\Events\DomainEvent;
 use App\Events\EventType;
+use App\Jobs\Conversations\RelayTypingJob;
 use App\Models\AgentBot;
 use App\Models\Contact;
 use App\Models\Conversation;
@@ -34,6 +36,22 @@ class TypingStatusManager
             'off' => $this->triggerTypingEvent(EventType::CONVERSATION_TYPING_OFF),
             default => null,
         };
+    }
+
+    /**
+     * Ngoài dashboard, kênh nào khai `outbound_typing` thì người bên kia cũng thấy "đang
+     * soạn tin". Ghi chú riêng tư không đẩy ra kênh. Driver tự giới hạn nhịp — lõi không
+     * biết kênh nào chịu được bao nhiêu.
+     */
+    public function relayToChannel(): void
+    {
+        if (($this->params['typing_status'] ?? null) !== 'on'
+            || $this->isPrivate()
+            || ! $this->conversation->inbox->supports(Capability::OutboundTyping)) {
+            return;
+        }
+
+        RelayTypingJob::dispatch($this->conversation->withoutRelations());
     }
 
     private function triggerTypingEvent(EventType $event): void

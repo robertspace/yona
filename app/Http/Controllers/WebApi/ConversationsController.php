@@ -5,7 +5,6 @@ namespace App\Http\Controllers\WebApi;
 use App\Builders\ContactInboxBuilder;
 use App\Builders\ConversationBuilder;
 use App\Builders\Messages\MessageBuilder;
-use App\Channels\Capability;
 use App\Events\DomainEvent;
 use App\Events\EventType;
 use App\Exceptions\CustomFilterException;
@@ -13,7 +12,6 @@ use App\Exceptions\MessageValidationException;
 use App\Finders\ConversationFinder;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ConversationResource;
-use App\Jobs\Conversations\RelayTypingJob;
 use App\Models\Account;
 use App\Models\AccountUser;
 use App\Models\AgentBot;
@@ -30,7 +28,6 @@ use App\Services\Conversations\ListSearchService;
 use App\Services\Conversations\TypingStatusManager;
 use App\Services\Conversations\UnreadCounts\Counter as UnreadCountsCounter;
 use App\Services\Notification\MarkConversationReadService;
-use App\Support\BooleanParam;
 use App\Support\DateRangeHelper;
 use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -404,29 +401,11 @@ class ConversationsController extends Controller
         // Y gốc: typing_status ngoài on|off → no-op nhưng vẫn head :ok. is_private
         // boolean: blank(false) của Laravel ≠ present? Ruby — TypingStatusManager
         // chuẩn hóa về bool, không dùng filled().
-        (new TypingStatusManager($conversation, $request->user(), $request->only(['typing_status', 'is_private'])))
-            ->toggleTypingStatus();
-
-        $this->relayTypingToChannel($request, $conversation);
+        $typing = new TypingStatusManager($conversation, $request->user(), $request->only(['typing_status', 'is_private']));
+        $typing->toggleTypingStatus();
+        $typing->relayToChannel();
 
         return response()->noContent(200);
-    }
-
-    /**
-     * Ngoài dashboard, kênh nào khai `outbound_typing` (docs/channel-capabilities.md
-     * §2.2) thì khách cũng thấy "đang soạn tin". Ghi chú riêng tư không đẩy ra kênh.
-     * Driver tự giới hạn nhịp — lõi không biết kênh nào chịu được bao nhiêu.
-     */
-    private function relayTypingToChannel(Request $request, Conversation $conversation): void
-    {
-        $isTypingOn = $request->input('typing_status') === 'on';
-        $isPrivate = BooleanParam::from($request->input('is_private'));
-
-        if (! $isTypingOn || $isPrivate || ! $conversation->inbox->supports(Capability::OutboundTyping)) {
-            return;
-        }
-
-        RelayTypingJob::dispatch($conversation->withoutRelations());
     }
 
     // ConversationCustomAttributesConcern#custom_attributes — ghi đè toàn bộ
