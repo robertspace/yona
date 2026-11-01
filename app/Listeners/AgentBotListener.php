@@ -8,6 +8,7 @@ use App\Http\Resources\ConversationResource;
 use App\Http\Resources\MessageResource;
 use App\Jobs\AgentBots\WebhookJob;
 use App\Models\AgentBot;
+use App\Models\AgentBotInbox;
 use App\Models\ContactInbox;
 use App\Models\Conversation;
 use App\Models\Inbox;
@@ -60,6 +61,34 @@ class AgentBotListener extends BaseListener
             fn () => [...MessageResource::webhookData($message), 'event' => $eventName],
             $message->conversation,
         );
+
+        $this->dispatchToThreadViewBots($message, $eventName);
+    }
+
+    /**
+     * Tin của luồng dùng chung chỉ lưu ở hội thoại gốc; bot của hộp thư mỗi thành viên nhận
+     * tin theo góc nhìn dòng của thành viên đó (hội thoại, account, chiều tin của dòng đó).
+     */
+    private function dispatchToThreadViewBots(Message $message, string $eventName): void
+    {
+        $viewsWithBots = Conversation::query()
+            ->where('thread_conversation_id', $message->conversation_id)
+            ->whereHas('threadMembership', fn ($membership) => $membership->whereNull('left_at'))
+            ->where(fn ($views) => $views
+                ->whereNotNull('assignee_agent_bot_id')
+                ->orWhereHas('inbox.agentBotInbox', fn ($agentBotInbox) => $agentBotInbox->where('status', AgentBotInbox::STATUS_ACTIVE)))
+            ->with(['inbox.agentBotInbox.agentBot', 'assigneeAgentBot', 'threadConversation', 'threadMembership'])
+            ->get();
+
+        foreach ($viewsWithBots as $view) {
+            $presented = $view->presentMessage($message);
+
+            $this->dispatchToBots(
+                $view->inbox,
+                fn () => [...MessageResource::webhookData($presented), 'event' => $eventName],
+                $view,
+            );
+        }
     }
 
     private function webwidgetTriggered(DomainEvent $event): void

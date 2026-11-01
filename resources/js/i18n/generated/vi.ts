@@ -13090,6 +13090,9 @@ const messages: Record<string, unknown> = {
                 "ERROR_MESSAGE": "Đã có lỗi, vui lòng thử lại"
             }
         }
+    },
+    "YONA_AGENT": {
+        "PERMISSION_REQUEST": ":description\n\n:preview\n\nTrả lời *allow* hoặc *deny*."
     }
 };
 

@@ -13090,6 +13090,9 @@ const messages: Record<string, unknown> = {
                 "ERROR_MESSAGE": "Something went wrong, please try again"
             }
         }
+    },
+    "YONA_AGENT": {
+        "PERMISSION_REQUEST": ":description\n\n:preview\n\nReply *allow* or *deny*."
     }
 };
 
