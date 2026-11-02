@@ -2,6 +2,7 @@
 
 namespace App\Services\Integrations\YonaAgent;
 
+use App\Models\Attachment;
 use App\Models\Channel\Yona;
 use App\Models\Contact;
 use App\Models\Conversation;
@@ -9,6 +10,7 @@ use App\Models\Message;
 use App\Models\User;
 use App\Services\Messages\OutboundMentionsBuilder;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Tin người gửi vào hộp thư có bot Yona Agent → agent. Người gửi định danh bằng user id
@@ -18,6 +20,12 @@ use Illuminate\Support\Facades\Log;
 class InboundForwarder
 {
     private const PERMISSION_VERDICTS = ['allow', 'deny'];
+
+    /** Hạn mức một tệp agent nhận (`MAX_FILE_BYTES` của channel-api); tệp lớn hơn không gửi kèm. */
+    private const AGENT_FILE_LIMIT_BYTES = 25 * 1024 * 1024;
+
+    /** Số tệp tối đa trong một tin gửi agent (`MAX_FILES_PER_MESSAGE` của channel-api). */
+    private const AGENT_FILES_PER_MESSAGE = 10;
 
     public function __construct(
         private readonly YonaAgentClient $client,
@@ -33,7 +41,11 @@ class InboundForwarder
 
         $message = $conversation->presentMessage($stored);
 
-        if ($message->message_type !== Message::TYPE_INCOMING || $message->private || blank($message->content)) {
+        $attachments = $message->attachments->filter(
+            fn ($attachment) => $attachment->withAttachedFile() && (int) $attachment->byte_size <= self::AGENT_FILE_LIMIT_BYTES,
+        )->take(self::AGENT_FILES_PER_MESSAGE);
+
+        if ($message->message_type !== Message::TYPE_INCOMING || $message->private || (blank($message->content) && $attachments->isEmpty())) {
             return;
         }
 
@@ -70,9 +82,40 @@ class InboundForwarder
             ] : []),
             'sender' => $sender,
             'text' => (string) $message->content,
+            'files' => $this->uploadFiles($attachments),
         ]);
 
         Log::info('[YonaAgent] message forwarded', ['conversation' => $key, 'message' => $stored->id, 'sender' => $sender['id']]);
+    }
+
+    /**
+     * Ảnh, tệp khách gửi kèm được tải lên agent trước để nó đọc được cùng tin.
+     *
+     * @param  iterable<Attachment>  $attachments
+     * @return list<string> id tệp phía agent
+     */
+    private function uploadFiles(iterable $attachments): array
+    {
+        $fileIds = [];
+
+        foreach ($attachments as $attachment) {
+            $bytes = Storage::disk($attachment->disk)->get((string) $attachment->path);
+
+            if ($bytes === null || $bytes === '') {
+                continue;
+            }
+
+            $upload = $this->client->call('files.upload', [
+                'name' => $attachment->filename ?: basename((string) $attachment->path),
+                'contentBase64' => base64_encode($bytes),
+            ]);
+
+            if (filled($upload['fileId'] ?? null)) {
+                $fileIds[] = (string) $upload['fileId'];
+            }
+        }
+
+        return $fileIds;
     }
 
     /** @return array{id: string, name: string} */
