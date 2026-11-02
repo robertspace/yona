@@ -13,6 +13,21 @@ use App\Services\Channels\ChannelActionRegistry;
  */
 class AssistantGroupMembers
 {
+    /** Nhóm theo kênh của hộp thư (nhóm Yona, nhóm Zalo, nhóm Messenger…), không chỉ nhóm của Yona. */
+    public function isGroup(Conversation $conversation): bool
+    {
+        return ChannelActionRegistry::groupMembersFor($conversation->inbox)?->isGroup($conversation) === true;
+    }
+
+    /** Định danh của trợ lý trong hội thoại này: tài khoản của hộp thư trên kênh đó. */
+    public function assistantId(Conversation $conversation): ?string
+    {
+        $directory = ChannelActionRegistry::groupMembersFor($conversation->inbox);
+        $owner = $conversation->account->owner();
+
+        return $directory?->selfId($conversation) ?? ($owner === null ? null : Yona::contactSourceIdFor($owner->id));
+    }
+
     /** @return list<array{external_id: string, name: string}> */
     public function of(Conversation $conversation): array
     {
@@ -22,8 +37,7 @@ class AssistantGroupMembers
             return [];
         }
 
-        $assistant = $conversation->account->owner();
-        $assistantId = $assistant === null ? null : Yona::contactSourceIdFor($assistant->id);
+        $assistantId = $this->assistantId($conversation);
 
         return collect($directory->members($conversation))
             ->reject(fn (array $member) => $member['external_id'] === $assistantId)

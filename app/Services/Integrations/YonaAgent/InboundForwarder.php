@@ -71,7 +71,7 @@ class InboundForwarder
             return;
         }
 
-        $isGroup = $conversation->isThreadView();
+        $isGroup = $this->groupMembers->isGroup($conversation);
 
         $this->client->call('message.send', [
             'conversationId' => $key,
@@ -149,8 +149,9 @@ class InboundForwarder
         }
 
         $mentionedIds = array_column(array_filter((array) ($message->content_attributes['mentions'] ?? []), 'is_array'), 'external_id');
+        $assistantIds = array_filter([OutboundMentionsBuilder::EVERYONE, $this->groupMembers->assistantId($conversation)]);
 
-        if (array_intersect([OutboundMentionsBuilder::EVERYONE, Yona::contactSourceIdFor($assistant->id)], $mentionedIds) !== []) {
+        if (array_intersect($assistantIds, $mentionedIds) !== []) {
             return true;
         }
 

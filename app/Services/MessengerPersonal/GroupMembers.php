@@ -23,6 +23,13 @@ class GroupMembers implements ChannelGroupMembers
         return MessengerChat::ofConversation($conversation)?->isGroup() === true;
     }
 
+    public function selfId(Conversation $conversation): ?string
+    {
+        $channel = $conversation->inbox?->channel;
+
+        return $channel instanceof MessengerPersonal && filled($channel->facebook_user_id) ? (string) $channel->facebook_user_id : null;
+    }
+
     public function members(Conversation $conversation): array
     {
         $channel = $conversation->inbox?->channel;
