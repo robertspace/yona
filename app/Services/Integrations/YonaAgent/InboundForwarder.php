@@ -9,6 +9,8 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\User;
 use App\Services\Messages\OutboundMentionsBuilder;
+use App\Support\SafeHttp;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -42,7 +44,9 @@ class InboundForwarder
         $message = $conversation->presentMessage($stored);
 
         $attachments = $message->attachments->filter(
-            fn ($attachment) => $attachment->withAttachedFile() && (int) $attachment->byte_size <= self::AGENT_FILE_LIMIT_BYTES,
+            fn (Attachment $attachment) => in_array($attachment->file_type, Attachment::FILE_BEARING_TYPES, true)
+                && ($attachment->hasFile() || filled($attachment->external_url))
+                && (int) $attachment->byte_size <= self::AGENT_FILE_LIMIT_BYTES,
         )->take(self::AGENT_FILES_PER_MESSAGE);
 
         if ($message->message_type !== Message::TYPE_INCOMING || $message->private || (blank($message->content) && $attachments->isEmpty())) {
@@ -99,14 +103,14 @@ class InboundForwarder
         $fileIds = [];
 
         foreach ($attachments as $attachment) {
-            $bytes = Storage::disk($attachment->disk)->get((string) $attachment->path);
+            $bytes = $this->contentOf($attachment);
 
-            if ($bytes === null || $bytes === '') {
+            if ($bytes === null || $bytes === '' || strlen($bytes) > self::AGENT_FILE_LIMIT_BYTES) {
                 continue;
             }
 
             $upload = $this->client->call('files.upload', [
-                'name' => $attachment->filename ?: basename((string) $attachment->path),
+                'name' => $attachment->filename ?: (basename((string) ($attachment->path ?: parse_url((string) $attachment->external_url, PHP_URL_PATH))) ?: 'attachment'),
                 'contentBase64' => base64_encode($bytes),
             ]);
 
@@ -116,6 +120,23 @@ class InboundForwarder
         }
 
         return $fileIds;
+    }
+
+    /**
+     * Tệp nằm trong kho của chính bản ghi, hoặc ở nơi bản ghi trỏ tới: tin Yona chuyển sang hộp
+     * thư người nhận chỉ giữ đường dẫn tới tệp gốc của người gửi.
+     */
+    private function contentOf(Attachment $attachment): ?string
+    {
+        if ($attachment->hasFile()) {
+            return Storage::disk($attachment->disk)->get((string) $attachment->path);
+        }
+
+        $url = (string) $attachment->external_url;
+        SafeHttp::assertPublicUrl($url);
+        $response = Http::timeout(20)->withOptions(['allow_redirects' => ['max' => 3]])->get($url);
+
+        return $response->successful() ? $response->body() : null;
     }
 
     /** @return array{id: string, name: string} */
