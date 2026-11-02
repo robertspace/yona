@@ -8,6 +8,8 @@ use App\Models\Message;
 use App\Services\Integrations\YonaAgent\InboundForwarder;
 
 // Agent tự chặn nonce lặp nên thử lại an toàn; lỗi mạng tạm thời thì đợi rồi gửi lại.
+// Tin kèm tệp chạy ở hàng `media`: tải tệp lên agent có thể mất cả phút, không được giữ
+// worker của hàng tin nhắn.
 class ForwardToAgentJob extends ApplicationJob
 {
     public int $tries = 3;
@@ -15,8 +17,9 @@ class ForwardToAgentJob extends ApplicationJob
     public function __construct(
         public readonly int $conversationId,
         public readonly int $messageId,
+        bool $carriesFiles = false,
     ) {
-        $this->onQueue('high');
+        $this->onQueue($carriesFiles ? 'media' : 'high');
     }
 
     /** @return list<int> */

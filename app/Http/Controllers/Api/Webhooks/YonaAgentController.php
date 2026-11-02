@@ -43,7 +43,7 @@ class YonaAgentController extends Controller
             && $conversation->inbox->activeBot()
             && $conversation->inbox->agentBot?->id === $agentBot->id
             && ($agentBot->isSystemBot() || $conversation->account_id === $agentBot->account_id)) {
-            ForwardToAgentJob::dispatch($conversation->id, (int) ($payload['id'] ?? 0));
+            ForwardToAgentJob::dispatch($conversation->id, (int) ($payload['id'] ?? 0), filled($payload['attachments'] ?? null));
         }
 
         return response()->json(['ok' => true]);

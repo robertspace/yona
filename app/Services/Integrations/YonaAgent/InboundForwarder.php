@@ -13,6 +13,8 @@ use App\Support\SafeHttp;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
 
 /**
  * Tin người gửi vào hộp thư có bot Yona Agent → agent. Người gửi định danh bằng user id
@@ -28,6 +30,14 @@ class InboundForwarder
 
     /** Số tệp tối đa trong một tin gửi agent (`MAX_FILES_PER_MESSAGE` của channel-api). */
     private const AGENT_FILES_PER_MESSAGE = 10;
+
+    /** Base64 vài trăm KB qua đường mạng tới agent có thể chậm hơn nhiều so với hạn 15 giây của lời gọi thường. */
+    private const FILE_UPLOAD_TIMEOUT_SECONDS = 60;
+
+    /** Tổng thời gian cho tệp của một tin, dưới hạn worker hàng đợi `media` (150 giây) để chữ vẫn kịp gửi. */
+    private const FILE_UPLOAD_BUDGET_SECONDS = 100;
+
+    private const FILE_UPLOAD_MIN_TIMEOUT_SECONDS = 5;
 
     public function __construct(
         private readonly YonaAgentClient $client,
@@ -45,8 +55,7 @@ class InboundForwarder
 
         $attachments = $message->attachments->filter(
             fn (Attachment $attachment) => in_array($attachment->file_type, Attachment::FILE_BEARING_TYPES, true)
-                && ($attachment->hasFile() || filled($attachment->external_url))
-                && (int) $attachment->byte_size <= self::AGENT_FILE_LIMIT_BYTES,
+                && ($attachment->hasFile() || filled($attachment->external_url)),
         )->take(self::AGENT_FILES_PER_MESSAGE);
 
         if ($message->message_type !== Message::TYPE_INCOMING || $message->private || (blank($message->content) && $attachments->isEmpty())) {
@@ -76,6 +85,7 @@ class InboundForwarder
         }
 
         $isGroup = $this->groupMembers->isGroup($conversation);
+        [$fileIds, $undeliveredNames] = $this->uploadFiles($attachments);
 
         $this->client->call('message.send', [
             'conversationId' => $key,
@@ -85,51 +95,74 @@ class InboundForwarder
                 'chatMembers' => array_column($this->groupMembers->of($conversation), 'name'),
             ] : []),
             'sender' => $sender,
-            'text' => (string) $message->content,
-            'files' => $this->uploadFiles($attachments),
+            'text' => $this->withUndeliveredNote((string) $message->content, $undeliveredNames),
+            'files' => $fileIds,
         ]);
 
         Log::info('[YonaAgent] message forwarded', ['conversation' => $key, 'message' => $stored->id, 'sender' => $sender['id']]);
     }
 
     /**
-     * Ảnh, tệp khách gửi kèm được tải lên agent trước để nó đọc được cùng tin.
+     * Ảnh, tệp khách gửi kèm được tải lên agent trước để nó đọc được cùng tin. Tệp nào lỗi thì
+     * bỏ riêng tệp đó, chữ của tin vẫn phải tới agent.
      *
      * @param  iterable<Attachment>  $attachments
-     * @return list<string> id tệp phía agent
+     * @return array{0: list<string>, 1: list<string>} id tệp phía agent, tên tệp không gửi được
      */
     private function uploadFiles(iterable $attachments): array
     {
+        $deadline = microtime(true) + self::FILE_UPLOAD_BUDGET_SECONDS;
         $fileIds = [];
+        $undeliveredNames = [];
 
         foreach ($attachments as $attachment) {
-            $bytes = $this->contentOf($attachment);
+            $timeoutSeconds = min(self::FILE_UPLOAD_TIMEOUT_SECONDS, (int) floor($deadline - microtime(true)));
 
-            if ($bytes === null || $bytes === '' || strlen($bytes) > self::AGENT_FILE_LIMIT_BYTES) {
-                continue;
-            }
-
-            $upload = $this->client->call('files.upload', [
-                'name' => $attachment->filename ?: (basename((string) ($attachment->path ?: parse_url((string) $attachment->external_url, PHP_URL_PATH))) ?: 'attachment'),
-                'contentBase64' => base64_encode($bytes),
-            ]);
-
-            if (filled($upload['fileId'] ?? null)) {
-                $fileIds[] = (string) $upload['fileId'];
+            try {
+                $fileIds[] = $this->uploadFile($attachment, $timeoutSeconds);
+            } catch (Throwable $exception) {
+                $undeliveredNames[] = $this->fileNameOf($attachment);
+                Log::warning('[YonaAgent] attachment not forwarded', ['attachment' => $attachment->id, 'error' => $exception->getMessage()]);
             }
         }
 
-        return $fileIds;
+        return [$fileIds, $undeliveredNames];
+    }
+
+    private function uploadFile(Attachment $attachment, int $timeoutSeconds): string
+    {
+        if ($timeoutSeconds < self::FILE_UPLOAD_MIN_TIMEOUT_SECONDS) {
+            throw new RuntimeException('file upload time budget spent');
+        }
+
+        $bytes = $this->contentOf($attachment);
+
+        if ($bytes === null || $bytes === '' || strlen($bytes) > self::AGENT_FILE_LIMIT_BYTES) {
+            throw new RuntimeException('file missing or over the agent limit');
+        }
+
+        $upload = $this->client->call('files.upload', [
+            'name' => $this->fileNameOf($attachment),
+            'contentBase64' => base64_encode($bytes),
+        ], $timeoutSeconds);
+
+        return filled($upload['fileId'] ?? null)
+            ? (string) $upload['fileId']
+            : throw new RuntimeException('agent returned no file id');
     }
 
     /**
-     * Tệp nằm trong kho của chính bản ghi, hoặc ở nơi bản ghi trỏ tới: tin Yona chuyển sang hộp
-     * thư người nhận chỉ giữ đường dẫn tới tệp gốc của người gửi.
+     * Tệp nằm trong kho của chính bản ghi, hoặc của bản ghi gốc mà nó trỏ tới (tin Yona chuyển
+     * sang hộp thư người nhận) thì đọc thẳng trên đĩa; còn lại mới tải theo đường dẫn.
      */
     private function contentOf(Attachment $attachment): ?string
     {
-        if ($attachment->hasFile()) {
-            return Storage::disk($attachment->disk)->get((string) $attachment->path);
+        $stored = $attachment->hasFile() ? $attachment : Attachment::fromFileUrl((string) $attachment->external_url);
+
+        if ($stored !== null) {
+            return (int) $stored->byte_size <= self::AGENT_FILE_LIMIT_BYTES
+                ? Storage::disk($stored->disk)->get((string) $stored->path)
+                : null;
         }
 
         $url = (string) $attachment->external_url;
@@ -137,6 +170,20 @@ class InboundForwarder
         $response = Http::timeout(20)->withOptions(['allow_redirects' => ['max' => 3]])->get($url);
 
         return $response->successful() ? $response->body() : null;
+    }
+
+    private function fileNameOf(Attachment $attachment): string
+    {
+        return $attachment->filename
+            ?: (rawurldecode(basename((string) ($attachment->path ?: parse_url((string) $attachment->external_url, PHP_URL_PATH)))) ?: 'attachment');
+    }
+
+    /** @param  list<string>  $undeliveredNames */
+    private function withUndeliveredNote(string $text, array $undeliveredNames): string
+    {
+        return $undeliveredNames === []
+            ? $text
+            : trim($text."\n\n[attachment not delivered: ".implode(', ', $undeliveredNames).']');
     }
 
     /** @return array{id: string, name: string} */

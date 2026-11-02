@@ -11,11 +11,13 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 // ActiveStorage thay bằng cột disk/path/filename/content_type/byte_size (quyết định #9)
 // và attachable morph thay `belongs_to :message` (bảng dùng chung với avatar A4).
@@ -605,6 +607,36 @@ class Attachment extends Model
         $payload = self::base64UrlEncode((string) json_encode($claims));
 
         return $payload.'.'.self::base64UrlEncode(hash_hmac('sha256', $payload, self::fileTokenKey(), true));
+    }
+
+    /**
+     * Ngược lại của `fileUrl()`: bản ghi chỉ trỏ tới tệp của bản ghi khác (tin Yona chuyển
+     * sang hộp thư người nhận) đọc thẳng tệp gốc trên đĩa thay vì tải lại qua chính site.
+     */
+    public static function fromFileUrl(string $url): ?self
+    {
+        if (blank($url) || parse_url($url, PHP_URL_HOST) !== parse_url((string) config('app.url'), PHP_URL_HOST)) {
+            return null;
+        }
+
+        try {
+            $route = app('router')->getRoutes()->match(Request::create($url));
+        } catch (HttpExceptionInterface) {
+            return null;
+        }
+
+        if ($route->getName() !== 'attachments.show') {
+            return null;
+        }
+
+        $attachment = self::query()->find((int) $route->parameter('attachment'));
+
+        return $attachment !== null
+            && $attachment->hasFile()
+            && $attachment->filename === $route->parameter('filename')
+            && self::fileTokenIsValid((string) $route->parameter('token'), $attachment->id)
+                ? $attachment
+                : null;
     }
 
     public static function fileTokenIsValid(string $token, int $attachmentId): bool
