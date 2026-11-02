@@ -17,6 +17,7 @@ import { t } from '../../../i18n';
 import type { DashboardPageProps } from '../../types';
 import { useConversation } from '../ConversationContext';
 import { useGroupMembers } from '../groupMembersApi';
+import { useConversationReaders } from '../readersApi';
 import { AGENT_BOT_ASSIGNEE_TYPE, STATUS_TYPE } from '../constants';
 import type { ConversationMessage } from '../types';
 import { useFocusMessageScroll } from './useFocusMessageScroll';
@@ -108,6 +109,7 @@ export default function MessagesView() {
         | undefined;
     // Một lần nạp cho cả hai nơi: tên người thả cảm xúc và gợi ý nhắc tên khi trả lời.
     const { members: groupMembers } = useGroupMembers(accountId, currentChat.id, inboxSupports(inbox, 'group_threads'));
+    const readers = useConversationReaders(accountId, currentChat.id, inboxSupports(inbox, 'event_seen') && inboxSupports(inbox, 'outbound_read_receipt'));
 
     const { replyTarget, startReply, clearReply, replyTargets } = useMessageReply({
         accountId,
@@ -257,6 +259,7 @@ export default function MessagesView() {
                 onTranslate={isTranslationEnabled ? setTranslatingMessage : undefined}
                 onJumpToMessage={focusMessage}
                 groupMembers={groupMembers}
+                readers={readers}
                 beforeAll={
                     <li className="min-h-[4rem] flex flex-shrink-0 flex-grow-0 items-center flex-auto justify-center max-w-full mt-0 mr-0 mb-1 ml-0 relative first:mt-auto last:mb-0">
                         {shouldShowSpinner && <Loader className="text-n-brand" />}

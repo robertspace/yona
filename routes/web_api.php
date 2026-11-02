@@ -29,6 +29,7 @@ use App\Http\Controllers\WebApi\Conversations\LabelsController as ConversationLa
 use App\Http\Controllers\WebApi\Conversations\MessageForwardsController;
 use App\Http\Controllers\WebApi\Conversations\MessagesController;
 use App\Http\Controllers\WebApi\Conversations\ParticipantsController;
+use App\Http\Controllers\WebApi\Conversations\ReadersController;
 use App\Http\Controllers\WebApi\Conversations\StickersController;
 use App\Http\Controllers\WebApi\ConversationsController;
 use App\Http\Controllers\WebApi\CsatSurveyResponsesController;
@@ -329,6 +330,8 @@ Route::middleware(['auth.api_token', 'auth', 'account.scope'])
         Route::delete('/conversations/{conversationId}/participants', [ParticipantsController::class, 'destroy'])->whereNumber('conversationId');
         // Thành viên hội thoại nhóm trên kênh (không phải nhân viên) — nguồn nhắc tên khi trả lời.
         Route::get('/conversations/{conversationId}/group_members', [GroupMembersController::class, 'index'])->whereNumber('conversationId');
+        // Người bên kia đã đọc tới đâu (ảnh "đã xem" dưới tin).
+        Route::get('/conversations/{conversationId}/readers', [ReadersController::class, 'index'])->whereNumber('conversationId');
         // Bảng chọn sticker của khung soạn; tìm kiếm là lời gọi ra nền tảng nên chặn nhịp theo người dùng.
         Route::get('/conversations/{conversationId}/stickers', [StickersController::class, 'index'])
             ->whereNumber('conversationId')
