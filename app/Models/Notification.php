@@ -259,6 +259,36 @@ class Notification extends Model
         return ($this->previewMessage()?->sender?->name ?? '').': '.$this->pushMessagePreview();
     }
 
+    /**
+     * Thông báo đẩy của tin nhắn hiện như app chat: tiêu đề là tên cuộc trò chuyện, nội dung là tin.
+     * Tin trong nhóm thì nội dung ghi kèm người viết. Loại thông báo khác giữ tiêu đề và nội dung riêng.
+     *
+     * @return array{title: string, body: string}
+     */
+    public function pushHeadline(): array
+    {
+        $chatName = trim((string) $this->conversation()?->contact?->name);
+
+        if (! array_key_exists($this->typeName(), self::PREVIEW_MESSAGE_SOURCES) || $chatName === '') {
+            return ['title' => $this->pushMessageTitle(), 'body' => $this->pushMessageBody()];
+        }
+
+        $author = $this->authorName($this->previewMessage());
+
+        return [
+            'title' => $chatName,
+            'body' => ($author !== '' && $author !== $chatName ? $author.': ' : '').$this->pushMessagePreview(),
+        ];
+    }
+
+    // Người viết thật của tin: tin nhóm kênh ngoài ghi ở `content_attributes.sender`, còn lại là người gửi.
+    private function authorName(?Message $message): string
+    {
+        $groupAuthor = $message?->content_attributes['sender'] ?? null;
+
+        return trim((string) (is_array($groupAuthor) && filled($groupAuthor['name'] ?? null) ? $groupAuthor['name'] : $message?->sender?->name));
+    }
+
     // Nội dung không kèm tên người gửi, cho chỗ đã hiện tên riêng (hộp báo tin mới).
     public function pushMessagePreview(): string
     {

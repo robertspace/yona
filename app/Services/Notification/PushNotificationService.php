@@ -67,10 +67,11 @@ class PushNotificationService
     private function pushMessage(Conversation $conversation): array
     {
         $notification = $this->notification;
+        $headline = $notification->pushHeadline();
 
         return [
-            'title' => Str::limit($notification->pushMessageTitle(), self::TITLE_MAX_CHARACTERS, '…'),
-            'body' => Str::limit($notification->pushMessageBody(), self::BODY_MAX_CHARACTERS, '…'),
+            'title' => Str::limit($headline['title'], self::TITLE_MAX_CHARACTERS, '…'),
+            'body' => Str::limit($headline['body'], self::BODY_MAX_CHARACTERS, '…'),
             'tag' => "conversation_{$conversation->account_id}_{$conversation->display_id}",
             'url' => route('inbox_conversation', [
                 'account' => $conversation->account_id,
