@@ -231,3 +231,7 @@ Founder chốt: tính năng dành cho đội ngũ doanh nghiệp (nhân viên, t
 ## Hồ sơ người dùng Yona trong hộp thư người khác (01/11/2026)
 
 - Người dùng đổi tên, `@username` hoặc ảnh thì mọi hộp thư đang có họ đổi theo, kể cả hội thoại cũ. Ảnh đọc thẳng từ hồ sơ nên hiện ngay; tên cập nhật theo lô ở nền và **không đẩy realtime**: người đang mở hộp thư thấy tên mới ở lần tải danh sách kế tiếp. Chấp nhận độ trễ này để một người có hàng nghìn bạn đổi tên không bắn hàng nghìn sự kiện.
+
+## Màu bong bóng tin đến (03/11/2026)
+
+- Tin đến hiện trên bong bóng **trắng có viền mảnh** (`bg-n-solid-1 border border-n-weak`), thay cho nền xám. Founder chốt: nền khung chat gần như trắng, nên bong bóng xám trông lệch, còn bong bóng trắng làm nội dung nổi hơn. Viền mảnh để bong bóng không chìm vào nền. Chế độ tối dùng cùng token nên vẫn sáng hơn nền một bậc. Bong bóng email chưa đổi.
