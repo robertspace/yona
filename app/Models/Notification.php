@@ -8,8 +8,8 @@ use App\Http\Resources\UserResource;
 use App\Jobs\Notification\EmailNotificationJob;
 use App\Jobs\Notification\PushNotificationJob;
 use App\Jobs\Notification\RemoveDuplicateNotificationJob;
+use App\Messaging\MessagePreview;
 use App\Models\Concerns\SharesRequestModels;
-use App\Support\PlainTextContent;
 use App\Support\RealtimePayload;
 use Database\Factories\NotificationFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Str;
 
 class Notification extends Model
 {
@@ -36,9 +37,6 @@ class Notification extends Model
         'friend_request' => 9,
         'friend_request_accepted' => 10,
     ];
-
-    // Số từ giữ lại trong nội dung xem trước (content.truncate_words(10)).
-    private const PREVIEW_WORD_LIMIT = 10;
 
     // Tin dùng làm nội dung xem trước của từng loại thông báo.
     private const PREVIEW_MESSAGE_SOURCES = [
@@ -260,17 +258,28 @@ class Notification extends Model
     }
 
     /**
-     * Thông báo đẩy của tin nhắn hiện như app chat: tiêu đề là tên cuộc trò chuyện, nội dung là tin.
-     * Tin trong nhóm thì nội dung ghi kèm người viết. Loại thông báo khác giữ tiêu đề và nội dung riêng.
+     * Một mẫu cho mọi thông báo đẩy, như app chat: tiêu đề là ai hoặc ở đâu, nội dung là chuyện gì,
+     * ảnh là avatar của cuộc trò chuyện hoặc người đó. Tin trong nhóm thì nội dung ghi kèm người viết.
      *
-     * @return array{title: string, body: string}
+     * @return array{title: string, body: string, avatar: string}
      */
     public function pushHeadline(): array
     {
-        $chatName = trim((string) $this->conversation()?->contact?->name);
+        if ($this->isFriendshipType()) {
+            $counterpart = $this->friendshipCounterpart();
+
+            return [
+                'title' => (string) $counterpart?->availableName(),
+                'body' => Str::ucfirst($this->pushMessagePreview()),
+                'avatar' => (string) $counterpart?->avatarUrl(),
+            ];
+        }
+
+        $contact = $this->conversation()?->contact;
+        $chatName = trim((string) $contact?->name);
 
         if (! array_key_exists($this->typeName(), self::PREVIEW_MESSAGE_SOURCES) || $chatName === '') {
-            return ['title' => $this->pushMessageTitle(), 'body' => $this->pushMessageBody()];
+            return ['title' => $this->pushMessageTitle(), 'body' => $this->pushMessageBody(), 'avatar' => ''];
         }
 
         $author = $this->authorName($this->previewMessage());
@@ -278,6 +287,7 @@ class Notification extends Model
         return [
             'title' => $chatName,
             'body' => ($author !== '' && $author !== $chatName ? $author.': ' : '').$this->pushMessagePreview(),
+            'avatar' => (string) $contact?->avatarUrl(),
         ];
     }
 
@@ -337,17 +347,12 @@ class Notification extends Model
         return $conversation->lastIncomingMessage ?? $conversation->lastOutgoingMessage;
     }
 
+    // Cùng dòng xem trước với danh sách hội thoại: ảnh, tệp, sticker, tin thu hồi đều có chữ riêng.
     private function messageContent(?Message $message): string
     {
-        if ($message !== null && filled($message->content)) {
-            return PlainTextContent::fromMarkdown(
-                PlainTextContent::truncateWords($message->content, self::PREVIEW_WORD_LIMIT)
-            );
-        }
+        $preview = $message === null ? '' : app(MessagePreview::class)->for($message);
 
-        return $message?->attachments->isNotEmpty()
-            ? __('notifications.attachment')
-            : __('notifications.no_content');
+        return $preview !== '' ? $preview : __('notifications.no_content');
     }
 
     private function secondaryActorPushData(): ?array

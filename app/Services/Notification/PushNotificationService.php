@@ -77,7 +77,7 @@ class PushNotificationService
                 'account' => $conversation->account_id,
                 'conversationId' => $conversation->display_id,
             ]),
-            'icon' => url($conversation->contact?->avatarUrl() ?: app(BrandAssets::class)->logoThumbnail()),
+            'icon' => url($headline['avatar'] ?: app(BrandAssets::class)->logoThumbnail()),
             'badge_count' => (new AttentionCounter($notification->account, $notification->user))->count(),
             'data' => [
                 'account_id' => $notification->account_id,

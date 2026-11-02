@@ -90,7 +90,7 @@ final readonly class DirectCallSignals
             'body' => __($call->media->value === 'video' ? 'calls.DIRECT.INCOMING_VIDEO' : 'calls.DIRECT.INCOMING_VOICE', [], $locale),
             'tag' => 'call_'.$call->id,
             'url' => $url,
-            'icon' => url($this->brand->logoThumbnail()),
+            'icon' => url($caller->avatarUrl() ?: $this->brand->logoThumbnail()),
         ];
 
         foreach ($subscriptions as $subscription) {
