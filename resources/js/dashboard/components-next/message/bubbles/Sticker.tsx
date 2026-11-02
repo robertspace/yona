@@ -22,9 +22,9 @@ export default function StickerBubble() {
     return (
         <BaseBubble className="!bg-transparent !p-0" dataBubbleName="sticker">
             {hasError || imageUrl === '' ? (
-                <div className="flex items-center gap-1 px-3 py-2 rounded-lg bg-n-alpha-2 text-n-slate-11">
-                    <Icon icon="i-lucide-circle-off" />
-                    <p className="mb-0">{t('COMPONENTS.MEDIA.IMAGE_UNAVAILABLE')}</p>
+                <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-n-alpha-2 text-n-slate-11">
+                    <Icon icon="i-lucide-sticker" />
+                    <p className="mb-0">{t('CHAT_LIST.ATTACHMENTS.sticker.CONTENT')}</p>
                 </div>
             ) : (
                 <StickerImage
