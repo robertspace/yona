@@ -49,7 +49,7 @@ final class ZaloCustomSticker
 
         return new self(
             contentId: self::filledString($params['contentId'] ?? null),
-            webpUrl: self::httpUrl($webp['url'] ?? null),
+            webpUrl: self::webpOnly(self::httpUrl($webp['url'] ?? null)),
             imageUrl: self::httpUrl($params['hd'] ?? null) ?? self::httpUrl($content['href'] ?? null),
             width: self::positiveInt($webp['width'] ?? $params['width'] ?? null),
             height: self::positiveInt($webp['height'] ?? $params['height'] ?? null),
@@ -84,6 +84,17 @@ final class ZaloCustomSticker
         $url = self::filledString($value);
 
         return $url !== null && preg_match('#^https?://#i', $url) ? $url : null;
+    }
+
+    /**
+     * Zalo có lúc điền ảnh JPG của chính nó (CDN có hạn dùng, trình duyệt không mở được)
+     * vào trường `webp`. Chỉ ảnh thật sự là WebP mới được trỏ thẳng; còn lại đi đường tải về như ảnh thường.
+     */
+    private static function webpOnly(?string $url): ?string
+    {
+        $path = $url === null ? null : parse_url($url, PHP_URL_PATH);
+
+        return is_string($path) && str_ends_with(strtolower($path), '.webp') ? $url : null;
     }
 
     private static function positiveInt(mixed $value): ?int
