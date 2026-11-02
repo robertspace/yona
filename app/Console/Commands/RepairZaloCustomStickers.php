@@ -7,6 +7,7 @@ use App\Models\Attachment;
 use App\Models\Message;
 use App\Services\Channels\RemoteAttachmentDownloader;
 use App\Services\Zalo\ZaloCustomSticker;
+use App\Services\Zalo\ZaloPhotoUrl;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -78,7 +79,7 @@ class RepairZaloCustomStickers extends Command
                 }
 
                 foreach ($message->attachments as $attachment) {
-                    if (filled($attachment->path) || blank($attachment->external_url) || $attachment->awaitsDownloadRetry()) {
+                    if (filled($attachment->path) || blank($attachment->external_url)) {
                         continue;
                     }
 
@@ -88,6 +89,7 @@ class RepairZaloCustomStickers extends Command
                             filename: basename((string) parse_url($attachment->external_url, PHP_URL_PATH)),
                             externalUrl: $attachment->external_url,
                             reportedFileType: Attachment::FILE_TYPE_IMAGE,
+                            alternativeUrls: ZaloPhotoUrl::alternativesFor($attachment->external_url),
                         ));
                         RetryAttachmentDownloadJob::schedule($attachment);
                     }
