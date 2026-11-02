@@ -26,6 +26,13 @@ class ZaloGroupMembers implements ChannelGroupMembers
         return $channel instanceof Zalo && $channel->isGroupThread($conversation);
     }
 
+    public function selfId(Conversation $conversation): ?string
+    {
+        $channel = $conversation->inbox?->channel;
+
+        return $channel instanceof Zalo && filled($channel->zalo_uid) ? (string) $channel->zalo_uid : null;
+    }
+
     public function members(Conversation $conversation): array
     {
         $channel = $conversation->inbox?->channel;

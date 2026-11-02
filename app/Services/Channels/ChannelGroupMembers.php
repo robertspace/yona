@@ -18,6 +18,9 @@ interface ChannelGroupMembers
     /** Hội thoại này có phải luồng nhóm không — đọc dữ liệu local, không gọi ra nhà cung cấp. */
     public function isGroup(Conversation $conversation): bool;
 
+    /** Định danh của chính tài khoản hộp thư trên kênh này, để nhận ra khi nó được nhắc tên. */
+    public function selfId(Conversation $conversation): ?string;
+
     /**
      * Rỗng khi kênh không trả được (mất phiên, nhà cung cấp lỗi) — người gọi vẫn
      * phải chạy tiếp được.

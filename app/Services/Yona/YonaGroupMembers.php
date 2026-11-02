@@ -2,6 +2,7 @@
 
 namespace App\Services\Yona;
 
+use App\Models\Channel\Yona;
 use App\Models\Conversation;
 use App\Models\YonaGroup;
 use App\Models\YonaGroupMember;
@@ -15,6 +16,13 @@ class YonaGroupMembers implements ChannelGroupMembers
     public function isGroup(Conversation $conversation): bool
     {
         return $this->groupOf($conversation) !== null;
+    }
+
+    public function selfId(Conversation $conversation): ?string
+    {
+        $owner = $conversation->account?->owner();
+
+        return $owner === null ? null : Yona::contactSourceIdFor($owner->id);
     }
 
     public function members(Conversation $conversation): array
