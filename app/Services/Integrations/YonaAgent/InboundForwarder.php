@@ -2,6 +2,8 @@
 
 namespace App\Services\Integrations\YonaAgent;
 
+use App\Messaging\MessagePreview;
+use App\Messaging\Stickers\StickerMessage;
 use App\Models\Attachment;
 use App\Models\Channel\Yona;
 use App\Models\Contact;
@@ -36,6 +38,7 @@ class InboundForwarder
         private readonly YonaAgentClient $client,
         private readonly PendingPermissions $pendingPermissions,
         private readonly AssistantGroupMembers $groupMembers,
+        private readonly MessagePreview $preview,
     ) {}
 
     public function forward(Conversation $conversation, Message $stored): void
@@ -46,18 +49,21 @@ class InboundForwarder
 
         $message = $conversation->presentMessage($stored);
 
+        $isSticker = StickerMessage::isSticker($message);
+        // Ảnh của sticker là đính kèm của nó dù kênh lưu dưới loại tệp nào.
         $attachments = $message->attachments->filter(
-            fn (Attachment $attachment) => in_array($attachment->file_type, Attachment::FILE_BEARING_TYPES, true)
+            fn (Attachment $attachment) => ($isSticker || in_array($attachment->file_type, Attachment::FILE_BEARING_TYPES, true))
                 && ($attachment->hasFile() || filled($attachment->external_url)),
         )->take(self::AGENT_FILES_PER_MESSAGE);
+        $text = $this->preview->replacesContent($message) ? $this->preview->for($message) : (string) $message->content;
 
-        if ($message->message_type !== Message::TYPE_INCOMING || $message->private || (blank($message->content) && $attachments->isEmpty())) {
+        if ($message->message_type !== Message::TYPE_INCOMING || $message->private || (blank($text) && $attachments->isEmpty())) {
             return;
         }
 
         $key = ConversationKey::of($conversation);
         $sender = $this->senderOf($conversation, $message);
-        $verdict = strtolower(trim((string) $message->content));
+        $verdict = strtolower(trim($text));
         $requestId = $this->pendingPermissions->find($key);
 
         if ($requestId !== null && in_array($verdict, self::PERMISSION_VERDICTS, true)) {
@@ -89,7 +95,7 @@ class InboundForwarder
                 'chatMembers' => array_column($this->groupMembers->of($conversation), 'name'),
             ] : []),
             'sender' => $sender,
-            'text' => $this->withUndeliveredNote((string) $message->content, $undeliveredNames),
+            'text' => $this->withUndeliveredNote($text, $undeliveredNames),
             'fileLinks' => $fileLinks,
         ], $fileLinks === [] ? null : self::SEND_WITH_FILES_TIMEOUT_SECONDS);
 
