@@ -24,7 +24,7 @@ class YonaAgentClient
      * @param  array<string, mixed>  $params
      * @return array<string, mixed>
      */
-    public function call(string $op, array $params): array
+    public function call(string $op, array $params, int $timeoutSeconds = self::TIMEOUT_SECONDS): array
     {
         $body = (string) json_encode(['op' => $op, 'params' => $params, 'nonceId' => Str::random(32)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $timestamp = (string) now()->getTimestamp();
@@ -34,7 +34,7 @@ class YonaAgentClient
             'x-agent-timestamp' => $timestamp,
             'x-agent-signature' => TimestampedSignature::sign($this->secret(), $timestamp, $body),
         ])
-            ->timeout(self::TIMEOUT_SECONDS)
+            ->timeout($timeoutSeconds)
             ->withBody($body, 'application/json')
             ->post($this->apiUrl());
 
