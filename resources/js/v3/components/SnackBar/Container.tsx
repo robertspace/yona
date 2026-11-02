@@ -10,6 +10,8 @@ interface SnackbarMessage {
 }
 
 const DEFAULT_DURATION = 2500;
+// Thông báo có nút (Mở, Gửi ngay, Hoàn tác…) cần đủ lâu để kịp bấm.
+const ACTION_DURATION = 6000;
 
 // Port từ v3/components/SnackBar/Container.vue
 export default function SnackbarContainer({ duration = DEFAULT_DURATION }: { duration?: number }) {
@@ -20,10 +22,14 @@ export default function SnackbarContainer({ duration = DEFAULT_DURATION }: { dur
     useLayoutEffect(() => {
         const onNewToastMessage = (payload: unknown) => {
             const { message, action } = payload as { message: string; action?: SnackbarAction };
-            setSnackbarMessages(messages => [...messages, { key: Date.now(), message, action }]);
-            window.setTimeout(() => {
-                setSnackbarMessages(messages => messages.slice(1));
-            }, duration);
+            const key = Date.now() + Math.random();
+            setSnackbarMessages(messages => [...messages, { key, message, action }]);
+            window.setTimeout(
+                () => {
+                    setSnackbarMessages(messages => messages.filter(item => item.key !== key));
+                },
+                action ? Math.max(duration, ACTION_DURATION) : duration,
+            );
         };
 
         emitter.on(BUS_EVENTS.SHOW_TOAST, onNewToastMessage);
@@ -36,7 +42,15 @@ export default function SnackbarContainer({ duration = DEFAULT_DURATION }: { dur
                 <SnackbarItem
                     key={snackbarMessage.key}
                     message={snackbarMessage.message}
-                    action={snackbarMessage.action}
+                    action={
+                        snackbarMessage.action && {
+                            ...snackbarMessage.action,
+                            onClick: () => {
+                                snackbarMessage.action?.onClick?.();
+                                setSnackbarMessages(messages => messages.filter(item => item.key !== snackbarMessage.key));
+                            },
+                        }
+                    }
                 />
             ))}
         </div>

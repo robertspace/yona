@@ -54,6 +54,7 @@ export interface MessageContextValue {
     onCreateCannedResponse?: () => void;
     // Chỉ có khi account bật dịch vụ dịch; không có thì thao tác "Dịch" bị ẩn.
     onTranslate?: () => void;
+    onMakeSticker?: () => void;
     // Đưa khung chat tới một tin khác của hội thoại (bấm khối trích dẫn), kể cả
     // khi tin đó chưa được tải.
     onJumpToMessage?: (messageId: number) => void;
