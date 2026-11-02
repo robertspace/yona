@@ -627,6 +627,8 @@ return [
     'FILE_TYPE_NOT_SUPPORTED' => 'This {fileName} file type is not supported in this conversation',
     'MESSAGE_ERROR' => 'Unable to send this message, please try again later',
     'SENT_BY' => 'Sent by:',
+    'SEEN_BY' => 'Seen by {names}',
+    'SEEN_BY_MORE' => 'and {count} others',
     'SENT_VIA_PLATFORM' => 'via {platform}',
     'BOT' => 'Bot',
     'NATIVE_APP' => 'Native app',

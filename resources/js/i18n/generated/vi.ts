@@ -5048,6 +5048,8 @@ const messages: Record<string, unknown> = {
         "FILE_TYPE_NOT_SUPPORTED": "Hội thoại này không hỗ trợ loại tệp {fileName}",
         "MESSAGE_ERROR": "Không thể gửi tin nhắn này, vui lòng thử lại sau",
         "SENT_BY": "Gửi bởi:",
+        "SEEN_BY": "Đã xem: {names}",
+        "SEEN_BY_MORE": "và {count} người khác",
         "SENT_VIA_PLATFORM": "qua {platform}",
         "BOT": "Bot",
         "NATIVE_APP": "Ứng dụng gốc",

@@ -182,7 +182,7 @@ class YonaRelay
     }
 
     // Không tự tạo hội thoại: gõ mà chưa từng nhắn thì không có gì để hiện.
-    private function conversationWith(Inbox $inbox, User $person): ?Conversation
+    public function conversationWith(Inbox $inbox, User $person): ?Conversation
     {
         $contactInbox = ContactInbox::query()
             ->where('inbox_id', $inbox->id)
@@ -194,7 +194,7 @@ class YonaRelay
     }
 
     /** @return Collection<int, Conversation> */
-    private function otherMemberViews(Conversation $view): Collection
+    public function otherMemberViews(Conversation $view): Collection
     {
         return Conversation::query()
             ->where('thread_conversation_id', $view->thread_conversation_id)

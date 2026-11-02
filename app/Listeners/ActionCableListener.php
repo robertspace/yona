@@ -103,6 +103,17 @@ class ActionCableListener extends BaseListener
         $this->broadcastConversationToMembers($event, EventType::CONVERSATION_READ);
     }
 
+    public function conversationReadBy(DomainEvent $event): void
+    {
+        [$conversation, $account] = $this->extractConversationAndAccount($event);
+
+        $this->broadcast($account, $this->userTokens($account, $conversation->inbox->members()->get()), EventType::CONVERSATION_READ_BY, [
+            // Khung chat định danh hội thoại bằng số hiển thị, như sự kiện đang gõ.
+            'conversation_id' => $conversation->display_id,
+            'reader' => $event->data['reader'],
+        ]);
+    }
+
     // Payload rỗng như bản gốc: client nhận tín hiệu rồi tự gọi lại
     // GET /conversations/unread_counts. Cùng cổng cờ tính năng với endpoint đó.
     public function conversationUnreadCountChanged(DomainEvent $event): void
