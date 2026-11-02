@@ -1935,9 +1935,9 @@ function startListenerForSlot(slotKey) {
         let groupSender = null;
         if (ttNum === 1) {
             groupProfile = await resolveGroupProfileCached(slot, threadId);
-            if (groupProfile?.name) {
-                name = groupProfile.name;
-            }
+            // `dName` của tin nhóm là tên NGƯỜI GỬI: không lấy được hồ sơ nhóm thì gửi
+            // tên rỗng để Laravel giữ tên nhóm đang có, không đè bằng tên một thành viên.
+            name = groupProfile?.name ?? null;
             if (groupProfile?.avatar) {
                 avatar = groupProfile.avatar;
             }
