@@ -3,9 +3,9 @@
 namespace App\Services\Integrations\YonaAgent;
 
 use App\Support\TimestampedSignature;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 /**
  * Client ký của API Yona Agent: mỗi request là `POST {api_url}` mang `{ op, params, nonceId }`,
@@ -29,17 +29,26 @@ class YonaAgentClient
         $body = (string) json_encode(['op' => $op, 'params' => $params, 'nonceId' => Str::random(32)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $timestamp = (string) now()->getTimestamp();
 
-        $response = Http::withHeaders([
-            'x-agent-kid' => $this->kid(),
-            'x-agent-timestamp' => $timestamp,
-            'x-agent-signature' => TimestampedSignature::sign($this->secret(), $timestamp, $body),
-        ])
-            ->timeout($timeoutSeconds ?? self::TIMEOUT_SECONDS)
-            ->withBody($body, 'application/json')
-            ->post($this->apiUrl());
+        try {
+            $response = Http::withHeaders([
+                'x-agent-kid' => $this->kid(),
+                'x-agent-timestamp' => $timestamp,
+                'x-agent-signature' => TimestampedSignature::sign($this->secret(), $timestamp, $body),
+            ])
+                ->timeout($timeoutSeconds ?? self::TIMEOUT_SECONDS)
+                ->withBody($body, 'application/json')
+                ->post($this->apiUrl());
+        } catch (ConnectionException $exception) {
+            throw new AgentUnavailable("Yona Agent {$op}: {$exception->getMessage()}", previous: $exception);
+        }
+
+        // The agent's machine is off or its tunnel is down (5xx from the edge in front of it): worth trying later.
+        if ($response->serverError()) {
+            throw new AgentUnavailable("Yona Agent {$op}: HTTP {$response->status()}");
+        }
 
         if ($response->json('ok') !== true) {
-            throw new RuntimeException("Yona Agent {$op} failed: HTTP {$response->status()} ".(string) $response->json('error'));
+            throw new AgentRefused("Yona Agent {$op} failed: HTTP {$response->status()} ".(string) $response->json('error'));
         }
 
         return (array) $response->json('result');
