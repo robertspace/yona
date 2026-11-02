@@ -13,7 +13,6 @@ import type { MessageGroupPosition } from 'shared/helpers/messageGrouping';
 import { MessageProvider } from './provider';
 import type { MessageContextValue } from './provider';
 import {
-    ATTACHMENT_TYPES,
     CONTENT_TYPES,
     MESSAGE_STATUS,
     MESSAGE_TYPES,
@@ -225,17 +224,16 @@ export default function Message({
     const attachments = (message.attachments ?? []) as unknown as MessageAttachment[];
     const ChannelCardBubble = resolveChannelCardBubble(contentAttributes);
     const isPendingDocument = attachments.length === 0 && Boolean(contentAttributes.pending_document);
-    // Sticker có ảnh đính kèm (contract lõi) lên bong bóng sticker; sticker chỉ
-    // có markdown trong content vẫn đi bong bóng chữ.
-    const isStickerWithImage =
-        contentType === CONTENT_TYPES.STICKER && attachments[0]?.file_type === ATTACHMENT_TYPES.IMAGE;
+    // Sticker có đính kèm lên bong bóng sticker kể cả khi ảnh chưa tải về được (bong bóng
+    // tự hiện khung thay thế); sticker chỉ có markdown trong content vẫn đi bong bóng chữ.
+    const isStickerWithAttachment = contentType === CONTENT_TYPES.STICKER && attachments.length > 0;
     // componentToRender của Message.vue: kênh email (tin công khai) và tin
     // content_type = incoming_email luôn lên bubble email trước mọi nhánh khác;
     // các bubble đọc content_attributes đứng trước nhánh theo đính kèm.
     const BubbleComponent =
         (isEmailInbox && !isPrivate && isEmailMessageType) || contentType === CONTENT_TYPES.INCOMING_EMAIL
             ? EmailBubble
-            : isStickerWithImage
+            : isStickerWithAttachment
               ? StickerBubble
               : isPendingDocument
                 ? PendingDocumentBubble
