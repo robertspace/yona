@@ -51,6 +51,7 @@ interface MessageListProps {
     onForward?: (message: ConversationMessage) => void;
     onCreateCannedResponse?: (message: ConversationMessage) => void;
     onTranslate?: (message: ConversationMessage) => void;
+    onMakeSticker?: (message: ConversationMessage) => void;
     onJumpToMessage?: (messageId: number) => void;
     // Danh bạ hội thoại nhóm: đặt tên cho người thả cảm xúc chưa từng nhắn tin.
     groupMembers?: readonly GroupMember[];
@@ -129,6 +130,7 @@ const MessageList = forwardRef<HTMLUListElement, MessageListProps>(function Mess
         onForward,
         onCreateCannedResponse,
         onTranslate,
+        onMakeSticker,
         onJumpToMessage,
         groupMembers = NO_GROUP_MEMBERS,
         readers = NO_READERS,
@@ -181,6 +183,7 @@ const MessageList = forwardRef<HTMLUListElement, MessageListProps>(function Mess
                         onForward={onForward}
                         onCreateCannedResponse={onCreateCannedResponse}
                         onTranslate={onTranslate}
+                        onMakeSticker={onMakeSticker}
                         onJumpToMessage={onJumpToMessage}
                     />
                     {readMarkers.has(message.id) && <SeenBy readers={readMarkers.get(message.id)!} />}

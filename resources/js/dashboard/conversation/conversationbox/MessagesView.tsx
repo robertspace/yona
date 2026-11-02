@@ -4,7 +4,8 @@ import { usePage } from '@inertiajs/react';
 
 import MessageList from 'dashboard/components-next/message/MessageList';
 import ThreadCallBar from 'dashboard/calls/ThreadCallBar';
-import { collectMediaAttachments } from 'dashboard/components-next/message/helpers/attachments';
+import { collectMediaAttachments, singleImageUrl } from 'dashboard/components-next/message/helpers/attachments';
+import type { MessageAttachment } from 'dashboard/components-next/message/helpers/attachments';
 import Loader from 'shared/components/loader/Loader';
 import Modal from 'dashboard/components/Modal';
 import { findIntegrationApp, useIntegrationApps } from 'dashboard/composables/useIntegrationApps';
@@ -28,6 +29,7 @@ import Banner from './Banner';
 import ForwardMessageDialog from './ForwardMessageDialog';
 import MessageTranslationDialog from './MessageTranslationDialog';
 import MessageRequestCard from './MessageRequestCard';
+import MakeStickerFromImage from './MakeStickerFromImage';
 import ReplyBox from './ReplyBox';
 import ResizableEditorWrapper from './ResizableEditorWrapper';
 import type { ResizableEditorWrapperHandle } from './ResizableEditorWrapper';
@@ -61,6 +63,7 @@ export default function MessagesView() {
         clearFocusedMessage,
         focusMessage,
         markMessagesRead,
+        sendSticker,
     } = useConversation();
     const { auth, inboxes = [] } = usePage<DashboardPageProps>().props;
 
@@ -74,6 +77,7 @@ export default function MessagesView() {
     const [forwardingMessage, setForwardingMessage] = useState<ConversationMessage | null>(null);
     const [cannedSourceMessage, setCannedSourceMessage] = useState<ConversationMessage | null>(null);
     const [translatingMessage, setTranslatingMessage] = useState<ConversationMessage | null>(null);
+    const [stickerSourceUrl, setStickerSourceUrl] = useState<string | null>(null);
     const { apps: integrationApps } = useIntegrationApps(accountId);
     const isTranslationEnabled = Boolean(findIntegrationApp(integrationApps, 'google_translate')?.enabled);
     // Giữ vị trí scroll sau khi prepend tin cũ: đo scrollHeight trước/sau như bản gốc.
@@ -257,6 +261,7 @@ export default function MessagesView() {
                 onForward={setForwardingMessage}
                 onCreateCannedResponse={setCannedSourceMessage}
                 onTranslate={isTranslationEnabled ? setTranslatingMessage : undefined}
+                onMakeSticker={message => setStickerSourceUrl(singleImageUrl(message.attachments as unknown as MessageAttachment[] | undefined))}
                 onJumpToMessage={focusMessage}
                 groupMembers={groupMembers}
                 readers={readers}
@@ -319,6 +324,14 @@ export default function MessagesView() {
                     />
                 )}
             </Modal>
+            {stickerSourceUrl && (
+                <MakeStickerFromImage
+                    accountId={accountId}
+                    imageUrl={stickerSourceUrl}
+                    onSendSticker={sendSticker}
+                    onClose={() => setStickerSourceUrl(null)}
+                />
+            )}
             {translatingMessage && (
                 <MessageTranslationDialog
                     accountId={accountId}
