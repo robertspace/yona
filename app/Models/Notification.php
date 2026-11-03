@@ -10,6 +10,7 @@ use App\Jobs\Notification\PushNotificationJob;
 use App\Jobs\Notification\RemoveDuplicateNotificationJob;
 use App\Messaging\MessagePreview;
 use App\Models\Concerns\SharesRequestModels;
+use App\Support\Notifications\DoNotDisturb;
 use App\Support\RealtimePayload;
 use Database\Factories\NotificationFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -365,15 +366,21 @@ class Notification extends Model
     // process_notification_delivery: đẩy + email theo cài đặt, rồi dọn thông báo trùng.
     private function processDelivery(): void
     {
-        if ($this->userSubscribedTo('push')) {
+        if ($this->reachesUserBy('push')) {
             PushNotificationJob::dispatch($this->id);
         }
 
-        if ($this->userSubscribedTo('email')) {
+        if ($this->reachesUserBy('email')) {
             EmailNotificationJob::dispatch($this->id);
         }
 
         RemoveDuplicateNotificationJob::dispatch($this->id);
+    }
+
+    // Bật trong cài đặt và người nhận không đang tạm dừng/giờ yên lặng. Kiểm lại lúc job chạy vì job có thể chạy muộn.
+    public function reachesUserBy(string $deliveryType): bool
+    {
+        return $this->userSubscribedTo($deliveryType) && ! DoNotDisturb::isActive($this->user);
     }
 
     public function userSubscribedTo(string $deliveryType): bool

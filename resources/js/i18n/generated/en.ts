@@ -7523,6 +7523,19 @@ const messages: Record<string, unknown> = {
             "DELETE_ALL_HINT": "Delete notifications of every channel",
             "DELETE_CHANNELS_HINT": "Delete notifications of the selected channels"
         },
+        "DO_NOT_DISTURB": {
+            "PAUSE": "Pause notifications",
+            "ACTIVE": "paused",
+            "FOR_30_MINUTES": "30 minutes",
+            "FOR_1_HOUR": "1 hour",
+            "FOR_2_HOURS": "2 hours",
+            "UNTIL_MORNING": "Until 8 AM",
+            "PAUSED_UNTIL": "Notifications paused until {time}",
+            "PAUSED_UNTIL_TOMORROW": "Notifications paused until {time} tomorrow",
+            "QUIET_HOURS_UNTIL": "Quiet hours until {time}",
+            "RESUME": "Resume",
+            "EDIT_QUIET_HOURS": "Change"
+        },
         "TOAST": {
             "REGION": "New messages",
             "NOW": "just now",
@@ -11273,6 +11286,12 @@ const messages: Record<string, unknown> = {
                     "SCOPE_ASSIGNED": "Only conversations assigned to me",
                     "ONLY_WHEN_HIDDEN": "Only when I am not looking at Yona",
                     "ONLY_WHEN_HIDDEN_NOTE": "No sound while a Yona tab is in front of you. With several tabs open, only one plays."
+                },
+                "QUIET_HOURS": {
+                    "TITLE": "Quiet hours",
+                    "NOTE": "Every day during these hours Yona sends no push notifications or emails and plays no sound. Messages still arrive in your inbox and the bell. Pause quickly from the notification bell.",
+                    "START": "From",
+                    "END": "To"
                 }
             },
             "API": {

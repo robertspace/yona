@@ -25,6 +25,7 @@ import ChangePassword from './ChangePassword';
 import NotificationPreferences from './NotificationPreferences';
 import AlertSoundPreferences from './AlertSoundPreferences';
 import MessageToastPreferences from './MessageToastPreferences';
+import QuietHoursPreferences from './QuietHoursPreferences';
 import {
     MESSAGE_TOAST_POSITION_KEY,
     messageToastPositionOf,
@@ -293,6 +294,7 @@ export default function ProfileSettingsIndex() {
                                 value={agentAlertPreferenceOf(uiSettings)}
                                 onChange={preference => void updateSharedUISetting({ [ALERT_PREFERENCE_UI_SETTINGS_KEY]: preference })}
                             />
+                            <QuietHoursPreferences />
                             <MessageToastPreferences
                                 value={messageToastPositionOf(uiSettings)}
                                 onChange={(position: MessageToastPosition) =>

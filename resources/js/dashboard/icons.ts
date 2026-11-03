@@ -95,6 +95,7 @@ export const ICONS = {
     // Thông báo, trạng thái
     inbox: 'i-lucide-inbox',
     notificationSound: 'i-lucide-volume-1',
+    doNotDisturb: 'i-lucide-moon',
     offline: 'i-lucide-wifi-off',
 
     // Toán tử bộ lọc

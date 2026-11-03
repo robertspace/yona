@@ -25,7 +25,7 @@ class PushNotificationService
 
     public function perform(): void
     {
-        if (! $this->notification->userSubscribedTo('push')) {
+        if (! $this->notification->reachesUserBy('push')) {
             return;
         }
 

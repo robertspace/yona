@@ -38,7 +38,7 @@ class EmailNotificationService
             return false;
         }
 
-        if (! $this->notification->userSubscribedTo('email')) {
+        if (! $this->notification->reachesUserBy('email')) {
             return false;
         }
 

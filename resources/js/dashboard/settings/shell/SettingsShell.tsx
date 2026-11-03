@@ -53,10 +53,9 @@ export default function SettingsShell({ children, currentUrl: overlayUrl, onClos
     const settingsPages = useSettingsPages();
     const [query, setQuery] = useState('');
     // Điện thoại vào Cài đặt ở trang chủ (tab Cài đặt, bánh răng) thì thấy danh mục trước, chọn
-    // trang nào mới mở trang đó; vào thẳng một trang cụ thể (Ctrl+K) thì mở trang đó luôn.
-    const [opensAsMenu] = useState(
-        () => isPhoneScreen(window.innerWidth) && currentUrl.split('?')[0] === settingsHomeUrl(accountId),
-    );
+    // trang nào mới mở trang đó; vào thẳng một trang cụ thể (Ctrl+K) hoặc một mục của hồ sơ
+    // (đường dẫn có tham số, như "Đổi giờ" của giờ yên lặng) thì mở trang đó luôn.
+    const [opensAsMenu] = useState(() => isPhoneScreen(window.innerWidth) && currentUrl === settingsHomeUrl(accountId));
     const [isNavOpen, setNavOpen] = useState(opensAsMenu);
     const [hasLeftMenu, setHasLeftMenu] = useState(false);
     const firstUrl = useRef(currentUrl);

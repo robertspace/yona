@@ -13,6 +13,7 @@ import { useNotifications } from '../NotificationsContext';
 import { notificationTargetUrl } from '../helpers';
 import type { NotificationRecord } from '../types';
 import { useNotificationsUnreadCount, useNotificationsUnreadInboxCounts } from '../useUnreadCount';
+import DoNotDisturbControl from './DoNotDisturbControl';
 import InboxCard from './InboxCard';
 import type { BellTab } from './NotificationBell';
 
@@ -93,6 +94,7 @@ export default function NotificationBellPanel({
                     />
                 </div>
             </div>
+            <DoNotDisturbControl accountId={accountId} onNavigate={onNavigate} />
             {visibleInboxes.length > 1 ? (
                 <div
                     role="group"

@@ -96,7 +96,7 @@ export default function MobileTabBar() {
             </button>
             <NotificationBell
                 triggerClassName="flex min-w-0"
-                renderTrigger={({ isOpen, count, label }) => (
+                renderTrigger={({ isOpen, count, label, icon }) => (
                     <button
                         type="button"
                         aria-label={label}
@@ -104,7 +104,7 @@ export default function MobileTabBar() {
                         aria-expanded={isOpen}
                         className={mobileTabClassName(isOpen)}
                     >
-                        <MobileTabContent icon="i-lucide-bell" label={t('MOBILE_TAB_BAR.NOTIFICATIONS')} badgeCount={count} />
+                        <MobileTabContent icon={icon} label={t('MOBILE_TAB_BAR.NOTIFICATIONS')} badgeCount={count} />
                     </button>
                 )}
             />
