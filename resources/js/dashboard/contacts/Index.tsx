@@ -7,6 +7,7 @@ import PaginationFooter from 'dashboard/components-next/pagination/PaginationFoo
 import type { DialogHandle } from 'dashboard/components-next/dialog/Dialog';
 import FindPeopleDialog from 'dashboard/friends/FindPeopleDialog';
 import FriendRequestList from 'dashboard/friends/FriendRequestList';
+import MyFriendQrDialog from 'dashboard/friends/MyFriendQrDialog';
 import { fetchPendingFriendRequests } from 'dashboard/friends/api';
 import type { PendingFriendRequests } from 'dashboard/friends/api';
 import { useFriendshipChanges } from 'dashboard/friends/useFriendshipChanges';
@@ -71,6 +72,7 @@ export default function FriendsIndex({ isActiveView = false }: FriendsIndexProps
     const [isFetching, setFetching] = useState(true);
     const requestSeq = useRef(0);
     const addFriendDialogRef = useRef<DialogHandle>(null);
+    const myQrDialogRef = useRef<DialogHandle>(null);
     const [requests, setRequests] = useState<PendingFriendRequests>(EMPTY_REQUESTS);
     const { presenceMap, hasReceivedPresence } = useContactPresenceOverlay();
 
@@ -162,7 +164,17 @@ export default function FriendsIndex({ isActiveView = false }: FriendsIndexProps
                     </nav>
                     <button
                         type="button"
-                        className="h-8 px-3 ms-auto md:ms-1 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 bg-n-brand text-white hover:brightness-110 transition"
+                        aria-label={t('FRIEND_LINK.MY_QR.BUTTON')}
+                        title={t('FRIEND_LINK.MY_QR.BUTTON')}
+                        className="h-8 px-2 sm:px-3 ms-auto md:ms-1 inline-flex items-center gap-1.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 text-n-slate-12 bg-n-alpha-2 hover:bg-n-alpha-3 transition-colors"
+                        onClick={() => myQrDialogRef.current?.open()}
+                    >
+                        <span className="i-lucide-qr-code size-4" aria-hidden="true" />
+                        <span className="max-sm:hidden">{t('FRIEND_LINK.MY_QR.BUTTON')}</span>
+                    </button>
+                    <button
+                        type="button"
+                        className="h-8 px-3 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 bg-n-brand text-white hover:brightness-110 transition"
                         onClick={() => addFriendDialogRef.current?.open()}
                     >
                         {t('CONTACTS_LAYOUT.FRIENDS.ADD_FRIEND')}
@@ -217,6 +229,7 @@ export default function FriendsIndex({ isActiveView = false }: FriendsIndexProps
                 ) : null}
             </section>
             <FindPeopleDialog ref={addFriendDialogRef} title={t('FRIENDS.ADD.TITLE')} description={t('FRIENDS.ADD.DESCRIPTION')} />
+            <MyFriendQrDialog ref={myQrDialogRef} />
         </Dashboard>
     );
 }

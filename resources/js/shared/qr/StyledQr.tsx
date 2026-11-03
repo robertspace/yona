@@ -53,6 +53,14 @@ export function buildQrOptions(payload: string, size: number, logo?: string): Op
     };
 }
 
+// Ảnh PNG của mã QR (logo Yona ở giữa) để vẽ vào ảnh tải về hoặc chia sẻ.
+export async function styledQrPng(payload: string, size: number): Promise<Blob> {
+    const raw = await new QRCodeStyling({ ...buildQrOptions(payload, size, YONA_LOGO), type: 'canvas' }).getRawData('png');
+    if (!(raw instanceof Blob)) throw new Error('QR image unavailable');
+
+    return raw;
+}
+
 /** Logo chỉ nhúng sau khi tải được: thư viện bỏ vẽ cả QR nếu ảnh nhúng lỗi. */
 function useLoadedLogo(preferred: string): string | undefined {
     const [loaded, setLoaded] = useState<string>();
