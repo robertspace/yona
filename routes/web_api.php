@@ -22,6 +22,7 @@ use App\Http\Controllers\WebApi\Contacts\LabelsController as ContactLabelsContro
 use App\Http\Controllers\WebApi\Contacts\NotesController as ContactNotesController;
 use App\Http\Controllers\WebApi\ContactsController;
 use App\Http\Controllers\WebApi\Conversations\AssignmentsController;
+use App\Http\Controllers\WebApi\Conversations\AwaitingRepliesController;
 use App\Http\Controllers\WebApi\Conversations\DirectUploadsController;
 use App\Http\Controllers\WebApi\Conversations\DraftMessagesController;
 use App\Http\Controllers\WebApi\Conversations\GroupMembersController;
@@ -270,6 +271,8 @@ Route::middleware(['auth.api_token', 'auth', 'account.scope'])
         Route::post('/contacts/filter', [ContactsController::class, 'filter']);
         Route::get('/conversations/meta', [ConversationsController::class, 'meta']);
         Route::get('/conversations/unread_counts', [ConversationsController::class, 'unreadCounts']);
+        Route::get('/conversations/awaiting_reply', [AwaitingRepliesController::class, 'index']);
+        Route::delete('/conversations/{conversationId}/awaiting_reply', [AwaitingRepliesController::class, 'destroy'])->whereNumber('conversationId');
         // {conversationId} là display_id per-account, không phải khóa chính.
         Route::get('/conversations/{conversationId}', [ConversationsController::class, 'show'])->whereNumber('conversationId');
         // Nhắn tin gọi từ trình duyệt: ký + mã hoá (request từ Application API bằng token chỉ bị

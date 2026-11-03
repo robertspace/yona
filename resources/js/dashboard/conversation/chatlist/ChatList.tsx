@@ -32,11 +32,13 @@ import type { AssigneeTab } from '../types';
 import NextButton from 'dashboard/components-next/button/Button';
 import { emptyListHint } from './emptyListHint';
 import ActiveFilterChips from './ActiveFilterChips';
+import AwaitingReplyStrip from './AwaitingReplyStrip';
 import ChannelChipRow, { hasChannelChipRow } from './ChannelChipRow';
 import ChatListHeader from './ChatListHeader';
 import ChatTypeTabs from './ChatTypeTabs';
 import ConversationList from './ConversationList';
 import ListSearchHeader from './ListSearchHeader';
+import { useAwaitingReplies } from './useAwaitingReplies';
 import { useConversationCount } from './useConversationCount';
 import { useListSearchResults } from './useListSearchResults';
 
@@ -60,6 +62,9 @@ const PENDING_TAB = STATUS_TYPE.PENDING;
 const hasPendingTab = !isProductFeatureVisible('conversationStatus');
 
 type ChatListTab = AssigneeTab | typeof PENDING_TAB;
+
+// Dải chờ trả lời đã lấy đủ trong một lần, không có trang sau.
+const noMoreAwaitingReplies = () => undefined;
 
 export default function ChatList({
     showConversationList = true,
@@ -243,6 +248,11 @@ export default function ChatList({
         if (tab !== assigneeTab) setAssigneeTab(tab);
     };
 
+    const awaitingReplies = useAwaitingReplies();
+    const [isAwaitingOpen, setAwaitingOpen] = useState(false);
+    const canShowAwaiting = appliedFilters === null && !isSearching && !isViewingPending;
+    const showAwaitingList = isAwaitingOpen && canShowAwaiting;
+
     const emptyHint = emptyListHint(assigneeTab, listMeta, appliedFilters !== null);
 
     const showAssigneeInConversationCard = isAssignmentVisible && (appliedFilters !== null || assigneeTab === ASSIGNEE_TYPE.ALL);
@@ -269,7 +279,14 @@ export default function ChatList({
                     onAddFolders={() => setShowSaveFilterModal(true)}
                     onDeleteFolders={() => setShowDeleteFolderModal(true)}
                 />
-                {appliedFilters === null ? (
+                {canShowAwaiting ? (
+                    <AwaitingReplyStrip
+                        conversations={awaitingReplies.conversations}
+                        isOpen={showAwaitingList}
+                        onToggle={() => setAwaitingOpen(open => !open)}
+                    />
+                ) : null}
+                {appliedFilters === null && !showAwaitingList ? (
                     <>
                         {/* Điện thoại chỉ có một tab "Tất cả" thì bỏ cả hàng, dải kênh bên dưới đủ để lọc. */}
                         <div className={`flex items-center min-w-0 ${chatTabItems.length > 1 ? '' : 'max-md:hidden'}`}>
@@ -300,7 +317,7 @@ export default function ChatList({
                         {t('CHAT_LIST.SEARCH.NO_RESULTS', { query: searchQuery })}
                     </p>
                 ) : null}
-                {!isSearching && !listLoading && !conversations.length ? (
+                {!isSearching && !showAwaitingList && !listLoading && !conversations.length ? (
                     <div className="flex flex-col gap-2 items-center px-4 py-6 text-center">
                         <p className="mb-0 text-sm text-n-slate-11">{t(isViewingPending ? 'CHAT.EMPTY.REQUESTS' : emptyHint.messageKey)}</p>
                         {emptyHint.action && !isViewingPending ? (
@@ -332,7 +349,16 @@ export default function ChatList({
                     onRemoveLabels={bulkActions.onRemoveLabels}
                     onUpdateConversations={bulkActions.onUpdateConversations}
                 />
-                {isSearching ? (
+                {showAwaitingList ? (
+                    <ConversationList
+                        key="awaiting"
+                        conversationList={awaitingReplies.conversations}
+                        showAssignee={showAssigneeInConversationCard}
+                        conversationType={conversationType}
+                        onDismissAwaitingReply={awaitingReplies.dismiss}
+                        onLoadMore={noMoreAwaitingReplies}
+                    />
+                ) : isSearching ? (
                     <ConversationList
                         key="search"
                         conversationList={listSearch.conversations}

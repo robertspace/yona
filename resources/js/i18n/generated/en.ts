@@ -3543,7 +3543,20 @@ const messages: Record<string, unknown> = {
         "SHOW_QUOTED_TEXT": "Show Quoted Text",
         "MESSAGE_READ": "Read",
         "SENDING": "Sending",
-        "UNREAD_COUNT_OVERFLOW": "9+"
+        "UNREAD_COUNT_OVERFLOW": "9+",
+        "AWAITING_REPLY": {
+            "TITLE_ONE": "{name} awaits your reply",
+            "TITLE_MANY": "{count} people await your reply",
+            "SINCE_ONE": "unanswered for {time}",
+            "SINCE_MANY": "longest {time} · {names}",
+            "OPEN": "See who is waiting for your reply",
+            "HEADING": "Waiting for your reply",
+            "HINT": "Their message is the last one and has gone unanswered for over an hour. Reply and it leaves this list.",
+            "BACK": "Back to all conversations",
+            "DISMISS": "No reply needed",
+            "DISMISS_ERROR": "Could not remove the conversation from the waiting list. Please try again.",
+            "ALL_DONE": "Nobody is waiting on you any more. Nice and tidy!"
+        }
     },
     "CHAT_WALLPAPER": {
         "MENU_ITEM": "Change wallpaper",

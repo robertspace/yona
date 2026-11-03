@@ -25,6 +25,8 @@ interface ConversationContextMenuProps {
     onMarkAsUnread: () => void;
     onTogglePin: () => void;
     pinMoves?: PinMoveActions | null;
+    // Chỉ có khi thẻ nằm trong danh sách "đang chờ bạn trả lời".
+    onDismissAwaitingReply?: (() => void) | null;
     onClose: () => void;
 }
 
@@ -37,11 +39,19 @@ export default function ConversationContextMenu({
     onMarkAsUnread,
     onTogglePin,
     pinMoves = null,
+    onDismissAwaitingReply = null,
     onClose,
 }: ConversationContextMenuProps): ReactNode {
     return (
         <ContextMenu x={x} y={y} onClose={onClose}>
             <div className="p-1 rounded-md overlay-surface">
+                {onDismissAwaitingReply ? (
+                    <MenuItem
+                        label={t('CHAT_LIST.AWAITING_REPLY.DISMISS')}
+                        icon={ICONS.dismissAwaitingReply}
+                        onClick={onDismissAwaitingReply}
+                    />
+                ) : null}
                 <MenuItem
                     label={t(isPinned ? 'CONVERSATION.CARD_CONTEXT_MENU.UNPIN' : 'CONVERSATION.CARD_CONTEXT_MENU.PIN')}
                     icon={isPinned ? ICONS.unpin : ICONS.pin}
