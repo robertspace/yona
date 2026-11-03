@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\MessageContentAttributes;
 use App\Events\DomainEvent;
 use App\Events\EventType;
 use App\Events\PreviousChanges;
@@ -19,6 +20,7 @@ use App\Support\MessageDrops;
 use App\Support\Messages\OutgoingText;
 use Database\Factories\MessageFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -127,7 +129,7 @@ class Message extends Model
         return [
             'private' => 'boolean',
             'platform_sent_at' => 'datetime',
-            'content_attributes' => 'array',
+            'content_attributes' => MessageContentAttributes::class,
             'external_source_ids' => 'array',
             'additional_attributes' => 'array',
             'sentiment' => 'array',
@@ -613,9 +615,15 @@ class Message extends Model
             ?? data_get($email, 'html_content.quoted')
             ?? $this->content;
 
-        $this->processed_message_content = $messageContent === null
-            ? null
-            : self::truncateLikeRails($messageContent);
+        $processed = $messageContent === null ? null : self::truncateLikeRails($messageContent);
+
+        // Bằng `content` (phần lớn tin) thì không lưu lần hai; accessor đọc ra `content`.
+        $this->attributes['processed_message_content'] = $processed === $this->content ? null : $processed;
+    }
+
+    protected function processedMessageContent(): Attribute
+    {
+        return Attribute::get(fn (?string $value, array $attributes) => $value ?? $attributes['content'] ?? null);
     }
 
     private static function truncateLikeRails(string $value): string
