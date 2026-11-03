@@ -4628,6 +4628,7 @@ const messages: Record<string, unknown> = {
         "SENT_FROM_NATIVE_APP": "từ {source}",
         "SENT_OUTSIDE_APP": "gửi ngoài Yona",
         "MESSAGE_ACTIONS": {
+            "MAKE_STICKER": "Lưu thành sticker",
             "REPLY": "Trả lời",
             "MORE": "Thêm hành động",
             "REACT": "Thả cảm xúc",
@@ -5048,6 +5049,17 @@ const messages: Record<string, unknown> = {
         "FILE_TYPE_NOT_SUPPORTED": "Hội thoại này không hỗ trợ loại tệp {fileName}",
         "MESSAGE_ERROR": "Không thể gửi tin nhắn này, vui lòng thử lại sau",
         "SENT_BY": "Gửi bởi:",
+        "MAKE_STICKER": {
+            "PACK_NAME": "Sticker từ tin nhắn",
+            "FILE_NAME": "sticker",
+            "LOAD_FAILED": "Không mở được ảnh này để làm sticker.",
+            "FAILED": "Không dựng được sticker từ ảnh này. Mở kho sticker để thử lại.",
+            "PROCESSING": "Sticker đang được dựng, lát nữa sẽ có trong bảng sticker.",
+            "SAVED": "Đã thêm vào sticker của bạn",
+            "SEND_NOW": "Gửi ngay"
+        },
+        "SEEN_BY": "Đã xem: {names}",
+        "SEEN_BY_MORE": "và {count} người khác",
         "SENT_VIA_PLATFORM": "qua {platform}",
         "BOT": "Bot",
         "NATIVE_APP": "Ứng dụng gốc",

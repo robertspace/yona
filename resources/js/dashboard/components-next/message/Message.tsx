@@ -77,6 +77,7 @@ interface MessageProps {
     onForward?: (message: ConversationMessage) => void;
     onCreateCannedResponse?: (message: ConversationMessage) => void;
     onTranslate?: (message: ConversationMessage) => void;
+    onMakeSticker?: (message: ConversationMessage) => void;
     onJumpToMessage?: (messageId: number) => void;
 }
 
@@ -143,6 +144,7 @@ export default function Message({
     onForward,
     onCreateCannedResponse,
     onTranslate,
+    onMakeSticker,
     onJumpToMessage,
 }: MessageProps) {
     const messageType = message.message_type;
@@ -285,6 +287,7 @@ export default function Message({
         onForward: onForward ? () => onForward(message) : undefined,
         onCreateCannedResponse: onCreateCannedResponse ? () => onCreateCannedResponse(message) : undefined,
         onTranslate: onTranslate ? () => onTranslate(message) : undefined,
+        onMakeSticker: onMakeSticker ? () => onMakeSticker(message) : undefined,
         onJumpToMessage,
     };
 

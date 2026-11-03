@@ -561,6 +561,18 @@ Còn lại (danh sách hội thoại, gửi tin, cảm xúc, thu hồi, đính k
 hộp thư sẵn có. Giao diện mở hội thoại mới:
 `resources/js/dashboard/conversation/people/NewYonaChatDialog.tsx`.
 
+### Đã xem giữa người dùng Yona
+
+- Kênh khai `outbound_read_receipt` + `event_seen`; driver `App\Services\Yona\YonaReadReceipts`
+  (contract `ChannelReadReceipts`, sổ `ChannelActionRegistry::readReceiptsFor`). Không lưu gì
+  thêm: mốc đọc của mỗi người là `agent_last_seen_at` trên dòng hội thoại của chính họ.
+- `update_last_seen` có tin đến chưa đọc thì đẩy `RelayReadReceiptJob`: 1-1 nâng tin đi của
+  người kia lên `read` (`MessageReceiptService::applyUpTo`) và phát `conversation.read_by`;
+  nhóm phát `conversation.read_by` tới dòng của từng thành viên còn lại (nhóm trên 50 người
+  chỉ thấy khi mở hội thoại). Hội thoại người lạ còn chờ chấp nhận không báo đã xem.
+- `GET conversations/{id}/readers` trả người đọc và mốc của họ; khung chat đặt ảnh nhỏ dưới
+  tin cuối mỗi người đã đọc (`components-next/message/helpers/readMarkers.ts`).
+
 ### Nhóm giữa người dùng Yona (luồng dùng chung)
 
 - **Lưu:** mỗi nhóm có một account ẩn (`yona_groups.account_id`, không ai làm quản
@@ -650,8 +662,6 @@ nhóm sẵn có. Tạo nhóm và thêm bạn dùng `shared/people/PickPeopleDial
 - **Gọi 1-1 có đổ chuông, meeting:** chưa có (mục 12 đã chừa chỗ). Phòng thoại nhóm đã có.
 - **Tin chờ và chặn cho người lạ** trên kênh Yona: chưa có; ai biết username đều
   mở được hội thoại.
-- **Đang gõ, đã xem** giữa hai hộp thư Yona: `YonaOutboundActions::typing()` rỗng,
-  kênh không khai năng lực tương ứng.
 - **Sửa tin** trên kênh Yona: kênh không khai năng lực sửa.
 
 ## 12. Cuộc gọi: lõi trung tính, module dùng lõi, nhà cung cấp media là driver

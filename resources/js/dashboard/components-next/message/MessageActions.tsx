@@ -10,7 +10,8 @@ import { copyImageToClipboard, copyRichTextToClipboard, copyTextToClipboard } fr
 import MessageFormatter, { toCopyText } from 'shared/helpers/MessageFormatter';
 import { t } from '../../../i18n';
 import { useMessageContext } from './provider';
-import { ATTACHMENT_TYPES, ORIENTATION } from './constants';
+import { ORIENTATION } from './constants';
+import { singleImageUrl } from './helpers/attachments';
 import MessageActionMenu from './MessageActionMenu';
 import type { MessageActionMenuVariant } from './MessageActionMenu';
 import {
@@ -169,6 +170,7 @@ export default function MessageActions({
         onForward,
         onCreateCannedResponse,
         onTranslate,
+        onMakeSticker,
     } = useMessageContext();
     const [isPickerOpen, setIsPickerOpen] = useState(false);
     const [isConfirmingDelete, setConfirmingDelete] = useState(false);
@@ -202,8 +204,7 @@ export default function MessageActions({
         [],
     );
 
-    const images = (attachments ?? []).filter(attachment => attachment.file_type === ATTACHMENT_TYPES.IMAGE);
-    const copyableImageUrl = images.length === 1 ? images[0].data_url : null;
+    const copyableImageUrl = singleImageUrl(attachments);
     const flags = resolveMessageActions({
         id,
         messageType,
@@ -221,6 +222,7 @@ export default function MessageActions({
             forward: Boolean(onForward),
             createCannedResponse: Boolean(onCreateCannedResponse),
             translate: Boolean(onTranslate),
+            makeSticker: Boolean(onMakeSticker),
         },
     });
     const menuGroups = groupMessageActions(flags);
@@ -286,6 +288,7 @@ export default function MessageActions({
             },
             createCannedResponse: () => onCreateCannedResponse?.(),
             translate: () => onTranslate?.(),
+            makeSticker: () => onMakeSticker?.(),
             delete: () => setConfirmingDelete(true),
         };
         handlers[actionId]();
