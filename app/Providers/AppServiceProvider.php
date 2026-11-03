@@ -37,6 +37,7 @@ use App\Models\PlatformApp;
 use App\Models\User;
 use App\Models\YonaGroup;
 use App\Search\SearchEngine;
+use App\Services\AgentBots\InProcessBotReceiver;
 use App\Services\Analytics\PlausibleProxy;
 use App\Services\Calls\Media\MediaDrivers;
 use App\Services\Calls\Media\MediaModeration;
@@ -46,6 +47,7 @@ use App\Services\Email\MailServerProbe;
 use App\Services\Email\SocketMailServerProbe;
 use App\Services\Email\Verification\MailDomainResolver;
 use App\Services\Email\Verification\TimeLimitedMailDomainResolver;
+use App\Services\Integrations\YonaAgent\BotEventReceiver;
 use App\Services\Stickers\StickerLibraryManager;
 use App\Support\MessengerBridgeLog;
 use App\Support\Queue\SlowJobBreakdown;
@@ -94,6 +96,8 @@ class AppServiceProvider extends ServiceProvider
             'pgsql',
             fn ($pdo, string $database, string $prefix, array $config) => new PostgresConnection($pdo, $database, $prefix, $config),
         );
+
+        $this->app->tag([BotEventReceiver::class], InProcessBotReceiver::TAG);
 
         $this->app->singleton(StructuredTypeRegistry::class, fn ($app) => new StructuredTypeRegistry(
             array_map(fn (string $type) => $app->make($type), config('messaging.structured_types')),

@@ -12,6 +12,7 @@ use App\Models\ContactInbox;
 use App\Models\Conversation;
 use App\Models\Inbox;
 use App\Models\Message;
+use App\Services\AgentBots\InProcessBotReceiver;
 use App\Services\Webhooks\Trigger;
 use Closure;
 use Illuminate\Support\Str;
@@ -117,6 +118,14 @@ class AgentBotListener extends BaseListener
                 continue;
             }
 
+            $receiver = $this->inProcessReceiverFor($agentBot);
+
+            if ($receiver !== null) {
+                $receiver->receive($agentBot, $payload ??= $buildPayload());
+
+                continue;
+            }
+
             WebhookJob::dispatch(
                 $agentBot->outgoing_url,
                 $payload ??= $buildPayload(),
@@ -125,5 +134,16 @@ class AgentBotListener extends BaseListener
                 (string) Str::uuid(),
             );
         }
+    }
+
+    private function inProcessReceiverFor(AgentBot $agentBot): ?InProcessBotReceiver
+    {
+        foreach (app()->tagged(InProcessBotReceiver::TAG) as $receiver) {
+            if ($receiver->accepts($agentBot)) {
+                return $receiver;
+            }
+        }
+
+        return null;
     }
 }
