@@ -30,6 +30,10 @@ return [
     'attachments' => [
         // Disk nhận tệp mới (`public` trên đĩa, `objects` kho ngoài). Bản ghi cũ đọc theo cột `disk` của nó.
         'disk' => env('ATTACHMENTS_DISK', 'public'),
+        // Ảnh tĩnh nặng hơn ngưỡng hoặc cạnh dài hơn mức tối đa thì thu nhỏ, nén JPEG khi lưu.
+        'image_max_long_edge' => (int) env('ATTACHMENT_IMAGE_MAX_LONG_EDGE', 2560),
+        'image_compress_min_bytes' => (int) env('ATTACHMENT_IMAGE_COMPRESS_MIN_BYTES', 500 * 1024),
+        'image_quality' => (int) env('ATTACHMENT_IMAGE_QUALITY', 82),
         'download_url_ttl' => (int) env('ATTACHMENT_DOWNLOAD_URL_TTL', 300),
         // Chuyển ảnh JPEG XL của kênh sang JPEG để mọi trình duyệt xem được; cần ffmpeg có libjxl.
         'ffmpeg_path' => env('FFMPEG_PATH', 'ffmpeg'),
