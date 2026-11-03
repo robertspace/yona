@@ -212,6 +212,19 @@ export function searchConversationMessages(
     ).then(response => response.payload?.message_ids ?? []);
 }
 
+export interface ConversationCalendarDay {
+    date: string;
+    count: number;
+    first_message_id: number;
+}
+
+// Các ngày có tin, gộp theo múi giờ trình duyệt.
+export function fetchConversationCalendar(accountId: number, conversationId: number, timeZone: string): Promise<ConversationCalendarDay[]> {
+    return getJson<{ payload?: { days?: ConversationCalendarDay[] } }>(
+        `/api/v1/accounts/${accountId}/conversations/${conversationId}/messages/calendar?${new URLSearchParams({ time_zone: timeZone })}`,
+    ).then(response => response.payload?.days ?? []);
+}
+
 // getPreviousMessages gốc: `after` chỉ gửi khi khác `before`.
 export function fetchMessages(
     accountId: number,

@@ -243,3 +243,10 @@ Founder chốt: tính năng dành cho đội ngũ doanh nghiệp (nhân viên, t
 ## Nén ảnh khi lưu (03/11/2026)
 
 - Ảnh tĩnh nặng hơn 500 KB hoặc cạnh dài hơn 2560 px được thu về 2560 px và nén **JPEG chất lượng 82** khi lưu; ảnh có vùng trong suốt giữ PNG. Không giữ bản gốc. Founder chốt JPEG thay vì WebP vì kênh nào cũng nhận (WhatsApp, email Outlook không nhận WebP), nên gửi ra kênh ngoài không phải chuyển đổi. GIF và ảnh động giữ nguyên. Thông tin EXIF (gồm vị trí chụp) bị bỏ sau khi xoay ảnh theo EXIF. Thông số đổi bằng env `ATTACHMENT_IMAGE_*`.
+
+## Lịch trò chuyện (03/11/2026)
+
+- **Nằm trong thanh tìm của hội thoại:** nút lịch đứng cạnh nút đóng của thanh "Tìm trong hội thoại", như các app chat lớn đặt "nhảy tới ngày" cạnh ô tìm. Không thêm nút riêng lên đầu hội thoại để đầu hội thoại trên điện thoại không chật thêm. Máy tính mở popover dưới thanh tìm, điện thoại mở bottom sheet.
+- **Ngày tô theo số tin:** bốn mức xanh, so với ngày nhắn nhiều nhất của chính hội thoại đó, để hội thoại ít tin cũng có ngày đậm. Ngày không có tin bấm không được. Lịch mở sẵn ở tháng có tin gần nhất, không lùi quá tháng có tin đầu tiên, không tiến quá tháng hiện tại.
+- **Bấm ngày là nhảy tới tin đầu tiên của ngày đó** (tô sáng như kết quả tìm), tin cũ chưa tải vẫn tới được. Ngày tính theo múi giờ trình duyệt, cùng múi giờ với mốc thời gian trên dòng chat. Tin hoạt động không tính.
+- **Tóm tắt dưới lịch:** "Nhắn với nhau từ …" (bấm để về tin đầu tiên), tổng số tin và số ngày có nhắn, chuỗi ngày nhắn liền dài nhất. Không đặt tên thành "thống kê" vì đây là kỷ niệm của cuộc trò chuyện, không phải báo cáo.
