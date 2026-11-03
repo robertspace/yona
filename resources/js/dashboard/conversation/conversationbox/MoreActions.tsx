@@ -12,6 +12,9 @@ import {
 import { emitter } from 'shared/helpers/emitter';
 import { t } from '../../../i18n';
 import { useConversation } from '../ConversationContext';
+import { ICONS } from 'dashboard/icons';
+import { isReminderSet } from '../reminders/conversationReminders';
+import RemindLaterDialog from '../reminders/RemindLaterDialog';
 import ChatWallpaperDialog from '../wallpaper/ChatWallpaperDialog';
 import ResolveAction from './ResolveAction';
 
@@ -32,6 +35,7 @@ export default function MoreActions({ isCompact = false, showResolveAction = tru
     const [showEmailActionsModal, setShowEmailActionsModal] = useState(false);
     const [showActionsDropdown, setShowActionsDropdown] = useState(false);
     const [showWallpaperDialog, setShowWallpaperDialog] = useState(false);
+    const [showRemindLaterDialog, setShowRemindLaterDialog] = useState(false);
     const actionsRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -72,6 +76,12 @@ export default function MoreActions({ isCompact = false, showResolveAction = tru
         ...(onSearch
             ? [{ icon: 'i-lucide-search', label: t('CONVERSATION.SEARCH_IN_CONVERSATION.OPEN'), action: 'search', value: 'search' }]
             : []),
+        {
+            icon: ICONS.remindLater,
+            label: t(isReminderSet(selectedConversation) ? 'CHAT_LIST.REMINDERS.CHANGE' : 'CHAT_LIST.REMINDERS.MENU_ITEM'),
+            action: 'remind_later',
+            value: 'remind_later',
+        },
         !selectedConversation.muted
             ? { icon: 'i-lucide-volume-off', label: t('CONTACT_PANEL.MUTE_CONTACT'), action: 'mute', value: 'mute' }
             : { icon: 'i-lucide-volume-1', label: t('CONTACT_PANEL.UNMUTE_CONTACT'), action: 'unmute', value: 'unmute' },
@@ -92,6 +102,8 @@ export default function MoreActions({ isCompact = false, showResolveAction = tru
             mute();
         } else if (action === 'unmute') {
             unmute();
+        } else if (action === 'remind_later') {
+            setShowRemindLaterDialog(true);
         } else if (action === 'wallpaper') {
             setShowWallpaperDialog(true);
         } else if (action === 'send_transcript') {
@@ -122,6 +134,9 @@ export default function MoreActions({ isCompact = false, showResolveAction = tru
             </div>
             {showWallpaperDialog ? (
                 <ChatWallpaperDialog conversationId={selectedConversation.id} onClose={() => setShowWallpaperDialog(false)} />
+            ) : null}
+            {showRemindLaterDialog ? (
+                <RemindLaterDialog conversation={selectedConversation} onClose={() => setShowRemindLaterDialog(false)} />
             ) : null}
             {showEmailActionsModal ? (
                 <EmailTranscriptModal

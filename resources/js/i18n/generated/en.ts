@@ -3553,10 +3553,41 @@ const messages: Record<string, unknown> = {
             "OPEN": "See who is waiting for your reply",
             "HEADING": "Waiting for your reply",
             "HINT": "Their message is the last one and has gone unanswered for over an hour. Reply and it leaves this list.",
-            "BACK": "Back to all conversations",
             "DISMISS": "No reply needed",
             "DISMISS_ERROR": "Could not remove the conversation from the waiting list. Please try again.",
             "ALL_DONE": "Nobody is waiting on you any more. Nice and tidy!"
+        },
+        "FOCUSED_LIST_BACK": "Back to all conversations",
+        "REMINDERS": {
+            "MENU_ITEM": "Remind me later…",
+            "CHANGE": "Change reminder…",
+            "CANCEL": "Cancel reminder",
+            "DIALOG_TITLE": "Remind me later",
+            "DIALOG_DESCRIPTION": "Your conversation with {name} leaves the inbox for now. At the chosen time it comes back to the top with a notification; a new message from them brings it back sooner.",
+            "CURRENT": "Reminder set for {time}",
+            "PRESETS": {
+                "IN_AN_HOUR": "In 1 hour",
+                "IN_THREE_HOURS": "In 3 hours",
+                "THIS_EVENING": "This evening",
+                "THIS_MORNING": "This morning",
+                "TOMORROW": "Tomorrow morning",
+                "WEEKEND": "This weekend",
+                "NEXT_WEEK": "Next week"
+            },
+            "CUSTOM": "Pick a date and time",
+            "CUSTOM_SUBMIT": "Set",
+            "CUSTOM_PAST": "Pick a time in the future.",
+            "SCHEDULED": "You will be reminded {time}",
+            "CANCELLED": "Reminder cancelled, the conversation is back in your inbox",
+            "TODAY_AT": "today {time}",
+            "TOMORROW_AT": "tomorrow {time}",
+            "REMIND_AT": "Remind {time}",
+            "STRIP_ONE": "Reminder for {name} · {time}",
+            "STRIP_MANY": "{count} conversations with reminders · next {time}",
+            "OPEN": "See conversations with reminders",
+            "HEADING": "Reminders",
+            "HINT": "Each conversation comes back to the top of your inbox at its time. Use ⋯ on a card to change or cancel.",
+            "EMPTY": "No conversations have reminders."
         }
     },
     "CHAT_WALLPAPER": {
@@ -5343,7 +5374,7 @@ const messages: Record<string, unknown> = {
                 "contact_resolved": "Conversation was resolved by {contact_name}",
                 "open": "Conversation was reopened by {user_name}",
                 "pending": "Conversation was marked as pending by {user_name}",
-                "snoozed": "Conversation was snoozed by {user_name}",
+                "snoozed": "{user_name} set a reminder to come back to this conversation",
                 "auto_resolved_days": "Conversation was marked resolved by system due to {count} days of inactivity",
                 "auto_resolved_hours": "Conversation was marked resolved by system due to {count} hours of inactivity",
                 "auto_resolved_minutes": "Conversation was marked resolved by system due to {count} minutes of inactivity",
@@ -7469,6 +7500,7 @@ const messages: Record<string, unknown> = {
             "ASSIGNED_CONVERSATION_NEW_MESSAGE": "New message",
             "FRIEND_REQUEST": "Friend request",
             "FRIEND_REQUEST_ACCEPTED": "New friend",
+            "CONVERSATION_REMINDER": "Reminder",
             "SNOOZED_UNTIL": "Snoozed for {time}",
             "SNOOZED_ENDS": "Snooze ended"
         },
@@ -10704,13 +10736,15 @@ const messages: Record<string, unknown> = {
             "sla_missed_next_response": "SLA target next response missed for conversation (#{display_id})",
             "sla_missed_resolution": "SLA target resolution missed for conversation (#{display_id})",
             "friend_request": "{name} sent you a friend request",
-            "friend_request_accepted": "{name} accepted your friend request"
+            "friend_request_accepted": "{name} accepted your friend request",
+            "conversation_reminder": "Time to get back to conversation (#{display_id})"
         },
         "friendship": {
             "friend_request": "sent you a friend request",
             "friend_request_accepted": "accepted your friend request"
         },
         "attachment": "Attachment",
+        "reminder_body": "Reminder · {preview}",
         "no_content": "No content",
         "email": {
             "conversation_creation": "{agent_name}, A new conversation [ID - {display_id}] has been created in {inbox_name}.",

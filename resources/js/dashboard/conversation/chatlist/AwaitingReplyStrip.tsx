@@ -4,6 +4,7 @@ import { conversationAvatar } from 'shared/avatar/avatarSeed';
 import { shortTimestamp } from 'shared/helpers/timeHelper';
 import { t } from '../../../i18n';
 import type { Conversation } from '../types';
+import FocusedListHeading from './FocusedListHeading';
 
 const MAX_FACES = 3;
 const FACE_SIZE = 24;
@@ -57,29 +58,13 @@ export default function AwaitingReplyStrip({
 }) {
     if (isOpen) {
         return (
-            <div className="flex flex-col gap-1 px-4 pb-2">
-                <div className="flex items-center gap-2 min-w-0">
-                    <button
-                        type="button"
-                        aria-label={t('CHAT_LIST.AWAITING_REPLY.BACK')}
-                        title={t('CHAT_LIST.AWAITING_REPLY.BACK')}
-                        className="grid place-content-center size-8 shrink-0 -ms-2 rounded-lg text-n-slate-11 hover:bg-n-alpha-2 active:scale-[0.97]"
-                        onClick={onToggle}
-                    >
-                        <Icon icon="i-lucide-arrow-left" className="size-4" />
-                    </button>
-                    <Icon icon="i-lucide-hourglass" className="size-4 shrink-0 text-n-amber-11" />
-                    <h2 className="flex-1 min-w-0 mb-0 text-sm font-semibold truncate text-n-slate-12">
-                        {t('CHAT_LIST.AWAITING_REPLY.HEADING')}
-                    </h2>
-                    <span className="shrink-0 rounded-full bg-n-amber-3 px-2 text-xs font-medium leading-5 tabular-nums text-n-amber-11">
-                        {conversations.length}
-                    </span>
-                </div>
-                <p className="mb-0 text-xs text-n-slate-11">
-                    {conversations.length ? t('CHAT_LIST.AWAITING_REPLY.HINT') : t('CHAT_LIST.AWAITING_REPLY.ALL_DONE')}
-                </p>
-            </div>
+            <FocusedListHeading
+                icon="i-lucide-hourglass"
+                heading={t('CHAT_LIST.AWAITING_REPLY.HEADING')}
+                count={conversations.length}
+                hint={conversations.length ? t('CHAT_LIST.AWAITING_REPLY.HINT') : t('CHAT_LIST.AWAITING_REPLY.ALL_DONE')}
+                onBack={onToggle}
+            />
         );
     }
 

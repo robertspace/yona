@@ -1,11 +1,8 @@
 import {
     add,
     addWeeks,
-    format,
     getUnixTime,
     isMonday,
-    isSameYear,
-    isToday,
     setHours,
     setMinutes,
     setSeconds,
@@ -47,14 +44,6 @@ const SNOOZE_RESOLVERS: Partial<Record<string, (date: Date) => Date>> = {
 export const findSnoozeTime = (snoozeType: string, currentDate: Date = new Date()): number | null => {
     const resolve = SNOOZE_RESOLVERS[snoozeType];
     return resolve ? getUnixTime(resolve(currentDate)) : null;
-};
-
-export const snoozedReopenTime = (snoozedUntil: string | null | undefined): string | null => {
-    if (!snoozedUntil) return null;
-    const date = new Date(snoozedUntil);
-    if (isToday(date)) return format(date, 'h.mmaaa');
-    if (!isSameYear(date, new Date())) return format(date, 'd MMM yyyy, h.mmaaa');
-    return format(date, 'd MMM, h.mmaaa');
 };
 
 export const snoozedReopenTimeToTimestamp = (snoozedUntil: string | null | undefined): number | null =>

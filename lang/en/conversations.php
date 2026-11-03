@@ -9,7 +9,7 @@ return [
             'contact_resolved' => 'Conversation was resolved by {contact_name}',
             'open' => 'Conversation was reopened by {user_name}',
             'pending' => 'Conversation was marked as pending by {user_name}',
-            'snoozed' => 'Conversation was snoozed by {user_name}',
+            'snoozed' => '{user_name} set a reminder to come back to this conversation',
             'auto_resolved_days' => 'Conversation was marked resolved by system due to {count} days of inactivity',
             'auto_resolved_hours' => 'Conversation was marked resolved by system due to {count} hours of inactivity',
             'auto_resolved_minutes' => 'Conversation was marked resolved by system due to {count} minutes of inactivity',

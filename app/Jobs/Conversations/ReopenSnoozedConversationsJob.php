@@ -4,6 +4,7 @@ namespace App\Jobs\Conversations;
 
 use App\Jobs\ApplicationJob;
 use App\Models\Conversation;
+use App\Services\Conversations\ConversationReminders;
 
 // Gốc do TriggerScheduledItemsJob gọi mỗi 5 phút (config/schedule.yml) —
 // ở đây đăng ký thẳng trong routes/console.php cùng cron.
@@ -16,14 +17,14 @@ class ReopenSnoozedConversationsJob extends ApplicationJob
         $this->onQueue('low');
     }
 
-    public function handle(): void
+    public function handle(ConversationReminders $reminders): void
     {
         Conversation::query()
             ->where('status', Conversation::STATUS_SNOOZED)
             ->whereBetween('snoozed_until', [now()->subDays(3), now()])
-            ->chunkById(self::BATCH_SIZE, function ($conversations) {
-                // open! của gốc = update status → hook updated chạy đủ (event + activity).
-                $conversations->each(fn (Conversation $conversation) => $conversation->update(['status' => Conversation::STATUS_OPEN]));
+            ->with(['account', 'assignee'])
+            ->chunkById(self::BATCH_SIZE, function ($conversations) use ($reminders) {
+                $conversations->each(fn (Conversation $conversation) => $reminders->remind($conversation));
             });
     }
 }

@@ -16,6 +16,8 @@ export const STATUS_TYPE = {
     ALL: 'all',
     // Mọi hội thoại trừ hội thoại đang chờ người nhận chấp nhận.
     NOT_PENDING: 'not_pending',
+    // Hộp thư đang dùng: trừ hội thoại chờ chấp nhận và hội thoại đã hẹn nhắc sau.
+    ACTIVE: 'active',
 } as const;
 
 // meta.assignee_type của jbuilder khi hội thoại do agent bot giữ.

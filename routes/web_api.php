@@ -23,6 +23,7 @@ use App\Http\Controllers\WebApi\Contacts\NotesController as ContactNotesControll
 use App\Http\Controllers\WebApi\ContactsController;
 use App\Http\Controllers\WebApi\Conversations\AssignmentsController;
 use App\Http\Controllers\WebApi\Conversations\AwaitingRepliesController;
+use App\Http\Controllers\WebApi\Conversations\ConversationRemindersController;
 use App\Http\Controllers\WebApi\Conversations\DirectUploadsController;
 use App\Http\Controllers\WebApi\Conversations\DraftMessagesController;
 use App\Http\Controllers\WebApi\Conversations\GroupMembersController;
@@ -273,6 +274,7 @@ Route::middleware(['auth.api_token', 'auth', 'account.scope'])
         Route::get('/conversations/meta', [ConversationsController::class, 'meta']);
         Route::get('/conversations/unread_counts', [ConversationsController::class, 'unreadCounts']);
         Route::get('/conversations/awaiting_reply', [AwaitingRepliesController::class, 'index']);
+        Route::get('/conversations/reminders', [ConversationRemindersController::class, 'index']);
         Route::delete('/conversations/{conversationId}/awaiting_reply', [AwaitingRepliesController::class, 'destroy'])->whereNumber('conversationId');
         // {conversationId} là display_id per-account, không phải khóa chính.
         Route::get('/conversations/{conversationId}', [ConversationsController::class, 'show'])->whereNumber('conversationId');

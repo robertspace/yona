@@ -9,7 +9,7 @@ import Button from 'dashboard/components-next/button/Button';
 import { conversationListPageURL } from 'dashboard/helper/URLHelper';
 import { openProfile } from 'dashboard/contacts/profile/profileOverlay';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon';
-import { snoozedReopenTime } from 'dashboard/helper/snoozeHelpers';
+import { reminderTimeLabel } from '../reminders/reminderTime';
 import { useIsLargeScreen, useIsPhoneScreen } from 'dashboard/composables/useViewportWidth';
 import { useObservedWidth } from 'dashboard/composables/useObservedWidth';
 import { t } from '../../../i18n';
@@ -92,7 +92,7 @@ export default function ConversationHeader({
     const isSnoozed = selectedConversation.status === STATUS_TYPE.SNOOZED;
 
     const snoozedDisplayText = selectedConversation.snoozed_until
-        ? `${t('CONVERSATION.HEADER.SNOOZED_UNTIL')} ${snoozedReopenTime(selectedConversation.snoozed_until)}`
+        ? t('CHAT_LIST.REMINDERS.REMIND_AT', { time: reminderTimeLabel(selectedConversation.snoozed_until) })
         : t('CONVERSATION.HEADER.SNOOZED_UNTIL_NEXT_REPLY');
 
 

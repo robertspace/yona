@@ -20,6 +20,7 @@ export const NOTIFICATION_TYPES_MAPPING: Record<string, [string, string]> = {
     SLA_MISSED_RESOLUTION: ['i-lucide-heart-crack', 'text-n-ruby-11'],
     FRIEND_REQUEST: ['i-lucide-user-round-plus', 'text-n-blue-11'],
     FRIEND_REQUEST_ACCEPTED: ['i-lucide-user-round-check', 'text-n-teal-11'],
+    CONVERSATION_REMINDER: ['i-lucide-alarm-clock', 'text-n-amber-11'],
 };
 
 const FRIENDSHIP_ACTOR_TYPE = 'Friendship';

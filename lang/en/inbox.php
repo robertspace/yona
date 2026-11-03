@@ -41,6 +41,7 @@ return [
         'ASSIGNED_CONVERSATION_NEW_MESSAGE' => 'New message',
         'FRIEND_REQUEST' => 'Friend request',
         'FRIEND_REQUEST_ACCEPTED' => 'New friend',
+        'CONVERSATION_REMINDER' => 'Reminder',
         'SNOOZED_UNTIL' => 'Snoozed for {time}',
         'SNOOZED_ENDS' => 'Snooze ended',
     ],

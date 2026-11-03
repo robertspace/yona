@@ -27,6 +27,9 @@ interface ConversationContextMenuProps {
     pinMoves?: PinMoveActions | null;
     // Chỉ có khi thẻ nằm trong danh sách "đang chờ bạn trả lời".
     onDismissAwaitingReply?: (() => void) | null;
+    hasReminder: boolean;
+    onRemindLater: () => void;
+    onCancelReminder: () => void;
     onClose: () => void;
 }
 
@@ -40,6 +43,9 @@ export default function ConversationContextMenu({
     onTogglePin,
     pinMoves = null,
     onDismissAwaitingReply = null,
+    hasReminder,
+    onRemindLater,
+    onCancelReminder,
     onClose,
 }: ConversationContextMenuProps): ReactNode {
     return (
@@ -51,6 +57,14 @@ export default function ConversationContextMenu({
                         icon={ICONS.dismissAwaitingReply}
                         onClick={onDismissAwaitingReply}
                     />
+                ) : null}
+                <MenuItem
+                    label={t(hasReminder ? 'CHAT_LIST.REMINDERS.CHANGE' : 'CHAT_LIST.REMINDERS.MENU_ITEM')}
+                    icon={ICONS.remindLater}
+                    onClick={onRemindLater}
+                />
+                {hasReminder ? (
+                    <MenuItem label={t('CHAT_LIST.REMINDERS.CANCEL')} icon={ICONS.cancelReminder} onClick={onCancelReminder} />
                 ) : null}
                 <MenuItem
                     label={t(isPinned ? 'CONVERSATION.CARD_CONTEXT_MENU.UNPIN' : 'CONVERSATION.CARD_CONTEXT_MENU.PIN')}
