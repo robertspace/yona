@@ -3543,7 +3543,20 @@ const messages: Record<string, unknown> = {
         "SHOW_QUOTED_TEXT": "Hiện thư trích dẫn",
         "MESSAGE_READ": "Đọc",
         "SENDING": "Đang gửi",
-        "UNREAD_COUNT_OVERFLOW": "9+"
+        "UNREAD_COUNT_OVERFLOW": "9+",
+        "AWAITING_REPLY": {
+            "TITLE_ONE": "{name} chờ bạn trả lời",
+            "TITLE_MANY": "{count} người chờ bạn trả lời",
+            "SINCE_ONE": "đã {time} chưa trả lời",
+            "SINCE_MANY": "lâu nhất {time} · {names}",
+            "OPEN": "Xem những người đang chờ bạn trả lời",
+            "HEADING": "Đang chờ bạn trả lời",
+            "HINT": "Tin cuối là của họ, chưa ai đáp hơn 1 giờ. Trả lời xong là tự rời danh sách.",
+            "BACK": "Quay lại mọi hội thoại",
+            "DISMISS": "Không cần trả lời",
+            "DISMISS_ERROR": "Không bỏ được hội thoại khỏi danh sách chờ. Vui lòng thử lại.",
+            "ALL_DONE": "Không còn ai chờ bạn nữa. Gọn gàng!"
+        }
     },
     "CHAT_WALLPAPER": {
         "MENU_ITEM": "Đổi hình nền",

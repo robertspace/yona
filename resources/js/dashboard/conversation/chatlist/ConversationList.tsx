@@ -47,6 +47,8 @@ interface ConversationListProps {
     conversationType?: string;
     // Danh sách xếp nhóm ghim lên đầu (không phải kết quả tìm): cho đổi thứ tự nhóm ghim.
     sortablePins?: boolean;
+    // Danh sách "đang chờ bạn trả lời": menu thẻ có thêm "Không cần trả lời".
+    onDismissAwaitingReply?: (conversationId: number) => void;
     onLoadMore: () => void;
 }
 
@@ -58,6 +60,7 @@ export default function ConversationList({
     conversationType = '',
     header = null,
     sortablePins = false,
+    onDismissAwaitingReply,
     onLoadMore,
 }: ConversationListProps) {
     const {
@@ -115,6 +118,7 @@ export default function ConversationList({
             movePin,
             selectConversation: bulkSelection?.selectConversation,
             deSelectConversation: bulkSelection?.deSelectConversation,
+            dismissAwaitingReply: onDismissAwaitingReply,
         }),
         [
             markMessagesRead,
@@ -124,6 +128,7 @@ export default function ConversationList({
             movePin,
             bulkSelection?.selectConversation,
             bulkSelection?.deSelectConversation,
+            onDismissAwaitingReply,
         ],
     );
 

@@ -489,6 +489,18 @@ export function setConversationPinned(accountId: number, conversationId: number,
     return (pinned ? postWithoutBody(url) : deleteJson(url)).then(() => undefined);
 }
 
+// Hội thoại một-một có người đang chờ mình trả lời, chờ lâu nhất trước.
+export function fetchAwaitingReplies(accountId: number): Promise<Conversation[]> {
+    return getJson<{ payload: Conversation[] }>(`/api/v1/accounts/${accountId}/conversations/awaiting_reply`).then(
+        response => response.payload,
+    );
+}
+
+// "Không cần trả lời": hội thoại thôi chờ cho tới tin đến kế tiếp.
+export function dismissAwaitingReply(accountId: number, conversationId: number): Promise<void> {
+    return deleteJson(`/api/v1/accounts/${accountId}/conversations/${conversationId}/awaiting_reply`).then(() => undefined);
+}
+
 export interface PinPosition {
     id: number;
     pin_position: number;

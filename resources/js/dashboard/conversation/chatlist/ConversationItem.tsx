@@ -20,6 +20,7 @@ export interface ConversationItemActions {
     movePin: (conversationId: number, direction: PinMoveDirection) => void;
     selectConversation?: (conversationId: number, inboxId: number) => void;
     deSelectConversation?: (conversationId: number, inboxId: number) => void;
+    dismissAwaitingReply?: (conversationId: number) => void;
 }
 
 // Port từ dashboard/components/ConversationItem.vue — cắt: expanded layout.
@@ -113,6 +114,13 @@ function ConversationItem({
         closeContextMenu();
     };
 
+    const onDismissAwaitingReply = actions.dismissAwaitingReply
+        ? () => {
+              actions.dismissAwaitingReply?.(source.id);
+              closeContextMenu();
+          }
+        : null;
+
     const onCardClick = (event: MouseEvent<HTMLDivElement>) => {
         if (isSelecting) {
             if (isSelected) actions.deSelectConversation?.(source.id, source.inbox_id);
@@ -165,6 +173,7 @@ function ConversationItem({
                     onMarkAsUnread={onMarkAsUnread}
                     onTogglePin={onTogglePin}
                     pinMoves={contextMenuPinMoves}
+                    onDismissAwaitingReply={onDismissAwaitingReply}
                     onClose={closeContextMenu}
                 />
             ) : null}
