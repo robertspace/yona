@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useAlert } from 'dashboard/composables/useAlert';
 import { parseApiErrorMessage } from 'dashboard/helper/apiClient';
+import { fetchStoredImage } from 'shared/helpers/fetchStoredImage';
 import StickerImageEditor from 'dashboard/settings/customStickers/StickerImageEditor';
 import { accountStickerLibraryBase, createStickerLibraryApi } from 'dashboard/settings/customStickers/stickerLibraryApi';
 import type { StickerLibraryApi } from 'dashboard/settings/customStickers/stickerLibraryApi';
@@ -39,9 +40,7 @@ interface MakeStickerFromImageProps {
 }
 
 async function loadImageFile(imageUrl: string): Promise<File> {
-    const response = await fetch(imageUrl, { credentials: 'include' });
-    if (!response.ok) throw new Error(`image ${response.status}`);
-    const blob = await response.blob();
+    const blob = await fetchStoredImage(imageUrl);
     const extension = blob.type.split('/')[1] ?? 'png';
 
     return new File([blob], `${t('CONVERSATION.MAKE_STICKER.FILE_NAME')}.${extension}`, { type: blob.type });

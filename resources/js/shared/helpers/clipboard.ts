@@ -1,3 +1,5 @@
+import { fetchStoredImage } from 'shared/helpers/fetchStoredImage';
+
 // Port từ shared/helpers/clipboard.js (bỏ fallback execCommand đã deprecated —
 // app chỉ chạy trên trình duyệt có navigator.clipboard).
 export async function copyTextToClipboard(text: string): Promise<void> {
@@ -30,9 +32,7 @@ export async function copyRichTextToClipboard(text: string, html: string): Promi
 
 // Trình duyệt chỉ nhận image/png trong ClipboardItem, nên ảnh jpg/webp phải qua canvas.
 export async function copyImageToClipboard(url: string): Promise<void> {
-    const response = await fetch(url, { credentials: 'include' });
-    if (!response.ok) throw new Error(`Không tải được ảnh (${response.status})`);
-    const bitmap = await createImageBitmap(await response.blob());
+    const bitmap = await createImageBitmap(await fetchStoredImage(url));
     const canvas = document.createElement('canvas');
     canvas.width = bitmap.width;
     canvas.height = bitmap.height;
