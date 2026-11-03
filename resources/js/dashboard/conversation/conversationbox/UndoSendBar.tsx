@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import NextButton from 'dashboard/components-next/button/Button';
+import { ICONS } from 'dashboard/icons';
 
 import { t } from '../../../i18n';
 import type { HeldMessage } from '../undoSend';
@@ -36,12 +37,7 @@ export default function UndoSendBar({ held, onUndo, onSendNow }: UndoSendBarProp
             data-testid="undo-send-bar"
             className="flex items-center gap-3 px-3 py-2 mb-2 rounded-lg bg-n-alpha-2"
         >
-            <span
-                aria-hidden="true"
-                className="grid place-items-center size-7 shrink-0 rounded-full bg-n-brand/15 text-xs font-semibold tabular-nums text-n-brand"
-            >
-                {secondsLeft}
-            </span>
+            <span aria-hidden="true" className={`${ICONS.timer} size-4 shrink-0 text-n-brand`} />
             <div className="flex flex-col min-w-0" role="status" aria-live="polite">
                 <span className="text-sm text-n-slate-12">
                     {held.length > 1
