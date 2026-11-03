@@ -171,6 +171,7 @@ export default function MessageActions({
         onCreateCannedResponse,
         onTranslate,
         onMakeSticker,
+        onSnapshot,
     } = useMessageContext();
     const [isPickerOpen, setIsPickerOpen] = useState(false);
     const [isConfirmingDelete, setConfirmingDelete] = useState(false);
@@ -223,6 +224,7 @@ export default function MessageActions({
             createCannedResponse: Boolean(onCreateCannedResponse),
             translate: Boolean(onTranslate),
             makeSticker: Boolean(onMakeSticker),
+            snapshot: Boolean(onSnapshot),
         },
     });
     const menuGroups = groupMessageActions(flags);
@@ -289,6 +291,7 @@ export default function MessageActions({
             createCannedResponse: () => onCreateCannedResponse?.(),
             translate: () => onTranslate?.(),
             makeSticker: () => onMakeSticker?.(),
+            snapshot: () => onSnapshot?.(),
             delete: () => setConfirmingDelete(true),
         };
         handlers[actionId]();

@@ -16,6 +16,7 @@ export interface MessageActionHandlers {
     createCannedResponse?: boolean;
     translate?: boolean;
     makeSticker?: boolean;
+    snapshot?: boolean;
 }
 
 export interface MessageActionInput {
@@ -49,11 +50,13 @@ export interface MessageActionFlags {
     translate: boolean;
     // Ảnh duy nhất của tin (cả sticker người khác gửi) thành sticker của mình.
     makeSticker: boolean;
+    // Vẽ tin này cùng vài tin liền sau thành ảnh để gửi đi nơi khác.
+    snapshot: boolean;
     // Kênh thu hồi được ở cả hai đầu → nút xoá mang nhãn "thu hồi".
     recall: boolean;
 }
 
-export type MessageActionId = 'reply' | 'forward' | 'copy' | 'copyImage' | 'copyLink' | 'openSource' | 'createCannedResponse' | 'translate' | 'makeSticker' | 'delete';
+export type MessageActionId = 'reply' | 'forward' | 'copy' | 'copyImage' | 'copyLink' | 'openSource' | 'createCannedResponse' | 'translate' | 'makeSticker' | 'snapshot' | 'delete';
 
 export type MessageActionGroup = 'respond' | 'content' | 'danger';
 
@@ -81,6 +84,7 @@ export const MESSAGE_ACTIONS: readonly MessageActionDescriptor[] = [
     },
     { id: 'translate', group: 'content', icon: 'i-lucide-languages', labelKey: 'CONVERSATION.CONTEXT_MENU.TRANSLATE' },
     { id: 'makeSticker', group: 'content', icon: 'i-lucide-sticker', labelKey: 'CONVERSATION.MESSAGE_ACTIONS.MAKE_STICKER' },
+    { id: 'snapshot', group: 'content', icon: 'i-lucide-camera', labelKey: 'CONVERSATION.MESSAGE_ACTIONS.SNAPSHOT' },
     { id: 'delete', group: 'danger', icon: 'i-lucide-trash-2', labelKey: 'CONVERSATION.MESSAGE_ACTIONS.DELETE' },
 ];
 
@@ -123,6 +127,7 @@ export function resolveMessageActions({
         createCannedResponse: Boolean(handlers.createCannedResponse) && hasText,
         translate: Boolean(handlers.translate) && hasText && id > 0 && messageType !== MESSAGE_TYPES.ACTIVITY,
         makeSticker: Boolean(handlers.makeSticker) && !isDeleted && hasCopyableImage && id > 0,
+        snapshot: Boolean(handlers.snapshot) && isSettledChatMessage,
         recall: inboxSupports(inbox, 'outbound_recall'),
     };
 }

@@ -30,6 +30,7 @@ import ForwardMessageDialog from './ForwardMessageDialog';
 import MessageTranslationDialog from './MessageTranslationDialog';
 import MessageRequestCard from './MessageRequestCard';
 import MakeStickerFromImage from './MakeStickerFromImage';
+import ChatSnapshotDialog from './snapshot/ChatSnapshotDialog';
 import ReplyBox from './ReplyBox';
 import ResizableEditorWrapper from './ResizableEditorWrapper';
 import type { ResizableEditorWrapperHandle } from './ResizableEditorWrapper';
@@ -78,6 +79,7 @@ export default function MessagesView() {
     const [cannedSourceMessage, setCannedSourceMessage] = useState<ConversationMessage | null>(null);
     const [translatingMessage, setTranslatingMessage] = useState<ConversationMessage | null>(null);
     const [stickerSourceUrl, setStickerSourceUrl] = useState<string | null>(null);
+    const [snapshotAnchorId, setSnapshotAnchorId] = useState<number | null>(null);
     const { apps: integrationApps } = useIntegrationApps(accountId);
     const isTranslationEnabled = Boolean(findIntegrationApp(integrationApps, 'google_translate')?.enabled);
     // Giữ vị trí scroll sau khi prepend tin cũ: đo scrollHeight trước/sau như bản gốc.
@@ -262,6 +264,7 @@ export default function MessagesView() {
                 onCreateCannedResponse={setCannedSourceMessage}
                 onTranslate={isTranslationEnabled ? setTranslatingMessage : undefined}
                 onMakeSticker={message => setStickerSourceUrl(singleImageUrl(message.attachments as unknown as MessageAttachment[] | undefined))}
+                onSnapshot={message => setSnapshotAnchorId(message.id)}
                 onJumpToMessage={focusMessage}
                 groupMembers={groupMembers}
                 readers={readers}
@@ -324,6 +327,15 @@ export default function MessagesView() {
                     />
                 )}
             </Modal>
+            {snapshotAnchorId !== null && (
+                <ChatSnapshotDialog
+                    conversation={currentChat}
+                    messages={messages}
+                    anchorMessageId={snapshotAnchorId}
+                    channelName={inbox?.name ?? ''}
+                    onClose={() => setSnapshotAnchorId(null)}
+                />
+            )}
             {stickerSourceUrl && (
                 <MakeStickerFromImage
                     accountId={accountId}
