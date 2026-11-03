@@ -16,6 +16,7 @@ use App\Http\Controllers\Auth\RegistrationsController;
 use App\Http\Controllers\Auth\SessionsController;
 use App\Http\Controllers\Chat\ChatPagesController;
 use App\Http\Controllers\Chat\GroupInvitesController;
+use App\Http\Controllers\Chat\PersonLinksController;
 use App\Http\Controllers\Chat\WelcomeController;
 use App\Http\Controllers\DemoRequestsController;
 use App\Http\Controllers\LandingController;
@@ -183,6 +184,15 @@ Route::post('/invite/{token}', [InviteAcceptancesController::class, 'store'])
 Route::get('/g/{token}', [GroupInvitesController::class, 'show'])->where('token', '[A-Za-z0-9]+')->name('group_invites.show');
 Route::post('/g/{token}', [GroupInvitesController::class, 'store'])
     ->where('token', '[A-Za-z0-9]+')->middleware(['auth', 'throttle:10,1'])->name('group_invites.accept');
+
+// Link kết bạn (/@username, đích của mã QR kết bạn): xem được khi chưa đăng nhập, kết bạn
+// và nhắn tin thì cần đăng nhập.
+Route::get('/@{username}', [PersonLinksController::class, 'show'])->where('username', '[A-Za-z0-9._]{1,30}')
+    ->middleware('throttle:60,1')->name('person_links.show');
+Route::middleware(['auth', 'throttle:20,1'])->where(['username' => '[A-Za-z0-9._]{1,30}'])->group(function () {
+    Route::post('/@{username}/friend', [PersonLinksController::class, 'befriend'])->name('person_links.befriend');
+    Route::post('/@{username}/message', [PersonLinksController::class, 'message'])->name('person_links.message');
+});
 
 Route::middleware('auth')->group(function () {
     Route::post('/app/logout', [SessionsController::class, 'destroy'])->name('logout');
