@@ -105,7 +105,10 @@ export default function MessageError({
         </div>
     );
 
-    if (!showsErrorInline(error.code)) return row;
+    // Tin máy chủ từ chối ngay lúc gửi (tệp quá lớn…): người gửi phải tự sửa, mà tooltip
+    // không mở được trên màn cảm ứng, nên lý do luôn hiện ngay dưới bong bóng.
+    const rejectedBeforeSaved = isUnsentMessageId(id) && Boolean(error.message);
+    if (!showsErrorInline(error.code) && !rejectedBeforeSaved) return row;
 
     return (
         <div className="flex flex-col gap-1">

@@ -5801,6 +5801,10 @@ const messages: Record<string, unknown> = {
             "email_send_failed": "The mail server refused to send: :reason",
             "email_send_failed_unknown": "Could not send the email through this inbox mail server"
         },
+        "uploads": {
+            "too_large": "The file \":name\" is over the :max_mb MB upload limit. Compress or split it, then send it again.",
+            "failed": "The file \":name\" did not upload completely. Please try again."
+        },
         "custom_filters": {
             "number_of_records": "Limit reached. The maximum number of allowed custom filters for a user per account is 1000.",
             "invalid_attribute": "Invalid attribute key - [:key]. The key should be one of [:allowed_keys] or a custom attribute defined in the account.",

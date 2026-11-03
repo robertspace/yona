@@ -5801,6 +5801,10 @@ const messages: Record<string, unknown> = {
             "email_send_failed": "Máy chủ thư từ chối gửi: :reason",
             "email_send_failed_unknown": "Không gửi được thư qua máy chủ thư của hộp này"
         },
+        "uploads": {
+            "too_large": "Tệp \":name\" vượt quá :max_mb MB, mức tối đa được tải lên. Hãy nén hoặc chia nhỏ rồi gửi lại.",
+            "failed": "Tải tệp \":name\" lên không thành công, bạn thử lại nhé."
+        },
         "custom_filters": {
             "number_of_records": "Đã đạt giới hạn. Số lượng tuỳ chọn lọc tối đa cho mỗi mỗi người dùng mỗi tài khoản là 1000.",
             "invalid_attribute": "Invalid attribute key - [{key}]. The key should be one of [{allowed_keys}] or a custom attribute defined in the account.",
