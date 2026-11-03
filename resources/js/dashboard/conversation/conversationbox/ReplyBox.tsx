@@ -351,7 +351,9 @@ export default function ReplyBox({
 
     const saveDraftFor = (context: { conversationId: number; replyMode: string } | null) => {
         if (!context?.conversationId) return;
-        setDraft(draftKey(context.conversationId, context.replyMode), trimContent(messageRef.current || '', maxLength));
+        // Nháp chỉ giữ chữ người dùng gõ; chữ ký gắn lại khi mở nháp, nên ô trống chỉ có chữ ký không thành nháp.
+        const typed = removeSignature(messageRef.current || '', draftStateRef.current.messageSignature, channelType);
+        setDraft(draftKey(context.conversationId, context.replyMode), trimContent(typed, maxLength));
     };
 
     const switchDraftContext = (nextConversationId: number, nextReplyMode: string) => {

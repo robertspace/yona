@@ -250,3 +250,9 @@ Founder chốt: tính năng dành cho đội ngũ doanh nghiệp (nhân viên, t
 - **Ngày tô theo số tin:** bốn mức xanh, so với ngày nhắn nhiều nhất của chính hội thoại đó, để hội thoại ít tin cũng có ngày đậm. Ngày không có tin bấm không được. Lịch mở sẵn ở tháng có tin gần nhất, không lùi quá tháng có tin đầu tiên, không tiến quá tháng hiện tại.
 - **Bấm ngày là nhảy tới tin đầu tiên của ngày đó** (tô sáng như kết quả tìm), tin cũ chưa tải vẫn tới được. Ngày tính theo múi giờ trình duyệt, cùng múi giờ với mốc thời gian trên dòng chat. Tin hoạt động không tính.
 - **Tóm tắt dưới lịch:** "Nhắn với nhau từ …" (bấm để về tin đầu tiên), tổng số tin và số ngày có nhắn, chuỗi ngày nhắn liền dài nhất. Không đặt tên thành "thống kê" vì đây là kỷ niệm của cuộc trò chuyện, không phải báo cáo.
+
+## Nháp trong danh sách hội thoại (03/11/2026)
+
+- Hội thoại còn chữ soạn dở chưa gửi thì dòng xem trước đổi thành **"Nháp: …"** (chữ "Nháp" màu đỏ), thay cho tin cuối, như các app chat quen dùng. Chỉ nháp trả lời mới hiện; ghi chú riêng soạn dở thì không.
+- Hội thoại đang mở không hiện "Nháp" vì ô soạn đã nằm ngay đó; ô tìm hội thoại đang khớp theo tin thì dòng xem trước vẫn là tin khớp.
+- Nháp giữ trong trình duyệt như trước (không đồng bộ giữa máy), nhưng tab khác của cùng trình duyệt thấy ngay. Nháp chỉ lưu chữ người dùng gõ: chữ ký tự gắn khi mở lại, nên ô soạn chỉ có chữ ký không tính là nháp.

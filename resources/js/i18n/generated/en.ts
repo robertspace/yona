@@ -3535,6 +3535,7 @@ const messages: Record<string, unknown> = {
         "SENT": "Sent successfully",
         "READ": "Read successfully",
         "DELIVERED": "Delivered successfully",
+        "DRAFT_LABEL": "Draft",
         "NO_MESSAGES": "No Messages",
         "SENDER_YOU": "You",
         "NO_CONTENT": "No content available",

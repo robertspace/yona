@@ -6,6 +6,7 @@ import ConversationCard from '../../components/widgets/conversation/Conversation
 import ConversationContextMenu from '../../components/widgets/conversation/conversationCardComponents/ConversationContextMenu';
 import type { PinMoveDirection } from '../../components/widgets/conversation/conversationCardComponents/ConversationContextMenu';
 import type { DashboardPageProps } from '../../types';
+import { useReplyDraftPreview } from '../draftApi';
 import type { Conversation, ConversationMessage } from '../types';
 import { matchedMessagePreview, withFocusMessage } from './listSearch';
 
@@ -77,6 +78,10 @@ function ConversationItem({
         () => (matchedMessage ? matchedMessagePreview(matchedMessage, searchQuery) : undefined),
         [matchedMessage, searchQuery],
     );
+
+    // Hội thoại đang mở đã thấy ô soạn; tìm theo tin thì dòng xem trước phải là tin khớp.
+    const replyDraft = useReplyDraftPreview(source.id);
+    const draftPreview = isActiveChat || matchedMessage ? '' : replyDraft;
 
     // watch(() => props.source.id) gốc: hàng bị tái dùng cho hội thoại khác thì đóng menu.
     const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
@@ -157,6 +162,7 @@ function ConversationItem({
                 highlightQuery={matchedMessage ? '' : searchQuery}
                 previewHighlightQuery={searchQuery}
                 previewMessage={previewMessage}
+                draftPreview={draftPreview}
                 onClick={onCardClick}
                 onContextMenu={openContextMenu}
                 onOpenActions={setContextMenu}

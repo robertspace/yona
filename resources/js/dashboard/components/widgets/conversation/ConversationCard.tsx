@@ -90,6 +90,8 @@ interface ConversationCardProps {
     previewMessage?: ConversationMessage;
     // Từ khoá chỉ tô ở dòng xem trước; mặc định theo highlightQuery.
     previewHighlightQuery?: string;
+    // Chữ soạn dở chưa gửi: có thì dòng xem trước là "Nháp: …" thay cho tin cuối.
+    draftPreview?: string;
     onClick?: (event: MouseEvent<HTMLDivElement>) => void;
     onContextMenu?: (event: MouseEvent<HTMLDivElement>) => void;
     // Nút "…" mở cùng menu với chuột phải, neo tại toạ độ cho sẵn.
@@ -114,6 +116,7 @@ export default function ConversationCard({
     highlightQuery = '',
     previewMessage,
     previewHighlightQuery,
+    draftPreview = '',
     onClick,
     onContextMenu,
     onOpenActions,
@@ -286,7 +289,16 @@ export default function ConversationCard({
                         </button>
                     ) : null}
                 </div>
-                {lastMessageInChat ? (
+                {draftPreview ? (
+                    <p
+                        key="draft-preview"
+                        data-testid="draft-preview"
+                        className={`text-n-slate-11 text-sm my-0 mx-2 leading-6 h-6 flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap ${messagePreviewClass}`.trim()}
+                    >
+                        <span className="font-medium text-n-ruby-11">{`${t('CHAT_LIST.DRAFT_LABEL')}: `}</span>
+                        <span>{draftPreview}</span>
+                    </p>
+                ) : lastMessageInChat ? (
                     <MessagePreview
                         key="message-preview"
                         message={lastMessageInChat}
