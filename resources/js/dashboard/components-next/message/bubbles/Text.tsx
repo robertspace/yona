@@ -24,7 +24,7 @@ export default function TextBubble() {
 
     if (isJumbo) {
         return (
-            <BaseBubble className="!bg-transparent !p-0" dataBubbleName="text">
+            <BaseBubble bare dataBubbleName="text">
                 <span data-jumbo-emoji className="block text-4xl leading-tight">
                     {content?.trim()}
                 </span>
