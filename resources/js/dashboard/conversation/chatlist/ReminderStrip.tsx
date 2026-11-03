@@ -1,9 +1,9 @@
-import Icon from 'dashboard/components-next/icon/Icon';
 import { ICONS } from 'dashboard/icons';
 import { t } from '../../../i18n';
 import { reminderTimeLabel } from '../reminders/reminderTime';
 import type { Conversation } from '../types';
 import FocusedListHeading from './FocusedListHeading';
+import QuietListStrip from './QuietListStrip';
 
 function stripTitle(conversations: Conversation[]): string {
     const time = reminderTimeLabel(conversations[0].snoozed_until ?? '');
@@ -40,18 +40,11 @@ export default function ReminderStrip({
     if (!conversations.length) return null;
 
     return (
-        <div className="px-3 pb-2">
-            <button
-                type="button"
-                aria-label={t('CHAT_LIST.REMINDERS.OPEN')}
-                data-reminder-strip
-                className="flex items-center gap-2 w-full min-w-0 min-h-9 rounded-xl px-3 py-1.5 text-start text-n-slate-11 transition-colors bg-n-alpha-1 hover:bg-n-alpha-2 active:scale-[0.99]"
-                onClick={onToggle}
-            >
-                <Icon icon={ICONS.remindLater} className="size-4 shrink-0 text-n-amber-11" />
-                <span className="flex-1 min-w-0 text-[13px] leading-5 truncate">{stripTitle(conversations)}</span>
-                <Icon icon="i-lucide-chevron-right" className="size-4 shrink-0" />
-            </button>
-        </div>
+        <QuietListStrip
+            icon={ICONS.remindLater}
+            label={stripTitle(conversations)}
+            ariaLabel={t('CHAT_LIST.REMINDERS.OPEN')}
+            onClick={onToggle}
+        />
     );
 }

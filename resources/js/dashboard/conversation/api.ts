@@ -509,6 +509,18 @@ export function fetchAwaitingReplies(accountId: number): Promise<Conversation[]>
     );
 }
 
+// Hội thoại một-một mình đã hỏi hay nhờ mà người kia chưa đáp, đợi lâu nhất trước.
+export function fetchAwaitingTheirReplies(accountId: number): Promise<Conversation[]> {
+    return getJson<{ payload: Conversation[] }>(`/api/v1/accounts/${accountId}/conversations/awaiting_their_reply`).then(
+        response => response.payload,
+    );
+}
+
+// "Không đợi nữa": hội thoại rời danh sách cho tới khi mình hỏi câu mới.
+export function dismissAwaitingTheirReply(accountId: number, conversationId: number): Promise<void> {
+    return deleteJson(`/api/v1/accounts/${accountId}/conversations/${conversationId}/awaiting_their_reply`).then(() => undefined);
+}
+
 // Hội thoại đã hẹn "Nhắc tôi sau", sắp tới giờ trước.
 export function fetchConversationReminders(accountId: number): Promise<Conversation[]> {
     return getJson<{ payload: Conversation[] }>(`/api/v1/accounts/${accountId}/conversations/reminders`).then(

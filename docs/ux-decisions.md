@@ -280,3 +280,10 @@ Founder chốt: tính năng dành cho đội ngũ doanh nghiệp (nhân viên, t
 - **Hoàn tác** bỏ bong bóng, trả chữ và tệp đính kèm về ô soạn; đang gõ dở tin khác thì chữ cũ đứng trước, phần đang gõ nối sau. Tin đang trả lời (trích dẫn) và cc/bcc của email không được trả lại.
 - Rời hội thoại trong lúc chờ thì tin vẫn đi đúng hội thoại của nó. Đóng tab khi còn tin đang chờ thì trình duyệt hỏi lại, vì đóng là tin đó mất.
 - Ghi chú riêng và ghi âm luôn gửi ngay: ghi chú không tới ai, ghi âm đã có bước nghe lại trước khi gửi.
+
+## Bạn đang đợi họ (04/11/2026)
+
+- **Chiều ngược của "chờ bạn trả lời":** hội thoại một-một mà tin cuối là của mình và là **câu hỏi hay lời nhờ** (có dấu "?", kết bằng "không/chưa/nhỉ/hả/à…", hoặc "giúp mình/em…", "cho em biết", "báo lại"), quá **4 giờ** chưa được đáp, trong 7 ngày gần đây. Tin cảm ơn, chào, báo xong việc không tính: dữ liệu thật cho thấy phần lớn tin đi cuối là lời khép lại tự nhiên, đưa hết vào thì danh sách thành nhiễu. Nhóm không tính (giống chờ trả lời), tin của bot, tự động hoá, chiến dịch không tính.
+- **Một dòng nhẹ, không phải dải màu:** "Bạn đang đợi Lan · 2 ngày" nằm giữa dải vàng chờ bạn trả lời và dòng Đã hẹn nhắc, nền xám như dòng hẹn nhắc, vì đây là việc của người khác, không gấp bằng người đang chờ mình. Bấm để xem riêng, đợi lâu nhất trước.
+- **Hỏi lại** (menu ⋯ của thẻ trong danh sách này): mở hội thoại với lời nhắc khéo soạn sẵn trong ô soạn ("Bạn xem giúp mình tin nhắn trên chưa?"). **Không tự gửi**: người dùng sửa giọng cho hợp người nhận rồi tự bấm Gửi. Đã có nháp thì giữ nguyên nháp, không ghi đè. Ở thẻ của hội thoại đang mở thì không có Hỏi lại vì ô soạn đã nằm ngay đó.
+- **Không đợi nữa** bỏ hội thoại khỏi danh sách, nhớ theo **tin đang đợi** (lưu trong cài đặt của người dùng, không đổi dữ liệu hội thoại): mình hỏi câu mới thì hội thoại quay lại. Họ trả lời là tự rời danh sách ngay, không cần bấm gì.

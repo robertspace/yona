@@ -20,7 +20,7 @@ import { useReminderActions } from '../reminders/conversationReminders';
 import type { Conversation, ConversationMessage } from '../types';
 import { useMarkUnreadAndLeave } from '../useMarkUnreadAndLeave';
 import ConversationItem from './ConversationItem';
-import type { ConversationItemActions } from './ConversationItem';
+import type { ConversationItemActions, ListCardAction } from './ConversationItem';
 import { closestInsideGroup } from 'shared/reorder/closestInsideGroup';
 
 // Kéo thả cả thẻ ghim, chỉ bằng chuột (MouseSensor): màn cảm
@@ -48,8 +48,8 @@ interface ConversationListProps {
     conversationType?: string;
     // Danh sách xếp nhóm ghim lên đầu (không phải kết quả tìm): cho đổi thứ tự nhóm ghim.
     sortablePins?: boolean;
-    // Danh sách "đang chờ bạn trả lời": menu thẻ có thêm "Không cần trả lời".
-    onDismissAwaitingReply?: (conversationId: number) => void;
+    // Thao tác riêng của nhóm đang xem, đứng đầu menu thẻ. Truyền tham chiếu ổn định.
+    listCardActions?: ListCardAction[];
     onLoadMore: () => void;
 }
 
@@ -61,7 +61,7 @@ export default function ConversationList({
     conversationType = '',
     header = null,
     sortablePins = false,
-    onDismissAwaitingReply,
+    listCardActions,
     onLoadMore,
 }: ConversationListProps) {
     const {
@@ -120,7 +120,7 @@ export default function ConversationList({
             movePin,
             selectConversation: bulkSelection?.selectConversation,
             deSelectConversation: bulkSelection?.deSelectConversation,
-            dismissAwaitingReply: onDismissAwaitingReply,
+            listCardActions,
             cancelReminder,
         }),
         [
@@ -131,7 +131,7 @@ export default function ConversationList({
             movePin,
             bulkSelection?.selectConversation,
             bulkSelection?.deSelectConversation,
-            onDismissAwaitingReply,
+            listCardActions,
             cancelReminder,
         ],
     );

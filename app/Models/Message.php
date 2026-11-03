@@ -719,7 +719,7 @@ class Message extends Model
         return $priorOutgoingCount <= 1;
     }
 
-    private function isHumanResponse(): bool
+    public function isHumanResponse(): bool
     {
         return $this->isOutgoing()
             && blank($this->content_attributes['automation_rule_id'] ?? null)
