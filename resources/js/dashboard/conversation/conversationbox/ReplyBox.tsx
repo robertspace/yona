@@ -57,6 +57,8 @@ import ReplyTopPanel from './ReplyTopPanel';
 import ReplyBottomPanel from './ReplyBottomPanel';
 import VoiceMessagePreview from './voiceRecorder/VoiceMessagePreview';
 import VoiceRecorderBar from './voiceRecorder/VoiceRecorderBar';
+import UndoSendBar from './UndoSendBar';
+import { undoSendSecondsOf } from '../undoSend';
 import { useVoiceRecorder } from './voiceRecorder/useVoiceRecorder';
 import { useComposerExpansion, usePasteToComposer, useTypeToFocusComposer } from './useComposerExpansion';
 import ComposerExpandableRegion from './ComposerExpandableRegion';
@@ -126,6 +128,9 @@ export default function ReplyBox({
         accountId,
         messages,
         sendReply,
+        heldMessages,
+        undoHeldMessage,
+        sendHeldMessageNow,
         sendSticker,
         sendStructured,
         uiSettings,
@@ -212,6 +217,11 @@ export default function ReplyBox({
     );
 
     const sendWithSignature = Boolean(uiSettings[signatureFlagKey(channelType)]);
+    const undoSendSeconds = undoSendSecondsOf(uiSettings);
+    const heldInThisConversation = useMemo(
+        () => heldMessages.filter((held) => held.conversationId === conversationId),
+        [heldMessages, conversationId],
+    );
     const isSignatureEnabledForInbox = !isPrivate && sendWithSignature;
     const isSignatureAvailable = Boolean(messageSignature);
     const isSignatureActive = isSignatureEnabledForInbox && isSignatureAvailable;
@@ -544,6 +554,7 @@ export default function ReplyBox({
                       }
                     : {}),
                 ...emailPayloadFields(),
+                ...(undoSendSeconds ? { hold: { seconds: undoSendSeconds, text: message } } : {}),
             });
         }
         // Bản nháp giữ nguyên nội dung tới khi hội thoại mới mở ra; máy chủ từ chối
@@ -551,6 +562,30 @@ export default function ReplyBox({
         if (isComposing) return;
         if (isReplyingToMessage) onClearReplyTarget?.();
         afterSent();
+    };
+
+    // Hoàn tác: chữ của tin quay về đầu ô soạn (phần đang gõ dở nối sau), tệp về lại hàng đính kèm.
+    const undoSend = (echoId: string) => {
+        const draft = undoHeldMessage(echoId);
+        if (!draft) return;
+        setMessage((current) =>
+            removeSignature(current, messageSignature, channelType).trim()
+                ? `${removeSignature(draft.text, messageSignature, channelType).trimEnd()}\n\n${current}`
+                : draft.text,
+        );
+        if (draft.attachments.length) {
+            setAttachedFiles((current) => [
+                ...draft.attachments.map((attachment) => ({
+                    currentChatId: conversationId,
+                    resource: attachment.file,
+                    isPrivate: false,
+                    thumb: attachment.previewUrl,
+                    isVoiceMessage: false,
+                })),
+                ...current,
+            ]);
+        }
+        window.requestAnimationFrame(() => editorRef.current?.focusEditorInputField());
     };
 
     // toggleTyping gốc: gửi typing on/off kèm isPrivate của chế độ đang soạn.
@@ -698,6 +733,11 @@ export default function ReplyBox({
                     />
                     </ComposerExpandableRegion>
                 ) : null}
+                <UndoSendBar
+                    held={heldInThisConversation}
+                    onUndo={undoSend}
+                    onSendNow={sendHeldMessageNow}
+                />
                 <StickerSuggestions
                     stickers={suggestedStickers}
                     labels={{

@@ -595,6 +595,12 @@ return [
         'IMAGE_UPLOAD_SUCCESS' => 'Ảnh tải lên thành công',
         'START_AUDIO_RECORDING' => 'Bắt đầu ghi âm',
         'STOP_AUDIO_RECORDING' => 'Dừng ghi âm',
+        'UNDO_SEND' => [
+            'SENDING_ONE' => 'Tin sẽ gửi sau {seconds} giây',
+            'SENDING_MANY' => '{count} tin đang chờ, tin mới nhất gửi sau {seconds} giây',
+            'UNDO' => 'Hoàn tác',
+            'SEND_NOW' => 'Gửi ngay',
+        ],
         'VOICE_RECORDER' => [
             'RECORDING' => 'Đang ghi âm',
             'WAITING_FOR_PERMISSION' => 'Đang chờ bạn cho phép dùng micro…',

@@ -271,3 +271,12 @@ Founder chốt: tính năng dành cho đội ngũ doanh nghiệp (nhân viên, t
 - **Tới giờ** hội thoại quay lại **đầu** danh sách như vừa có tin, kèm thông báo "Đến giờ nhắc" ở chuông, hộp báo tin mới và thông báo đẩy. Thông báo này **luôn được đẩy, không cần bật trong cài đặt**, vì chính người dùng đã hẹn; tạm dừng thông báo / giờ yên lặng vẫn chặn như mọi thông báo khác. Người nhận là người phụ trách hội thoại, không có thì chủ hộp thư.
 - **Tin mới của họ đến trước giờ hẹn thì hội thoại về sớm** (giữ cách mở lại khi có tin đến sẵn có). Tin trong nhóm Yona lưu một bản chung nên không gọi dòng nhóm của mình về sớm; nhóm chờ đúng giờ.
 - Đổi giờ hoặc **Bỏ hẹn nhắc** từ menu ⋯ của thẻ trong mục Đã hẹn nhắc hoặc menu ⋮ khung chat. Lời báo lỗi giờ đã qua là chữ của Yona, không dùng bong bóng kiểm tra của trình duyệt (lệch ngôn ngữ).
+
+## Hoàn tác gửi (04/11/2026)
+
+- **Tắt mặc định, người dùng tự bật** ở Hồ sơ → **Hoàn tác gửi** (5, 10 hoặc 30 giây). Hộp thư là nơi trò chuyện thời gian thực, giữ mọi tin vài giây mà không hỏi là đổi nhịp chat của mọi người; ai hay gửi nhầm, nhất là email, thì bật.
+- **Khác thu hồi:** thu hồi chỉ xoá tin đã tới (bên kia có thể đã đọc, đã nhận thông báo trên điện thoại, email thì không thu hồi được). Hoàn tác gửi giữ tin ở máy, rút lại trong lúc chờ thì không có gì rời Yona, kênh nào cũng vậy.
+- Bấm Gửi: bong bóng hiện ngay như mọi tin đang gửi, ô soạn trống ngay; trên ô soạn có dải đếm lùi **"Tin sẽ gửi sau N giây"** kèm chữ của tin, **Gửi ngay** và **Hoàn tác**. Gửi nhiều tin liền thì dải làm việc với tin mới nhất, ghi số tin đang chờ.
+- **Hoàn tác** bỏ bong bóng, trả chữ và tệp đính kèm về ô soạn; đang gõ dở tin khác thì chữ cũ đứng trước, phần đang gõ nối sau. Tin đang trả lời (trích dẫn) và cc/bcc của email không được trả lại.
+- Rời hội thoại trong lúc chờ thì tin vẫn đi đúng hội thoại của nó. Đóng tab khi còn tin đang chờ thì trình duyệt hỏi lại, vì đóng là tin đó mất.
+- Ghi chú riêng và ghi âm luôn gửi ngay: ghi chú không tới ai, ghi âm đã có bước nghe lại trước khi gửi.

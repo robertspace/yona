@@ -75,6 +75,7 @@ import {
     withUnsentOf,
 } from './pendingMessages';
 import type { OutgoingAttachment } from './pendingMessages';
+import type { HeldDraft, HeldMessage } from './undoSend';
 import {
     applyConversationMuted,
     applyConversationPinned,
@@ -198,7 +199,14 @@ interface ConversationContextValue {
         attachments?: OutgoingAttachment[];
         // Tệp âm thanh trong `attachments` là bản ghi âm của ô soạn.
         isVoiceMessage?: boolean;
+        // Hoàn tác gửi: giữ tin ở máy `seconds` giây; `text` là chữ ô soạn để trả lại khi Hoàn tác.
+        hold?: { seconds: number; text: string };
     }) => void;
+    // Tin đang chờ hết giờ Hoàn tác gửi, cũ trước mới sau.
+    heldMessages: HeldMessage[];
+    // Huỷ tin đang giữ: bỏ bong bóng tạm, trả phần ô soạn của nó để soạn lại.
+    undoHeldMessage: (echoId: string) => HeldDraft | undefined;
+    sendHeldMessageNow: (echoId: string) => void;
     // Sticker đi một mình: không nội dung, không trích dẫn; máy chủ tự dựng tin từ mã.
     sendSticker: (sticker: StickerItem) => void;
     // Thẻ từ menu "Gửi thẻ": máy chủ kiểm payload, sai thì tin chuyển sang lỗi kèm lý do.
@@ -451,6 +459,9 @@ export function ConversationProvider({
     messagesRef.current = messages;
     // Nội dung của tin tạm chưa tới máy chủ, giữ để Gửi lại không cần soạn lại.
     const unsentPayloadsRef = useRef(new Map<string, SendMessagePayload>());
+    const [heldMessages, setHeldMessages] = useState<HeldMessage[]>([]);
+    // Hẹn giờ gửi của từng tin đang giữ, kèm cách báo cho người chờ kết quả gửi.
+    const heldDeliveriesRef = useRef(new Map<string, { timer: number; settle: (delivered: Promise<boolean>) => void }>());
     const [allMessagesLoaded, setAllMessagesLoaded] = useState(false);
     const [messagesLoading, setMessagesLoading] = useState(false);
     const [focusedMessageId, setFocusedMessageId] = useState<number | null>(null);
@@ -1029,7 +1040,10 @@ export function ConversationProvider({
             targetInboxId: number,
             payload: Omit<SendMessagePayload, 'echo_id'>,
             pendingPatch: Partial<ConversationMessage>,
-            { showPending = true }: { showPending?: boolean } = {},
+            {
+                showPending = true,
+                hold,
+            }: { showPending?: boolean; hold?: { seconds: number; draft: HeldDraft } } = {},
         ) => {
             pendingEchoCounter += 1;
             const echoId = `${Date.now()}-${pendingEchoCounter}`;
@@ -1056,10 +1070,58 @@ export function ConversationProvider({
             };
             if (showPending) setMessages((current) => [...current, pending]);
             unsentPayloadsRef.current.set(echoId, payload);
-            return deliverPendingMessage(targetConversationId, echoId);
+            if (!hold?.seconds) return deliverPendingMessage(targetConversationId, echoId);
+
+            const sendsAt = Date.now() + hold.seconds * 1000;
+            setHeldMessages((current) => [
+                ...current,
+                { echoId, conversationId: targetConversationId, holdSeconds: hold.seconds, sendsAt, ...hold.draft },
+            ]);
+            return new Promise<boolean>((resolve) => {
+                const settle = (delivered: Promise<boolean>) => {
+                    window.clearTimeout(heldDeliveriesRef.current.get(echoId)?.timer);
+                    heldDeliveriesRef.current.delete(echoId);
+                    setHeldMessages((current) => current.filter((held) => held.echoId !== echoId));
+                    void delivered.then(resolve);
+                };
+                const timer = window.setTimeout(
+                    () => settle(deliverPendingMessage(targetConversationId, echoId)),
+                    hold.seconds * 1000,
+                );
+                heldDeliveriesRef.current.set(echoId, { timer, settle });
+            });
         },
         [currentUserId, user, deliverPendingMessage],
     );
+
+    const sendHeldMessageNow = useCallback(
+        (echoId: string) => {
+            const held = heldMessages.find((message) => message.echoId === echoId);
+            if (held) heldDeliveriesRef.current.get(echoId)?.settle(deliverPendingMessage(held.conversationId, echoId));
+        },
+        [heldMessages, deliverPendingMessage],
+    );
+
+    const undoHeldMessage = useCallback(
+        (echoId: string): HeldDraft | undefined => {
+            const held = heldMessages.find((message) => message.echoId === echoId);
+            const delivery = heldDeliveriesRef.current.get(echoId);
+            if (!held || !delivery) return undefined;
+            unsentPayloadsRef.current.delete(echoId);
+            setMessages((current) => removeUnsent(current, echoId));
+            delivery.settle(Promise.resolve(false));
+            return { text: held.text, attachments: held.attachments };
+        },
+        [heldMessages],
+    );
+
+    // Đóng tab khi còn tin đang giữ thì tin đó mất: trình duyệt hỏi lại trước.
+    useEffect(() => {
+        if (!heldMessages.length) return undefined;
+        const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+        window.addEventListener('beforeunload', warn);
+        return () => window.removeEventListener('beforeunload', warn);
+    }, [heldMessages.length]);
 
     const [composeDraft, setComposeDraft] = useState<ComposeDraft>(EMPTY_COMPOSE_DRAFT);
     // Bản mới nhất ghi vào ref ngay lúc cập nhật (không chờ render), để hai lần bấm
@@ -1202,9 +1264,10 @@ export function ConversationProvider({
             payload: Omit<SendMessagePayload, 'echo_id'>,
             pendingPatch: Partial<ConversationMessage> = {},
             sentFromComposer = false,
+            hold?: { seconds: number; draft: HeldDraft },
         ) => {
             if (conversationId && selectedConversation) {
-                void enqueuePendingMessage(conversationId, selectedConversation.inbox_id, payload, pendingPatch);
+                void enqueuePendingMessage(conversationId, selectedConversation.inbox_id, payload, pendingPatch, { hold });
                 return;
             }
             if (isComposing) void sendFromDraft(payload, pendingPatch, sentFromComposer);
@@ -1222,6 +1285,7 @@ export function ConversationProvider({
             contentAttributes,
             attachments = [],
             isVoiceMessage = false,
+            hold,
         }: {
             content: string;
             isPrivate: boolean;
@@ -1231,6 +1295,7 @@ export function ConversationProvider({
             contentAttributes?: Record<string, unknown>;
             attachments?: OutgoingAttachment[];
             isVoiceMessage?: boolean;
+            hold?: { seconds: number; text: string };
         }) => {
             // Nhiều tệp hơn trần một tin thì chia thành nhiều tin liên tiếp, gửi lần lượt để
             // giữ thứ tự; chữ, trích dẫn và email chỉ đi kèm tin đầu.
@@ -1248,7 +1313,12 @@ export function ConversationProvider({
             const pendingFor = (batch: OutgoingAttachment[]) => (batch.length ? { attachments: pendingAttachments(batch) } : {});
 
             if (batches.length <= 1 || !conversationId || !selectedConversation) {
-                sendWithPendingMessage(payloadFor(attachments, true), pendingFor(attachments), true);
+                // Ghi chú riêng và ghi âm không tới ai để phải rút lại, nên luôn đi ngay.
+                const heldFor =
+                    hold?.seconds && !isPrivate && !isVoiceMessage
+                        ? { seconds: hold.seconds, draft: { text: hold.text, attachments } }
+                        : undefined;
+                sendWithPendingMessage(payloadFor(attachments, true), pendingFor(attachments), true, heldFor);
                 return;
             }
 
@@ -1647,6 +1717,9 @@ export function ConversationProvider({
             loadMoreConversations,
             fetchPreviousMessages,
             sendReply,
+            heldMessages,
+            undoHeldMessage,
+            sendHeldMessageNow,
             sendSticker,
             sendStructured,
             retryFailedMessage,
@@ -1713,6 +1786,9 @@ export function ConversationProvider({
             loadMoreConversations,
             fetchPreviousMessages,
             sendReply,
+            heldMessages,
+            undoHeldMessage,
+            sendHeldMessageNow,
             sendSticker,
             sendStructured,
             retryFailedMessage,
