@@ -96,7 +96,7 @@ export default function ChatSnapshotDialog({
         canvas.dataset.chatSnapshotPreview = '';
         canvas.setAttribute('role', 'img');
         canvas.setAttribute('aria-label', t('CONVERSATION.SNAPSHOT.PREVIEW_ALT'));
-        canvas.className = 'block w-full max-w-[440px] h-auto';
+        canvas.className = 'block shrink-0 w-full max-w-[440px] h-auto';
         previewContainer.replaceChildren(canvas);
     }, [canvas, previewContainer]);
 
@@ -196,7 +196,7 @@ export default function ChatSnapshotDialog({
                 <div
                     ref={setPreviewContainer}
                     aria-busy={isRendering}
-                    className={`flex justify-center max-h-[min(52vh,520px)] min-h-40 overflow-y-auto rounded-xl bg-n-alpha-1 transition-opacity ${isRendering ? 'opacity-60' : ''}`}
+                    className={`flex items-start justify-center max-h-[min(52vh,520px)] min-h-40 overflow-y-auto rounded-xl bg-n-alpha-1 transition-opacity ${isRendering ? 'opacity-60' : ''}`}
                 />
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                     <div className="flex items-center gap-2">
