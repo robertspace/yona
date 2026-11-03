@@ -12,9 +12,13 @@ $objectStorage = [
     'url' => env('OBJECT_STORAGE_URL'),
     'use_path_style_endpoint' => env('OBJECT_STORAGE_USE_PATH_STYLE_ENDPOINT', false),
     'visibility' => 'public',
+    // Tệp đặt theo nội dung hoặc tên ngẫu nhiên, không bao giờ ghi đè: CDN cache vĩnh viễn được.
+    'options' => ['CacheControl' => 'public, max-age=31536000, immutable'],
     'throw' => false,
     'report' => false,
 ];
+
+$stickerObjectStorage = [...$objectStorage, 'root' => 'stickers'];
 
 return [
 
@@ -69,8 +73,11 @@ return [
 
         // Kho sticker: STICKERS_DISK_DRIVER=s3 chuyển sang kho ngoài dùng chung,
         // tiền tố `stickers` trong bucket; mặc định vẫn nằm trên đĩa.
+        // Vị trí sticker trên kho ngoài, kể cả khi `stickers` còn chạy trên đĩa (lệnh chép dùng).
+        'stickers_objects' => $stickerObjectStorage,
+
         'stickers' => env('STICKERS_DISK_DRIVER', 'local') === 's3'
-            ? [...$objectStorage, 'root' => 'stickers']
+            ? $stickerObjectStorage
             : [
                 'driver' => 'local',
                 'root' => storage_path('app/public/stickers'),
