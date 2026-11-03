@@ -154,7 +154,7 @@ export default function ConversationCalendarPanel({ accountId, conversationId, o
                     <div className="flex flex-col gap-1">
                         <button
                             type="button"
-                            className="self-start p-0 text-start text-n-blue-11 hover:underline"
+                            className="self-start inline-flex items-center min-h-8 -my-1.5 p-0 text-start text-n-blue-11 hover:underline"
                             onClick={() => onPickMessage(summary.firstDay.first_message_id)}
                         >
                             {k('SINCE', { date: formatDay(summary.firstDay.date, locale) })}
