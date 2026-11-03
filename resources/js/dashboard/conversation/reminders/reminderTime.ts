@@ -47,7 +47,9 @@ export function reminderPresets(now: Date = new Date()): ReminderPreset[] {
 
     return presets
         .filter((preset): preset is ReminderPreset => preset !== false)
-        .sort((first, second) => first.at.getTime() - second.at.getTime());
+        .sort((first, second) => first.at.getTime() - second.at.getTime())
+        // Hai mốc trùng giờ (17:00 + 3 giờ = tối nay 20:00): giữ mốc có tên, đứng sau trong danh sách gốc.
+        .filter((preset, index, sorted) => preset.at.getTime() !== sorted[index + 1]?.at.getTime());
 }
 
 export const reminderEpoch = (at: Date): number => getUnixTime(at);
