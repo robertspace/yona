@@ -569,7 +569,9 @@ class Attachment extends Model
         return route('attachments.show', [
             'attachment' => $this->id,
             'token' => self::fileToken((int) $this->id, $expiresAt, $this->storedFileVersion()),
-            'filename' => $this->filename,
+            // Mã hoá trước: bộ dựng URL của Laravel để nguyên `%`, `#`, `?` trong tham số, nên tên tệp như
+            // "giảm giá 20%.xlsx" ra link hỏng. Mã hoá hai lần rồi bộ dựng gỡ một lần thành đúng một lần.
+            'filename' => rawurlencode((string) $this->filename),
         ]);
     }
 
