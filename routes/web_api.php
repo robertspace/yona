@@ -27,6 +27,7 @@ use App\Http\Controllers\WebApi\Conversations\DirectUploadsController;
 use App\Http\Controllers\WebApi\Conversations\DraftMessagesController;
 use App\Http\Controllers\WebApi\Conversations\GroupMembersController;
 use App\Http\Controllers\WebApi\Conversations\LabelsController as ConversationLabelsController;
+use App\Http\Controllers\WebApi\Conversations\MessageCalendarController;
 use App\Http\Controllers\WebApi\Conversations\MessageForwardsController;
 use App\Http\Controllers\WebApi\Conversations\MessagesController;
 use App\Http\Controllers\WebApi\Conversations\ParticipantsController;
@@ -283,6 +284,7 @@ Route::middleware(['auth.api_token', 'auth', 'account.scope'])
             Route::get('/conversations/{conversationId}/messages/{messageId}/forward_targets', [MessageForwardsController::class, 'targets'])
                 ->whereNumber(['conversationId', 'messageId']);
             Route::get('/conversations/{conversationId}/search/messages', [SearchController::class, 'conversationMessages'])->whereNumber('conversationId');
+            Route::get('/conversations/{conversationId}/messages/calendar', [MessageCalendarController::class, 'index'])->whereNumber('conversationId');
         });
         Route::middleware([ProtectedRoutes::middlewareFor('dashboard'), 'throttle:'.MessagingRateLimiters::DASHBOARD_WRITES])->group(function () {
             Route::post('/conversations/{conversationId}/messages', [MessagesController::class, 'store'])->whereNumber('conversationId');

@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 
+import BottomSheet from 'dashboard/components-next/BottomSheet';
 import Button from 'dashboard/components-next/button/Button';
 import SearchField from 'dashboard/components-next/search-field/SearchField';
+import { useClickAway } from 'dashboard/composables/useClickAway';
+import { useIsPhoneScreen } from 'dashboard/composables/useViewportWidth';
 import { t } from '../../../../i18n';
 import { searchConversationMessages } from '../../api';
 import { useConversation } from '../../ConversationContext';
+import ConversationCalendarPanel from './ConversationCalendarPanel';
 import {
     SEARCH_DEBOUNCE_MS,
     canStep,
@@ -23,7 +27,8 @@ interface SearchResult {
 
 // Thanh tìm trong hội thoại đang mở: gõ là máy chủ trả mọi tin khớp (mới trước),
 // Enter/↑ về tin cũ hơn, Shift+Enter/↓ về tin mới hơn, Esc đóng. Nhảy tới tin
-// đi qua focusMessage nên tin cũ chưa tải vẫn tới được, kèm ngữ cảnh.
+// đi qua focusMessage nên tin cũ chưa tải vẫn tới được, kèm ngữ cảnh. Nút lịch mở
+// Lịch trò chuyện: popover dưới thanh tìm trên máy tính, bottom sheet trên điện thoại.
 export default function ConversationSearchBar({ onClose }: { onClose: () => void }) {
     const { accountId, conversationId, messages, focusMessage } = useConversation();
     const [query, setQuery] = useState('');
@@ -33,6 +38,10 @@ export default function ConversationSearchBar({ onClose }: { onClose: () => void
     const [isSearching, setSearching] = useState(false);
     const latestRequestRef = useRef(0);
     const inputRef = useRef<HTMLInputElement>(null);
+    const rootRef = useRef<HTMLDivElement>(null);
+    const [isCalendarOpen, setCalendarOpen] = useState(false);
+    const isPhone = useIsPhoneScreen();
+    useClickAway(rootRef, () => setCalendarOpen(false), isCalendarOpen && !isPhone);
 
     useEffect(() => inputRef.current?.focus(), []);
 
@@ -86,13 +95,19 @@ export default function ConversationSearchBar({ onClose }: { onClose: () => void
         void focusMessage(result.messageIds[next]);
     };
 
+    const jumpToDay = (messageId: number) => {
+        setCalendarOpen(false);
+        void focusMessage(messageId);
+    };
+
     const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
         if (event.key !== 'Escape' && event.key !== 'Enter') return;
 
         event.preventDefault();
         event.stopPropagation();
 
-        if (event.key === 'Escape') onClose();
+        if (event.key === 'Escape' && isCalendarOpen) setCalendarOpen(false);
+        else if (event.key === 'Escape') onClose();
         else step(event.shiftKey ? 'newer' : 'older');
     };
 
@@ -107,7 +122,18 @@ export default function ConversationSearchBar({ onClose }: { onClose: () => void
             : '';
 
     return (
-        <div data-testid="conversation-search-bar" role="search" className="w-full min-w-0">
+        <div
+            ref={rootRef}
+            data-testid="conversation-search-bar"
+            role="search"
+            className="relative w-full min-w-0"
+            onKeyDown={event => {
+                if (event.key === 'Escape' && isCalendarOpen) {
+                    event.stopPropagation();
+                    setCalendarOpen(false);
+                }
+            }}
+        >
             <SearchField
                 inputRef={inputRef}
                 value={query}
@@ -143,10 +169,34 @@ export default function ConversationSearchBar({ onClose }: { onClose: () => void
                             disabled={!canStep(index, total, 'newer')}
                             onClick={() => step('newer')}
                         />
+                        <Button
+                            ghost
+                            slate
+                            xs
+                            icon="i-lucide-calendar-days"
+                            title={t('CONVERSATION.CALENDAR.OPEN')}
+                            aria-haspopup="dialog"
+                            aria-expanded={isCalendarOpen}
+                            className={isCalendarOpen ? '!bg-n-alpha-2 !text-n-blue-11' : ''}
+                            onClick={() => setCalendarOpen(open => !open)}
+                        />
                         <Button ghost slate xs icon="i-lucide-x" title={t('CONVERSATION.SEARCH_IN_CONVERSATION.CLOSE')} onClick={onClose} />
                     </>
                 }
             />
+            {isPhone ? (
+                <BottomSheet isOpen={isCalendarOpen} title={t('CONVERSATION.CALENDAR.TITLE')} focusesSheetOnOpen onClose={() => setCalendarOpen(false)}>
+                    <ConversationCalendarPanel accountId={accountId} conversationId={conversationId} onPickMessage={jumpToDay} />
+                </BottomSheet>
+            ) : isCalendarOpen ? (
+                <div
+                    role="dialog"
+                    aria-label={t('CONVERSATION.CALENDAR.TITLE')}
+                    className="absolute top-full end-0 z-40 mt-2 w-80 overlay-surface rounded-xl"
+                >
+                    <ConversationCalendarPanel accountId={accountId} conversationId={conversationId} onPickMessage={jumpToDay} />
+                </div>
+            ) : null}
         </div>
     );
 }

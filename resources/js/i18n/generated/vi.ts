@@ -4794,6 +4794,22 @@ const messages: Record<string, unknown> = {
             "TRANSCRIPT_SHOW_MORE": "Xem thêm",
             "TRANSCRIPT_SHOW_LESS": "Thu gọn"
         },
+        "CALENDAR": {
+            "OPEN": "Lịch trò chuyện",
+            "TITLE": "Lịch trò chuyện",
+            "PREVIOUS_MONTH": "Tháng trước",
+            "NEXT_MONTH": "Tháng sau",
+            "DAY_MESSAGES": "{date}: 1 tin | {date}: {count} tin",
+            "LESS": "Ít",
+            "MORE": "Nhiều",
+            "LOADING": "Đang tải lịch…",
+            "SINCE": "Nhắn với nhau từ {date}",
+            "TOTALS": "{messages} tin trong {days} ngày",
+            "LONGEST_STREAK": "Nhắn liền {count} ngày là dài nhất",
+            "EMPTY": "Chưa có tin nào",
+            "ERROR": "Không tải được lịch",
+            "RETRY": "Thử lại"
+        },
         "SEARCH_IN_CONVERSATION": {
             "OPEN": "Tìm trong hội thoại",
             "PLACEHOLDER": "Tìm trong hội thoại này",
