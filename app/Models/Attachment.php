@@ -8,6 +8,7 @@ use App\Jobs\Attachments\ReleaseStoredFileJob;
 use App\Jobs\Attachments\RetryAttachmentDownloadJob;
 use App\Models\Concerns\IndexedForSearch;
 use App\Support\FileUploadLimit;
+use App\Support\ImageCompressor;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -271,20 +272,12 @@ class Attachment extends Model
      */
     public static function storeUpload(UploadedFile $file, ?int $accountId): array
     {
-        $contentType = $file->getClientMimeType() ?: $file->getMimeType();
-        $dimensions = self::imageDimensions($file);
-        $path = self::storeLocalFileAt((string) $file->getRealPath(), $file->getClientOriginalName());
-
-        return [
-            'account_id' => $accountId,
-            'file_type' => self::fileTypeFor($contentType),
-            'disk' => self::storageDisk(),
-            'path' => $path,
-            'filename' => $file->getClientOriginalName(),
-            'content_type' => $contentType,
-            'byte_size' => (int) $file->getSize(),
-            'meta' => $dimensions,
-        ];
+        return self::storeLocalFile(
+            (string) $file->getRealPath(),
+            $file->getClientOriginalName(),
+            $file->getClientMimeType() ?: $file->getMimeType(),
+            $accountId,
+        );
     }
 
     /**
@@ -294,6 +287,27 @@ class Attachment extends Model
      * @return array<string, mixed>
      */
     public static function storeContents(string $contents, string $filename, ?string $contentType, ?int $accountId): array
+    {
+        $compressed = app(ImageCompressor::class)->compress($contents, $contentType);
+
+        return $compressed === null
+            ? self::storeBytes($contents, $filename, $contentType, $accountId)
+            : self::storeCompressedImage($compressed, $filename, $accountId);
+    }
+
+    /**
+     * @param  array{contents: string, content_type: string, extension: string}  $compressed
+     * @return array<string, mixed>
+     */
+    private static function storeCompressedImage(array $compressed, string $filename, ?int $accountId): array
+    {
+        $compressedFilename = pathinfo($filename, PATHINFO_FILENAME).'.'.$compressed['extension'];
+
+        return self::storeBytes($compressed['contents'], $compressedFilename, $compressed['content_type'], $accountId);
+    }
+
+    /** @return array<string, mixed> */
+    private static function storeBytes(string $contents, string $filename, ?string $contentType, ?int $accountId): array
     {
         $path = self::storagePathFor(hash(self::CONTENT_HASH_ALGORITHM, $contents), $filename);
         $disk = Storage::disk(self::storageDisk());
@@ -321,6 +335,15 @@ class Attachment extends Model
      */
     public static function storeLocalFile(string $localPath, string $filename, ?string $contentType, ?int $accountId): array
     {
+        // Chỉ ảnh mới đọc cả tệp vào RAM để nén; tệp khác vẫn chảy thẳng sang kho.
+        $compressed = ImageCompressor::accepts($contentType) && is_file($localPath)
+            ? app(ImageCompressor::class)->compress((string) file_get_contents($localPath), $contentType)
+            : null;
+
+        if ($compressed !== null) {
+            return self::storeCompressedImage($compressed, $filename, $accountId);
+        }
+
         $path = self::storeLocalFileAt($localPath, $filename);
 
         return self::storedAttributes(
@@ -374,7 +397,7 @@ class Attachment extends Model
     }
 
     // Tệp đặt theo nội dung: cùng nội dung là cùng một tệp, mọi bản ghi mượn chung.
-    private static function storagePathFor(string $contentHash, string $filename): string
+    public static function storagePathFor(string $contentHash, string $filename): string
     {
         $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
 
@@ -496,20 +519,6 @@ class Attachment extends Model
         }
 
         return $attributes;
-    }
-
-    /** @return array<string, int> */
-    private static function imageDimensions(UploadedFile $file): array
-    {
-        $path = $file->getRealPath();
-
-        if ($path === false || ! is_file($path)) {
-            return [];
-        }
-
-        $size = @getimagesize($path);
-
-        return $size === false ? [] : ['width' => $size[0], 'height' => $size[1]];
     }
 
     public function fileTypeName(): string
@@ -695,8 +704,11 @@ class Attachment extends Model
     // Tên ảnh thu nhỏ suy từ đường dẫn tệp gốc: tệp gốc đổi thì URL ảnh thu nhỏ đổi theo.
     public function thumbnailPath(): string
     {
-        $path = (string) $this->path;
+        return self::thumbnailPathFor((string) $this->path);
+    }
 
+    public static function thumbnailPathFor(string $path): string
+    {
         return dirname($path).'/thumbs/'.pathinfo($path, PATHINFO_FILENAME).'.webp';
     }
 

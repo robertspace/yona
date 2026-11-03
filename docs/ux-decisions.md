@@ -237,3 +237,7 @@ Founder chốt: tính năng dành cho đội ngũ doanh nghiệp (nhân viên, t
 ## Màu bong bóng tin đến (03/11/2026)
 
 - Tin đến hiện trên bong bóng **trắng có viền mảnh** (`bg-n-solid-1 border border-n-weak`), thay cho nền xám. Founder chốt: nền khung chat gần như trắng, nên bong bóng xám trông lệch, còn bong bóng trắng làm nội dung nổi hơn. Viền mảnh để bong bóng không chìm vào nền. Chế độ tối dùng cùng token nên vẫn sáng hơn nền một bậc. Bong bóng email chưa đổi.
+
+## Nén ảnh khi lưu (03/11/2026)
+
+- Ảnh tĩnh nặng hơn 500 KB hoặc cạnh dài hơn 2560 px được thu về 2560 px và nén **JPEG chất lượng 82** khi lưu; ảnh có vùng trong suốt giữ PNG. Không giữ bản gốc. Founder chốt JPEG thay vì WebP vì kênh nào cũng nhận (WhatsApp, email Outlook không nhận WebP), nên gửi ra kênh ngoài không phải chuyển đổi. GIF và ảnh động giữ nguyên. Thông tin EXIF (gồm vị trí chụp) bị bỏ sau khi xoay ảnh theo EXIF. Thông số đổi bằng env `ATTACHMENT_IMAGE_*`.
