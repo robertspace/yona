@@ -3535,6 +3535,7 @@ const messages: Record<string, unknown> = {
         "SENT": "Gửi thành công",
         "READ": "Đọc thành công",
         "DELIVERED": "Đã gửi thành công",
+        "DRAFT_LABEL": "Nháp",
         "NO_MESSAGES": "Không có tin nhắn",
         "SENDER_YOU": "Bạn",
         "NO_CONTENT": "Không có nội dung",

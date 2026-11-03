@@ -3,6 +3,11 @@
 // `draftMessages`), KHÔNG gọi `…/conversations/{id}/draft_messages` — endpoint
 // đó dành cho client khác. Bản port giữ đúng nguồn đó để hành vi trùng oracle.
 
+import { useSyncExternalStore } from 'react';
+
+import { REPLY_EDITOR_MODES } from 'dashboard/components/widgets/WootWriter/constants';
+import { getPlainText } from 'shared/helpers/MessageFormatter';
+
 const DRAFT_MESSAGES_STORE = 'draftMessages';
 
 type DraftRecords = Record<string, string>;
@@ -18,6 +23,28 @@ function readStore(): DraftRecords {
 }
 
 let records: DraftRecords = readStore();
+const listeners = new Set<() => void>();
+
+function notifyListeners(): void {
+    listeners.forEach(listener => listener());
+}
+
+// Tab khác soạn dở cũng hiện ở danh sách của tab này.
+function onStorage(event: StorageEvent): void {
+    if (event.key !== DRAFT_MESSAGES_STORE) return;
+    records = readStore();
+    notifyListeners();
+}
+
+function subscribeDrafts(listener: () => void): () => void {
+    if (listeners.size === 0) window.addEventListener('storage', onStorage);
+    listeners.add(listener);
+
+    return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) window.removeEventListener('storage', onStorage);
+    };
+}
 
 function writeStore(): void {
     try {
@@ -38,8 +65,13 @@ export function getDraft(key: string): string {
 }
 
 export function setDraft(key: string, message: string): void {
+    if (!message.trim()) {
+        removeDraft(key);
+        return;
+    }
     records = { ...records, [key]: message };
     writeStore();
+    notifyListeners();
 }
 
 export function removeDraft(key: string): void {
@@ -47,4 +79,12 @@ export function removeDraft(key: string): void {
     const { [key]: _removed, ...rest } = records;
     records = rest;
     writeStore();
+    notifyListeners();
+}
+
+// Dòng xem trước "Nháp: …" ở danh sách: chỉ nháp trả lời, ghi chú riêng không tính.
+export function useReplyDraftPreview(conversationId: number): string {
+    const draft = useSyncExternalStore(subscribeDrafts, () => getDraft(draftKey(conversationId, REPLY_EDITOR_MODES.REPLY)));
+
+    return draft ? getPlainText(draft).replace(/\s+/g, ' ').trim() : '';
 }
