@@ -211,6 +211,12 @@ return [
                 'ONLY_WHEN_HIDDEN' => 'Chỉ kêu khi tôi không mở tab Yona',
                 'ONLY_WHEN_HIDDEN_NOTE' => 'Đang xem Yona thì không kêu. Mở nhiều tab cùng lúc thì chỉ một tab kêu.',
             ],
+            'QUIET_HOURS' => [
+                'TITLE' => 'Giờ yên lặng',
+                'NOTE' => 'Mỗi ngày trong khung giờ này Yona không đẩy thông báo ra máy, không gửi email báo tin và không kêu âm báo. Tin vẫn vào hộp thư và chuông như thường. Tạm dừng nhanh bằng nút trong chuông thông báo.',
+                'START' => 'Từ',
+                'END' => 'Đến',
+            ],
         ],
         'API' => [
             'UPDATE_SUCCESS' => 'Tùy chọn thông báo của bạn đã được cập nhật thành công',

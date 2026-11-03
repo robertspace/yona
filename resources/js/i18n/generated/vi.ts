@@ -7523,6 +7523,19 @@ const messages: Record<string, unknown> = {
             "DELETE_ALL_HINT": "Xóa thông báo của mọi kênh",
             "DELETE_CHANNELS_HINT": "Xóa thông báo của kênh đã chọn"
         },
+        "DO_NOT_DISTURB": {
+            "PAUSE": "Tạm dừng thông báo",
+            "ACTIVE": "đang tạm dừng",
+            "FOR_30_MINUTES": "30 phút",
+            "FOR_1_HOUR": "1 giờ",
+            "FOR_2_HOURS": "2 giờ",
+            "UNTIL_MORNING": "Đến 8 giờ sáng",
+            "PAUSED_UNTIL": "Tạm dừng thông báo đến {time}",
+            "PAUSED_UNTIL_TOMORROW": "Tạm dừng thông báo đến {time} ngày mai",
+            "QUIET_HOURS_UNTIL": "Giờ yên lặng đến {time}",
+            "RESUME": "Bật lại",
+            "EDIT_QUIET_HOURS": "Đổi giờ"
+        },
         "TOAST": {
             "REGION": "Tin mới",
             "NOW": "vừa xong",
@@ -11273,6 +11286,12 @@ const messages: Record<string, unknown> = {
                     "SCOPE_ASSIGNED": "Chỉ hội thoại giao cho tôi",
                     "ONLY_WHEN_HIDDEN": "Chỉ kêu khi tôi không mở tab Yona",
                     "ONLY_WHEN_HIDDEN_NOTE": "Đang xem Yona thì không kêu. Mở nhiều tab cùng lúc thì chỉ một tab kêu."
+                },
+                "QUIET_HOURS": {
+                    "TITLE": "Giờ yên lặng",
+                    "NOTE": "Mỗi ngày trong khung giờ này Yona không đẩy thông báo ra máy, không gửi email báo tin và không kêu âm báo. Tin vẫn vào hộp thư và chuông như thường. Tạm dừng nhanh bằng nút trong chuông thông báo.",
+                    "START": "Từ",
+                    "END": "Đến"
                 }
             },
             "API": {

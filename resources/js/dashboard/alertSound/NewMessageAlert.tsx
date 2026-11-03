@@ -3,6 +3,7 @@ import { usePage } from '@inertiajs/react';
 
 import { useRealtimeEvent } from 'dashboard/realtime/hooks';
 import type { DashboardPageProps } from 'dashboard/types';
+import { doNotDisturbStateAt, useDoNotDisturb } from 'dashboard/notifications/doNotDisturb';
 import { listenForFirstInteraction, playAlertTone } from './alertPlayer';
 import { createAlertTabLock } from './alertTabLock';
 import { agentAlertPreferenceOf } from './preference';
@@ -20,6 +21,7 @@ export default function NewMessageAlert() {
     const { auth } = usePage<DashboardPageProps>().props;
     const currentUserId = auth.user?.id;
     const preference = agentAlertPreferenceOf(auth.user?.ui_settings);
+    const { settings: doNotDisturb } = useDoNotDisturb();
 
     useEffect(() => {
         listenForFirstInteraction();
@@ -27,6 +29,7 @@ export default function NewMessageAlert() {
 
     useRealtimeEvent<MessageCreatedPayload>('message.created', async message => {
         if (currentUserId === undefined || !isAlertableMessage(message, preference, currentUserId)) return;
+        if (doNotDisturbStateAt(doNotDisturb, new Date()).kind !== 'off') return;
         if (!(await tabLock.claim(`message:${message.id}`, isThisTabActive()))) return;
 
         const now = Date.now();

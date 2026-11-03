@@ -209,6 +209,12 @@ return [
                 'ONLY_WHEN_HIDDEN' => 'Only when I am not looking at Yona',
                 'ONLY_WHEN_HIDDEN_NOTE' => 'No sound while a Yona tab is in front of you. With several tabs open, only one plays.',
             ],
+            'QUIET_HOURS' => [
+                'TITLE' => 'Quiet hours',
+                'NOTE' => 'Every day during these hours Yona sends no push notifications or emails and plays no sound. Messages still arrive in your inbox and the bell. Pause quickly from the notification bell.',
+                'START' => 'From',
+                'END' => 'To',
+            ],
         ],
         'API' => [
             'UPDATE_SUCCESS' => 'Your notification preferences are updated successfully',

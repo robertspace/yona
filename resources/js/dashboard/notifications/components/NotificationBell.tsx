@@ -6,6 +6,7 @@ import { formatUnreadCount } from 'dashboard/helper/notificationTray';
 import { t } from '../../../i18n';
 import { INBOX_DISPLAY_BY, INBOX_SORT_BY } from '../helpers';
 import { NotificationsProvider } from '../NotificationsContext';
+import { useDoNotDisturb } from '../doNotDisturb';
 import type { FixedNotificationFilters } from '../NotificationsContext';
 import { useNotificationsUnreadCount } from '../useUnreadCount';
 import NotificationBellPanel from './NotificationBellPanel';
@@ -25,6 +26,8 @@ export interface NotificationBellTriggerContext {
     isOpen: boolean;
     count: number;
     label: string;
+    // Chuông gạch khi đang tạm dừng thông báo hoặc trong giờ yên lặng.
+    icon: string;
 }
 
 interface NotificationBellProps {
@@ -41,13 +44,15 @@ export default function NotificationBell({ isCollapsed = false, renderTrigger, t
     const [bellTab, setBellTab] = useState<BellTab>('unread');
     // Giữ bộ lọc kênh khi đổi tab Chưa đọc / Tất cả và khi đóng mở lại chuông.
     const [selectedInboxIds, setSelectedInboxIds] = useState<number[]>([]);
-    const label = t('INBOX.BELL.OPEN_LABEL', { count });
+    const isQuiet = useDoNotDisturb().state.kind !== 'off';
+    const icon = isQuiet ? 'i-lucide-bell-off' : 'i-lucide-bell';
+    const label = isQuiet ? `${t('INBOX.BELL.OPEN_LABEL', { count })} · ${t('INBOX.DO_NOT_DISTURB.ACTIVE')}` : t('INBOX.BELL.OPEN_LABEL', { count });
 
     return (
         <Popover
             align="start"
             triggerClassName={triggerClassName}
-            trigger={({ isOpen }) => renderTrigger ? renderTrigger({ isOpen, count, label }) : (
+            trigger={({ isOpen }) => renderTrigger ? renderTrigger({ isOpen, count, label, icon }) : (
                 <button
                     type="button"
                     data-test-id="notification-bell"
@@ -57,7 +62,7 @@ export default function NotificationBell({ isCollapsed = false, renderTrigger, t
                     title={label}
                     className={`${TRIGGER_BASE_CLASS} ${isCollapsed ? 'size-8' : 'h-7 w-8'}`}
                 >
-                    <span className="i-lucide-bell size-4" />
+                    <span className={`${icon} size-4`} />
                     {count > 0 ? (
                         <span
                             data-test-id="notification-bell-count"

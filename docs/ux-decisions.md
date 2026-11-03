@@ -256,3 +256,10 @@ Founder chốt: tính năng dành cho đội ngũ doanh nghiệp (nhân viên, t
 - Hội thoại còn chữ soạn dở chưa gửi thì dòng xem trước đổi thành **"Nháp: …"** (chữ "Nháp" màu đỏ), thay cho tin cuối, như các app chat quen dùng. Chỉ nháp trả lời mới hiện; ghi chú riêng soạn dở thì không.
 - Hội thoại đang mở không hiện "Nháp" vì ô soạn đã nằm ngay đó; ô tìm hội thoại đang khớp theo tin thì dòng xem trước vẫn là tin khớp.
 - Nháp giữ trong trình duyệt như trước (không đồng bộ giữa máy), nhưng tab khác của cùng trình duyệt thấy ngay. Nháp chỉ lưu chữ người dùng gõ: chữ ký tự gắn khi mở lại, nên ô soạn chỉ có chữ ký không tính là nháp.
+
+## Tạm dừng thông báo và giờ yên lặng (03/11/2026)
+
+- **Nút tạm dừng nằm trong chuông**, không trong menu hồ sơ: chuông là nơi người dùng nghĩ tới khi thông báo làm phiền. Chọn nhanh 30 phút, 1 giờ, 2 giờ, hoặc tới 8 giờ sáng (hôm nay nếu chưa tới 8 giờ, không thì sáng mai). Không có tuỳ chọn "cho tới khi tôi bật lại" để không ai quên bật và lỡ tin cả ngày.
+- **Giờ yên lặng hằng ngày** ở Hồ sơ → Tuỳ chọn thông báo, chọn giờ theo bước 30 phút, khung qua nửa đêm được (22:00 → 07:00). Múi giờ lấy theo máy lúc chỉnh, đi công tác thì chỉnh lại là theo giờ nơi mới.
+- **Im lặng chứ không chặn:** trong lúc tạm dừng Yona không đẩy thông báo ra máy, không gửi email báo tin, không kêu âm báo; thông báo vẫn vào chuông, tin vẫn vào hộp thư, hộp báo tin mới trong trang vẫn hiện vì người dùng đang tự nhìn vào Yona. Cuộc gọi vẫn đổ chuông như thường.
+- **Luôn thấy là đang im lặng:** chuông (sidebar và thanh tab điện thoại) đổi sang chuông gạch, bảng chuông và thẻ cài đặt có dải vàng "Tạm dừng thông báo đến …" kèm "Bật lại"; trong giờ yên lặng dải có "Đổi giờ" mở thẳng thẻ giờ yên lặng (kể cả trên điện thoại).
