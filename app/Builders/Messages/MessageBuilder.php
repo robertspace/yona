@@ -198,9 +198,14 @@ class MessageBuilder
 
     private function buildAttachment(mixed $upload): Attachment
     {
+        // Tệp ký theo hộp thư người soạn; tin có thể lưu ở account khác (hội thoại gốc
+        // của nhóm), nên kiểm chữ ký theo hộp thư soạn rồi gắn account nơi tin nằm.
         $attributes = $upload instanceof UploadedFile
             ? Attachment::storeUpload($upload, $this->conversation->account_id)
-            : Attachment::resolveSignedUpload((string) $upload, $this->conversation->account_id);
+            : [
+                ...Attachment::resolveSignedUpload((string) $upload, $this->composerInbox->account_id),
+                'account_id' => $this->conversation->account_id,
+            ];
 
         $attachment = new Attachment($attributes);
         $attachment->setRelation('attachable', $this->message);
