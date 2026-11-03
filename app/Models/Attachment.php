@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Exceptions\MessageValidationException;
 use App\Jobs\Attachments\GenerateAttachmentThumbnailJob;
+use App\Jobs\Attachments\ReleaseStoredFileJob;
 use App\Jobs\Attachments\RetryAttachmentDownloadJob;
 use App\Models\Concerns\IndexedForSearch;
 use App\Support\FileUploadLimit;
@@ -12,10 +13,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 // ActiveStorage thay bằng cột disk/path/filename/content_type/byte_size (quyết định #9)
 // và attachable morph thay `belongs_to :message` (bảng dùng chung với avatar A4).
@@ -81,6 +80,10 @@ class Attachment extends Model
     public const ACCEPTABLE_FILE_EXTENSIONS = ['pfx', 'xml'];
 
     public const GENERIC_FILE_CONTENT_TYPES = ['application/octet-stream'];
+
+    private const CONTENT_HASH_ALGORITHM = 'sha256';
+
+    private const STORAGE_DIRECTORY = 'attachments';
 
     // ActiveStorage::Service.url_expires_in mặc định của gốc = 5 phút.
     private const DOWNLOAD_URL_TTL_SECONDS = 300;
@@ -270,12 +273,12 @@ class Attachment extends Model
     {
         $contentType = $file->getClientMimeType() ?: $file->getMimeType();
         $dimensions = self::imageDimensions($file);
-        $path = $file->store(self::uploadDirectory($accountId), 'public');
+        $path = self::storeLocalFileAt((string) $file->getRealPath(), $file->getClientOriginalName());
 
         return [
             'account_id' => $accountId,
             'file_type' => self::fileTypeFor($contentType),
-            'disk' => 'public',
+            'disk' => self::storageDisk(),
             'path' => $path,
             'filename' => $file->getClientOriginalName(),
             'content_type' => $contentType,
@@ -292,8 +295,12 @@ class Attachment extends Model
      */
     public static function storeContents(string $contents, string $filename, ?string $contentType, ?int $accountId): array
     {
-        $path = self::storagePathFor($filename, $accountId);
-        Storage::disk('public')->put($path, $contents);
+        $path = self::storagePathFor(hash(self::CONTENT_HASH_ALGORITHM, $contents), $filename);
+        $disk = Storage::disk(self::storageDisk());
+
+        if (! $disk->exists($path)) {
+            $disk->put($path, $contents);
+        }
 
         return self::storedAttributes(
             $path,
@@ -314,20 +321,7 @@ class Attachment extends Model
      */
     public static function storeLocalFile(string $localPath, string $filename, ?string $contentType, ?int $accountId): array
     {
-        $path = self::storagePathFor($filename, $accountId);
-        $handle = fopen($localPath, 'rb');
-
-        if ($handle === false) {
-            throw new MessageValidationException("Không đọc được tệp {$localPath}");
-        }
-
-        try {
-            Storage::disk('public')->writeStream($path, $handle);
-        } finally {
-            if (is_resource($handle)) {
-                fclose($handle);
-            }
-        }
+        $path = self::storeLocalFileAt($localPath, $filename);
 
         return self::storedAttributes(
             $path,
@@ -339,9 +333,52 @@ class Attachment extends Model
         );
     }
 
-    private static function storagePathFor(string $filename, ?int $accountId): string
+    // Disk nhận tệp mới; bản ghi đã lưu đọc theo cột `disk` của chính nó.
+    public static function storageDisk(): string
     {
-        return self::uploadDirectory($accountId).'/'.Str::random(40).'.'.pathinfo($filename, PATHINFO_EXTENSION);
+        return (string) config('yona.attachments.disk', 'public');
+    }
+
+    // Đẩy tệp trên đĩa sang kho dạng luồng (tệp 40 MB không nằm nguyên trong RAM);
+    // nội dung đã có trong kho thì không đẩy lại.
+    private static function storeLocalFileAt(string $localPath, string $filename): string
+    {
+        $contentHash = is_file($localPath) ? hash_file(self::CONTENT_HASH_ALGORITHM, $localPath) : false;
+
+        if ($contentHash === false) {
+            throw new MessageValidationException("Không đọc được tệp {$localPath}");
+        }
+
+        $path = self::storagePathFor($contentHash, $filename);
+        $disk = Storage::disk(self::storageDisk());
+
+        if ($disk->exists($path)) {
+            return $path;
+        }
+
+        $handle = fopen($localPath, 'rb');
+
+        if ($handle === false) {
+            throw new MessageValidationException("Không đọc được tệp {$localPath}");
+        }
+
+        try {
+            $disk->writeStream($path, $handle);
+        } finally {
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
+        }
+
+        return $path;
+    }
+
+    // Tệp đặt theo nội dung: cùng nội dung là cùng một tệp, mọi bản ghi mượn chung.
+    private static function storagePathFor(string $contentHash, string $filename): string
+    {
+        $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+
+        return self::STORAGE_DIRECTORY.'/'.substr($contentHash, 0, 2).'/'.$contentHash.($extension !== '' ? ".{$extension}" : '');
     }
 
     /**
@@ -359,7 +396,7 @@ class Attachment extends Model
         return [
             'account_id' => $accountId,
             'file_type' => self::fileTypeFor($contentType),
-            'disk' => 'public',
+            'disk' => self::storageDisk(),
             'path' => $path,
             'filename' => $filename,
             'content_type' => $contentType,
@@ -380,35 +417,24 @@ class Attachment extends Model
     }
 
     /**
-     * Sao tệp sang một đường dẫn mới và trả thuộc tính cho bản ghi đính kèm độc
-     * lập: hook `deleted` xoá tệp theo `path`, nên dùng chung đường dẫn thì thu
-     * hồi tin gốc sẽ làm mất luôn tệp của bản sao. Tệp mượn không bị xoá theo
-     * bản ghi nên dùng chung được. Null khi không còn tệp để sao.
+     * Thuộc tính cho một bản ghi đính kèm độc lập mượn chung tệp này, không sao
+     * tệp: tệp chỉ bị xoá khi không còn bản ghi nào trỏ tới (discardStoredFile).
+     * Null khi không còn tệp.
      *
      * @return array<string, mixed>|null
      */
     public function copyStoredFile(): ?array
     {
-        if (! $this->hasFile()) {
+        if (! $this->hasFile() || ! Storage::disk($this->disk)->exists((string) $this->path)) {
             return null;
         }
 
-        if (! $this->ownsStoredFile()) {
-            return Storage::disk($this->disk)->exists((string) $this->path) ? $this->storedFileAttributes() : null;
-        }
-
-        $copyPath = self::storagePathFor($this->filename ?? basename((string) $this->path), $this->account_id);
-
-        if (! Storage::disk($this->disk)->copy((string) $this->path, $copyPath)) {
-            return null;
-        }
-
-        return [...$this->storedFileAttributes(), 'path' => $copyPath];
+        return $this->storedFileAttributes();
     }
 
     /**
      * Dọn bản sao từ copyStoredFile() chưa gắn vào đính kèm nào (tin không được
-     * tạo, hoặc lỗi nổ sau khi tin đã lưu): bản đã gắn thì giữ, còn lại xoá.
+     * tạo, hoặc lỗi nổ sau khi tin đã lưu): tệp còn bản ghi nào trỏ tới thì giữ.
      *
      * @param  list<array<string, mixed>>  $copies
      */
@@ -418,15 +444,8 @@ class Attachment extends Model
             return;
         }
 
-        $attachedPaths = self::query()
-            ->whereIn('path', array_column($copies, 'path'))
-            ->pluck('path')
-            ->all();
-
         foreach ($copies as $copy) {
-            if (! in_array($copy['path'], $attachedPaths, true)) {
-                (new self($copy))->discardStoredFile();
-            }
+            (new self($copy))->discardStoredFile();
         }
     }
 
@@ -439,11 +458,11 @@ class Attachment extends Model
         return ! in_array($this->disk, (array) config('yona.attachment_borrowed_disks', []), true);
     }
 
-    // Nguồn duy nhất của việc xoá tệp đính kèm khỏi đĩa.
+    // Nguồn duy nhất của việc xoá tệp đính kèm khỏi đĩa; tệp còn bản ghi khác mượn thì giữ.
     public function discardStoredFile(): void
     {
         if ($this->hasFile() && $this->ownsStoredFile()) {
-            Storage::disk($this->disk)->delete(array_filter([$this->path, $this->hasThumbnail() ? $this->thumbnailPath() : null]));
+            ReleaseStoredFileJob::schedule($this->disk, (string) $this->path, $this->hasThumbnail() ? [$this->thumbnailPath()] : []);
         }
     }
 
@@ -458,8 +477,8 @@ class Attachment extends Model
             'filename' => $this->filename,
             'content_type' => $this->content_type,
             'byte_size' => $this->byte_size,
-            // Bản sao nằm ở đường dẫn mới, chưa có ảnh thu nhỏ: hook `created` dựng lại.
-            'meta' => Arr::except($this->meta ?? [], self::META_THUMBNAIL),
+            // Cùng đường dẫn nên dùng chung luôn ảnh thu nhỏ đã dựng.
+            'meta' => $this->meta ?? [],
         ];
     }
 
@@ -477,11 +496,6 @@ class Attachment extends Model
         }
 
         return $attributes;
-    }
-
-    private static function uploadDirectory(?int $accountId): string
-    {
-        return 'attachments/'.($accountId ?? 'shared');
     }
 
     /** @return array<string, int> */

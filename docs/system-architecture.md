@@ -372,7 +372,15 @@ ra kênh ngoài là sticker gốc của nền tảng hoặc một ảnh, không 
   `config/features.php`.
 - Tệp: bảng `attachments` + Laravel filesystem. URL tệp dạng
   `/attachments/{id}/{chữ ký}/{tên tệp gốc}` (giao diện đọc tên hiển thị từ đoạn
-  cuối URL — xem `deployment.md` mục 7 về nginx).
+  cuối URL — xem `deployment.md` mục 7 về nginx), chuyển hướng 302 sang URL của disk.
+  Tệp mới ghi vào disk `config('yona.attachments.disk')` (`public` hoặc kho ngoài
+  `objects`), đặt theo nội dung `attachments/{hash[0:2]}/{sha256}.{đuôi}`: cùng nội
+  dung là một tệp, chuyển tiếp/macro mượn chung đường dẫn. Xoá bản ghi không xoá tệp
+  ngay: `ReleaseStoredFileJob` chạy trễ 10 phút, chỉ xoá khi không còn bản ghi nào
+  cùng `disk + path`.
+- `messages.content_attributes` đi qua cast `MessageContentAttributes`: thân thư trùng
+  (`reply` = `full`, `quoted` = `reply`) lưu một lần kèm `same_as`, đọc ra đủ 3 khoá.
+  `processed_message_content` bằng `content` thì lưu NULL, accessor đọc ra `content`.
 - Tìm kiếm: `pg_trgm` + hàm SQL `search_fold` (bỏ dấu, không phân biệt hoa
   thường), không dùng máy tìm kiếm ngoài. Xếp hạng theo độ khớp ở
   `app/Support/SearchTerm.php`.

@@ -1027,7 +1027,7 @@ grep -c 'data-page="not_found"' /tmp/yona-hc.html           # mong đợi: 1
 
 # Chắc nhất: một ảnh thật trong hộp thư (chuột phải vào ảnh → sao chép địa chỉ ảnh)
 curl -sI '<URL ảnh vừa chép>' | grep -Ei '^(HTTP|location)'
-# mong đợi: HTTP/2 301 và location: https://yona.vn/storage/attachments/...
+# mong đợi: HTTP/2 302 và location: https://yona.vn/storage/attachments/... (ATTACHMENTS_DISK=objects: https://<tên miền bucket>/files/attachments/...)
 ```
 
 Trang nginx trần (`<center>nginx</center>`, 146 byte) ở bất kỳ lệnh nào, trừ
@@ -1801,6 +1801,27 @@ khác.
    `Cache-Control: public, max-age=31536000, immutable` cho bucket ở phía
    Cloudflare (job ghi tệp không gắn header này), vì block nginx ở mục 7 không còn
    áp cho tên miền bucket.
+
+### Tệp đính kèm trên kho ngoài (R2)
+
+Tệp mới ghi vào disk `ATTACHMENTS_DISK` (mặc định `public` trên đĩa server). Chuyển
+sang kho ngoài `objects` (tiền tố `files/` trong bucket của `OBJECT_STORAGE_*`):
+
+1. Kiểm disk trên server: `php artisan tinker`, ghi/đọc/xoá một tệp thử qua
+   `Storage::disk('objects')`, mở URL công khai của nó.
+2. Thêm host của `OBJECT_STORAGE_URL` vào `BRIDGE_FETCH_HOST_ALLOWLIST` của
+   zalo-bridge rồi `pm2 startOrReload … --update-env`: `/attachments/...` chuyển
+   hướng 302 sang host đó, bridge từ chối host ngoài allowlist nên mọi tệp gửi ra Zalo hỏng.
+3. Đặt `ATTACHMENTS_DISK=objects`, `php artisan config:cache`, `php artisan horizon:terminate`.
+4. Bản ghi cũ vẫn đọc từ disk `public` theo cột `disk` của chúng cho tới khi chuyển.
+
+Xoá tệp đi qua `ReleaseStoredFileJob` (hàng đợi `media`, trễ 10 phút), nên tệp bị
+xoá chậm hơn bản ghi; tệp còn bản ghi khác dùng chung thì giữ.
+
+`php artisan messages:compact-storage [--dry-run]` viết gọn tin cũ (thân thư trùng,
+`processed_message_content` trùng `content`), chạy lại không đổi gì thêm. Chỗ trống
+Postgres chỉ trả lại ổ đĩa sau `VACUUM FULL` từng partition `messages_pYYYY_MM`
+(khoá partition đó trong lúc chạy), làm giờ thấp điểm.
 
 ### PDF của thư khi chuyển tiếp sang kênh chat
 
