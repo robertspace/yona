@@ -27,6 +27,14 @@ return [
             'TITLE' => 'Phím nóng để gửi tin nhắn',
             'NOTE' => 'Bạn có thể chọn một phím nóng (Enter hoặc Cmd/Ctrl+Enter) dựa trên sở thích viết của bạn.',
             'UPDATE_SUCCESS' => 'Cài đặt của bạn đã được cập nhật thành công',
+            'UNDO_SEND' => [
+                'TITLE' => 'Hoàn tác gửi',
+                'NOTE' => 'Sau khi bấm Gửi, tin chờ vài giây rồi mới đi để bạn kịp rút lại. Rút lại trong lúc chờ thì người nhận không thấy gì, kể cả trên Zalo và email.',
+                'WAIT' => 'Thời gian chờ trước khi gửi',
+                'WAIT_NOTE' => 'Ghi chú riêng và ghi âm luôn gửi ngay.',
+                'OFF' => 'Tắt',
+                'SECONDS' => '{seconds} giây',
+            ],
             'CARD' => [
                 'ENTER_KEY' => [
                     'HEADING' => 'Enter (↵)',

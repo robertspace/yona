@@ -5061,6 +5061,12 @@ const messages: Record<string, unknown> = {
             "IMAGE_UPLOAD_SUCCESS": "Ảnh tải lên thành công",
             "START_AUDIO_RECORDING": "Bắt đầu ghi âm",
             "STOP_AUDIO_RECORDING": "Dừng ghi âm",
+            "UNDO_SEND": {
+                "SENDING_ONE": "Tin sẽ gửi sau {seconds} giây",
+                "SENDING_MANY": "{count} tin đang chờ, tin mới nhất gửi sau {seconds} giây",
+                "UNDO": "Hoàn tác",
+                "SEND_NOW": "Gửi ngay"
+            },
             "VOICE_RECORDER": {
                 "RECORDING": "Đang ghi âm",
                 "WAITING_FOR_PERMISSION": "Đang chờ bạn cho phép dùng micro…",
@@ -11137,6 +11143,14 @@ const messages: Record<string, unknown> = {
                 "TITLE": "Phím nóng để gửi tin nhắn",
                 "NOTE": "Bạn có thể chọn một phím nóng (Enter hoặc Cmd/Ctrl+Enter) dựa trên sở thích viết của bạn.",
                 "UPDATE_SUCCESS": "Cài đặt của bạn đã được cập nhật thành công",
+                "UNDO_SEND": {
+                    "TITLE": "Hoàn tác gửi",
+                    "NOTE": "Sau khi bấm Gửi, tin chờ vài giây rồi mới đi để bạn kịp rút lại. Rút lại trong lúc chờ thì người nhận không thấy gì, kể cả trên Zalo và email.",
+                    "WAIT": "Thời gian chờ trước khi gửi",
+                    "WAIT_NOTE": "Ghi chú riêng và ghi âm luôn gửi ngay.",
+                    "OFF": "Tắt",
+                    "SECONDS": "{seconds} giây"
+                },
                 "CARD": {
                     "ENTER_KEY": {
                         "HEADING": "Enter (↵)",

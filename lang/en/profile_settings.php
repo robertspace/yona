@@ -25,6 +25,14 @@ return [
             'TITLE' => 'Hotkey to send messages',
             'NOTE' => 'You can select a hotkey (either Enter or Cmd/Ctrl+Enter) based on your preference of writing.',
             'UPDATE_SUCCESS' => 'Your settings have been updated successfully',
+            'UNDO_SEND' => [
+                'TITLE' => 'Undo send',
+                'NOTE' => 'After you press Send, a message waits a few seconds before it goes, so you can take it back. Taken back in time, the other side sees nothing, on Zalo and email too.',
+                'WAIT' => 'Wait before sending',
+                'WAIT_NOTE' => 'Private notes and voice messages always go at once.',
+                'OFF' => 'Off',
+                'SECONDS' => '{seconds} seconds',
+            ],
             'CARD' => [
                 'ENTER_KEY' => [
                     'HEADING' => 'Enter (↵)',

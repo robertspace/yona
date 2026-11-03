@@ -10,7 +10,8 @@ import { isEditorHotKeyEnabled } from 'dashboard/composables/useUISettings';
 import { applyFontSizeToDOM, DEFAULT_FONT_SIZE } from 'dashboard/composables/useFontSize';
 import ColorSchemeToggle from 'dashboard/components-next/color-scheme-toggle/ColorSchemeToggle';
 import { useColorScheme } from 'dashboard/composables/useColorScheme';
-import { SettingRow } from './SettingSelectRow';
+import SettingSelectRow, { SettingRow } from './SettingSelectRow';
+import { UNDO_SEND_CHOICES, UNDO_SEND_UI_SETTINGS_KEY, undoSendSecondsOf } from 'dashboard/conversation/undoSend';
 import { deleteJson, parseApiErrorMessage, putForm, putJson } from 'dashboard/helper/apiClient';
 import Dashboard from '../../Dashboard';
 import SettingsWrapper from '../SettingsWrapper';
@@ -271,6 +272,24 @@ export default function ProfileSettingsIndex() {
                                 </RadioCard>
                             ))}
                         </div>
+                    </SectionLayout>
+                    <SectionLayout
+                        title={t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.UNDO_SEND.TITLE')}
+                        description={t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.UNDO_SEND.NOTE')}
+                    >
+                        <SettingSelectRow
+                            name="undo-send-seconds"
+                            label={t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.UNDO_SEND.WAIT')}
+                            description={t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.UNDO_SEND.WAIT_NOTE')}
+                            value={String(undoSendSecondsOf(uiSettings))}
+                            options={UNDO_SEND_CHOICES.map(seconds => ({
+                                value: String(seconds),
+                                label: seconds
+                                    ? t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.UNDO_SEND.SECONDS', { seconds })
+                                    : t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.UNDO_SEND.OFF'),
+                            }))}
+                            onChange={value => void updateSharedUISetting({ [UNDO_SEND_UI_SETTINGS_KEY]: Number(value) })}
+                        />
                     </SectionLayout>
                     <SectionLayout title={t('PROFILE_SETTINGS.FORM.PASSWORD_SECTION.TITLE')}>
                         <ChangePassword />

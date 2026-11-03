@@ -594,6 +594,12 @@ return [
         'IMAGE_UPLOAD_SUCCESS' => 'Image uploaded successfully',
         'START_AUDIO_RECORDING' => 'Start audio recording',
         'STOP_AUDIO_RECORDING' => 'Stop audio recording',
+        'UNDO_SEND' => [
+            'SENDING_ONE' => 'Sending in {seconds}s',
+            'SENDING_MANY' => '{count} messages waiting, the latest sends in {seconds}s',
+            'UNDO' => 'Undo',
+            'SEND_NOW' => 'Send now',
+        ],
         'VOICE_RECORDER' => [
             'RECORDING' => 'Recording',
             'WAITING_FOR_PERMISSION' => 'Waiting for microphone permission…',
