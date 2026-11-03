@@ -1814,6 +1814,16 @@ sang kho ngoài `objects` (tiền tố `files/` trong bucket của `OBJECT_STORA
    hướng 302 sang host đó, bridge từ chối host ngoài allowlist nên mọi tệp gửi ra Zalo hỏng.
 3. Đặt `ATTACHMENTS_DISK=objects`, `php artisan config:cache`, `php artisan horizon:terminate`.
 4. Bản ghi cũ vẫn đọc từ disk `public` theo cột `disk` của chúng cho tới khi chuyển.
+5. Chuyển tệp cũ: `php artisan attachments:move-to-object-storage --dry-run` (số bản
+   ghi, dung lượng, tệp thiếu) rồi chạy thật. Tệp trùng nội dung chỉ đẩy một lần; tệp
+   local giữ nguyên và được ghi vào `storage/app/private/object-storage/moved-local-files.txt`.
+   Chạy lại chỉ đụng bản ghi còn ở `public`.
+6. Sticker: `php artisan stickers:copy-to-object-storage --dry-run` rồi chạy thật, sau
+   đó đặt `STICKERS_DISK_DRIVER=s3`, `config:cache`, `horizon:terminate`; chạy lệnh chép
+   lần nữa để chép nốt sticker dựng thêm trong lúc chuyển.
+7. Sau 30 ngày (link cũ nằm trong cache trình duyệt vẫn mở được trong lúc giữ):
+   `php artisan attachments:prune-local --dry-run` rồi chạy thật, xoá tệp local đã
+   chuyển mà không còn bản ghi nào dùng.
 
 Xoá tệp đi qua `ReleaseStoredFileJob` (hàng đợi `media`, trễ 10 phút), nên tệp bị
 xoá chậm hơn bản ghi; tệp còn bản ghi khác dùng chung thì giữ.
