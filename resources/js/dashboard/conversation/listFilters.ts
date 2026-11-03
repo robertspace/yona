@@ -24,7 +24,7 @@ export const MAX_INBOX_FILTERS = 1;
 
 export const DEFAULT_LIST_STATUS: ConversationStatusFilter = isProductFeatureVisible('conversationStatus')
     ? STATUS_TYPE.OPEN
-    : STATUS_TYPE.NOT_PENDING;
+    : STATUS_TYPE.ACTIVE;
 export const DEFAULT_LIST_SORT: string = SORT_BY_TYPE.LAST_ACTIVITY_AT_DESC;
 
 export const EMPTY_LIST_FILTER_QUERY: ListFilterQuery = { inboxIds: [], labels: [] };
@@ -104,6 +104,7 @@ export function narrowsByStatus(status: ConversationStatusFilter): boolean {
 export function matchesStatusFilter(filter: string, status: string): boolean {
     if (filter === STATUS_TYPE.ALL) return true;
     if (filter === STATUS_TYPE.NOT_PENDING) return status !== STATUS_TYPE.PENDING;
+    if (filter === STATUS_TYPE.ACTIVE) return status !== STATUS_TYPE.PENDING && status !== STATUS_TYPE.SNOOZED;
 
     return status === filter;
 }

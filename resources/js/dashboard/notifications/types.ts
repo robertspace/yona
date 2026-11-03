@@ -11,7 +11,8 @@ export type NotificationType =
     | 'sla_missed_next_response'
     | 'sla_missed_resolution'
     | 'friend_request'
-    | 'friend_request_accepted';
+    | 'friend_request_accepted'
+    | 'conversation_reminder';
 
 export interface NotificationRecord {
     id: number;

@@ -37,7 +37,11 @@ class Notification extends Model
         'sla_missed_resolution' => 8,
         'friend_request' => 9,
         'friend_request_accepted' => 10,
+        'conversation_reminder' => 11,
     ];
+
+    // Người nhận tự hẹn thông báo này nên luôn được đẩy, không cần bật trong cài đặt.
+    private const SELF_REQUESTED_PUSH_TYPES = ['conversation_reminder'];
 
     // Tin dùng làm nội dung xem trước của từng loại thông báo.
     private const PREVIEW_MESSAGE_SOURCES = [
@@ -49,6 +53,7 @@ class Notification extends Model
         'conversation_assignment' => 'latest',
         'sla_missed_next_response' => 'latest',
         'sla_missed_resolution' => 'latest',
+        'conversation_reminder' => 'latest',
     ];
 
     protected $fillable = [
@@ -234,7 +239,8 @@ class Notification extends Model
             ]),
             'sla_missed_first_response',
             'sla_missed_next_response',
-            'sla_missed_resolution' => __("notifications.notification_title.$type", [
+            'sla_missed_resolution',
+            'conversation_reminder' => __("notifications.notification_title.$type", [
                 'display_id' => $conversation?->display_id,
             ]),
             'friend_request',
@@ -255,7 +261,7 @@ class Notification extends Model
             return '';
         }
 
-        return ($this->previewMessage()?->sender?->name ?? '').': '.$this->pushMessagePreview();
+        return ($this->previewMessage()?->sender?->name ?? '').': '.$this->conversationPreview();
     }
 
     /**
@@ -287,7 +293,9 @@ class Notification extends Model
 
         return [
             'title' => $chatName,
-            'body' => ($author !== '' && $author !== $chatName ? $author.': ' : '').$this->pushMessagePreview(),
+            'body' => $this->isReminder()
+                ? $this->pushMessagePreview()
+                : ($author !== '' && $author !== $chatName ? $author.': ' : '').$this->pushMessagePreview(),
             'avatar' => (string) $contact?->avatarUrl(),
         ];
     }
@@ -307,9 +315,23 @@ class Notification extends Model
             return __("notifications.friendship.{$this->typeName()}");
         }
 
+        if ($this->isReminder()) {
+            return __('notifications.reminder_body', ['preview' => $this->conversationPreview()]);
+        }
+
+        return $this->conversationPreview();
+    }
+
+    private function conversationPreview(): string
+    {
         return array_key_exists($this->typeName(), self::PREVIEW_MESSAGE_SOURCES)
             ? $this->messageContent($this->previewMessage())
             : '';
+    }
+
+    private function isReminder(): bool
+    {
+        return $this->typeName() === 'conversation_reminder';
     }
 
     private function isFriendshipType(): bool
@@ -385,6 +407,10 @@ class Notification extends Model
 
     public function userSubscribedTo(string $deliveryType): bool
     {
+        if ($deliveryType === 'push' && in_array($this->typeName(), self::SELF_REQUESTED_PUSH_TYPES, true)) {
+            return true;
+        }
+
         $setting = NotificationSetting::query()
             ->where('account_id', $this->account_id)
             ->where('user_id', $this->user_id)

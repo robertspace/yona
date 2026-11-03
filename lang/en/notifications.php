@@ -13,12 +13,14 @@ return [
         'sla_missed_resolution' => 'SLA target resolution missed for conversation (#{display_id})',
         'friend_request' => '{name} sent you a friend request',
         'friend_request_accepted' => '{name} accepted your friend request',
+        'conversation_reminder' => 'Time to get back to conversation (#{display_id})',
     ],
     'friendship' => [
         'friend_request' => 'sent you a friend request',
         'friend_request_accepted' => 'accepted your friend request',
     ],
     'attachment' => 'Attachment',
+    'reminder_body' => 'Reminder · {preview}',
     'no_content' => 'No content',
     'email' => [
         'conversation_creation' => '{agent_name}, A new conversation [ID - {display_id}] has been created in {inbox_name}.',

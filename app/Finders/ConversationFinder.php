@@ -26,6 +26,9 @@ class ConversationFinder
     // Mọi hội thoại trừ những hội thoại đang chờ người nhận chấp nhận.
     private const NOT_PENDING_STATUS = 'not_pending';
 
+    // Hộp thư đang dùng: bỏ cả hội thoại chờ chấp nhận lẫn hội thoại đã hẹn nhắc sau.
+    private const ACTIVE_STATUS = 'active';
+
     // Bảng SORT_OPTIONS: tham số sort_by → [scope, hướng, cột con trỏ]. Cột con trỏ
     // null: sort theo biểu thức (priority, waiting_since, số chưa đọc) chỉ phân
     // trang bằng `page`; sort theo một cột thời gian phân trang được bằng `cursor`.
@@ -201,6 +204,12 @@ class ConversationFinder
 
         if ($status === self::NOT_PENDING_STATUS) {
             $this->conversations->where('status', '!=', Conversation::STATUS_PENDING);
+
+            return;
+        }
+
+        if ($status === self::ACTIVE_STATUS) {
+            $this->conversations->whereNotIn('status', [Conversation::STATUS_PENDING, Conversation::STATUS_SNOOZED]);
 
             return;
         }

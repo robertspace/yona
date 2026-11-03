@@ -3553,10 +3553,41 @@ const messages: Record<string, unknown> = {
             "OPEN": "Xem những người đang chờ bạn trả lời",
             "HEADING": "Đang chờ bạn trả lời",
             "HINT": "Tin cuối là của họ, chưa ai đáp hơn 1 giờ. Trả lời xong là tự rời danh sách.",
-            "BACK": "Quay lại mọi hội thoại",
             "DISMISS": "Không cần trả lời",
             "DISMISS_ERROR": "Không bỏ được hội thoại khỏi danh sách chờ. Vui lòng thử lại.",
             "ALL_DONE": "Không còn ai chờ bạn nữa. Gọn gàng!"
+        },
+        "FOCUSED_LIST_BACK": "Quay lại mọi hội thoại",
+        "REMINDERS": {
+            "MENU_ITEM": "Nhắc tôi sau…",
+            "CHANGE": "Đổi giờ nhắc…",
+            "CANCEL": "Bỏ hẹn nhắc",
+            "DIALOG_TITLE": "Nhắc tôi sau",
+            "DIALOG_DESCRIPTION": "Hội thoại với {name} tạm rời hộp thư. Tới giờ nó quay lại đầu danh sách kèm thông báo; họ nhắn tin mới thì về sớm hơn.",
+            "CURRENT": "Đang hẹn nhắc {time}",
+            "PRESETS": {
+                "IN_AN_HOUR": "Sau 1 giờ",
+                "IN_THREE_HOURS": "Sau 3 giờ",
+                "THIS_EVENING": "Tối nay",
+                "THIS_MORNING": "Sáng nay",
+                "TOMORROW": "Sáng mai",
+                "WEEKEND": "Cuối tuần này",
+                "NEXT_WEEK": "Đầu tuần sau"
+            },
+            "CUSTOM": "Chọn ngày giờ",
+            "CUSTOM_SUBMIT": "Hẹn",
+            "CUSTOM_PAST": "Chọn một thời điểm trong tương lai.",
+            "SCHEDULED": "Sẽ nhắc bạn {time}",
+            "CANCELLED": "Đã bỏ hẹn nhắc, hội thoại về lại hộp thư",
+            "TODAY_AT": "hôm nay {time}",
+            "TOMORROW_AT": "ngày mai {time}",
+            "REMIND_AT": "Nhắc {time}",
+            "STRIP_ONE": "Hẹn nhắc {name} · {time}",
+            "STRIP_MANY": "{count} hội thoại hẹn nhắc · sớm nhất {time}",
+            "OPEN": "Xem các hội thoại đã hẹn nhắc",
+            "HEADING": "Đã hẹn nhắc",
+            "HINT": "Tới giờ hội thoại tự quay lại đầu hộp thư. Bấm ⋯ trên thẻ để đổi giờ hoặc bỏ hẹn.",
+            "EMPTY": "Không còn hội thoại nào đang hẹn nhắc."
         }
     },
     "CHAT_WALLPAPER": {
@@ -5343,7 +5374,7 @@ const messages: Record<string, unknown> = {
                 "contact_resolved": "Hội thoại đã được giải quyết bởi {contact_name}",
                 "open": "Hội thoại đã được mở lại bởi {user_name}",
                 "pending": "Hội thoại được đánh dấu là chưa giải quyết bởi {user_name}",
-                "snoozed": "Hội thoại đã được tạm dừng lại bởi {user_name}",
+                "snoozed": "{user_name} đã hẹn nhắc lại hội thoại này",
                 "auto_resolved_days": "Hội thoại được đánh dấu là đã giải quyết bởi hệ thống vì {count} ngày không hoạt động",
                 "auto_resolved_hours": "Hệ thống đánh dấu hội thoại là đã xử lý xong vì không có hoạt động nào trong {count} giờ",
                 "auto_resolved_minutes": "Hệ thống đánh dấu hội thoại là đã xử lý xong vì không có hoạt động nào trong {count} phút",
@@ -7469,6 +7500,7 @@ const messages: Record<string, unknown> = {
             "ASSIGNED_CONVERSATION_NEW_MESSAGE": "Tin nhắn mới",
             "FRIEND_REQUEST": "Lời mời kết bạn",
             "FRIEND_REQUEST_ACCEPTED": "Đã thành bạn bè",
+            "CONVERSATION_REMINDER": "Đến giờ nhắc",
             "SNOOZED_UNTIL": "Tạm ẩn {time}",
             "SNOOZED_ENDS": "Đã hết thời gian tạm ẩn"
         },
@@ -10704,13 +10736,15 @@ const messages: Record<string, unknown> = {
             "sla_missed_next_response": "Hội thoại (#{display_id}) đã trễ SLA phản hồi kế tiếp",
             "sla_missed_resolution": "Hội thoại (#{display_id}) đã trễ SLA xử lý xong",
             "friend_request": "{name} đã gửi lời mời kết bạn",
-            "friend_request_accepted": "{name} đã chấp nhận lời mời kết bạn"
+            "friend_request_accepted": "{name} đã chấp nhận lời mời kết bạn",
+            "conversation_reminder": "Đến giờ quay lại hội thoại (#{display_id})"
         },
         "friendship": {
             "friend_request": "đã gửi lời mời kết bạn",
             "friend_request_accepted": "đã chấp nhận lời mời kết bạn của bạn"
         },
         "attachment": "Tệp đính kèm",
+        "reminder_body": "Đến giờ nhắc · {preview}",
         "no_content": "Không có nội dung",
         "email": {
             "conversation_creation": "{agent_name}, một hội thoại mới [ID - {display_id}] vừa được tạo trong {inbox_name}.",

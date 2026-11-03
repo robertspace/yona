@@ -7,6 +7,8 @@ import ConversationContextMenu from '../../components/widgets/conversation/conve
 import type { PinMoveDirection } from '../../components/widgets/conversation/conversationCardComponents/ConversationContextMenu';
 import type { DashboardPageProps } from '../../types';
 import { useReplyDraftPreview } from '../draftApi';
+import { isReminderSet } from '../reminders/conversationReminders';
+import RemindLaterDialog from '../reminders/RemindLaterDialog';
 import type { Conversation, ConversationMessage } from '../types';
 import { matchedMessagePreview, withFocusMessage } from './listSearch';
 
@@ -22,6 +24,7 @@ export interface ConversationItemActions {
     selectConversation?: (conversationId: number, inboxId: number) => void;
     deSelectConversation?: (conversationId: number, inboxId: number) => void;
     dismissAwaitingReply?: (conversationId: number) => void;
+    cancelReminder: (conversationId: number) => unknown;
 }
 
 // Port từ dashboard/components/ConversationItem.vue — cắt: expanded layout.
@@ -92,6 +95,7 @@ function ConversationItem({
         setContextMenu({ x: event.pageX || event.clientX, y: event.pageY || event.clientY });
     };
     const closeContextMenu = () => setContextMenu(null);
+    const [isRemindLaterOpen, setRemindLaterOpen] = useState(false);
 
     const onTogglePin = () => {
         void actions.setConversationPinned(source.id, !source.pinned);
@@ -125,6 +129,16 @@ function ConversationItem({
               closeContextMenu();
           }
         : null;
+
+    const onRemindLater = () => {
+        setRemindLaterOpen(true);
+        closeContextMenu();
+    };
+
+    const onCancelReminder = () => {
+        void actions.cancelReminder(source.id);
+        closeContextMenu();
+    };
 
     const onCardClick = (event: MouseEvent<HTMLDivElement>) => {
         if (isSelecting) {
@@ -180,9 +194,13 @@ function ConversationItem({
                     onTogglePin={onTogglePin}
                     pinMoves={contextMenuPinMoves}
                     onDismissAwaitingReply={onDismissAwaitingReply}
+                    hasReminder={isReminderSet(source)}
+                    onRemindLater={onRemindLater}
+                    onCancelReminder={onCancelReminder}
                     onClose={closeContextMenu}
                 />
             ) : null}
+            {isRemindLaterOpen ? <RemindLaterDialog conversation={source} onClose={() => setRemindLaterOpen(false)} /> : null}
         </>
     );
 }

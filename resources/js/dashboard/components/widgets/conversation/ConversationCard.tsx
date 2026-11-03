@@ -27,6 +27,8 @@ import { useContactAvailabilityStatus } from 'dashboard/realtime/hooks';
 import type { AvailabilityStatus } from 'dashboard/constants/globals';
 import { ICONS } from 'dashboard/icons';
 import { statusDotColor } from '../../../conversation/statusAppearance';
+import { isReminderSet } from '../../../conversation/reminders/conversationReminders';
+import { reminderTimeLabel } from '../../../conversation/reminders/reminderTime';
 import { AssigneePill, assigneeKind } from '../../../conversation/AssigneeIdentity';
 
 function ConversationStatusChip({ status }: { status: string }) {
@@ -230,6 +232,15 @@ export default function ConversationCard({
                             </span>
                         ) : null}
                         {showStatus ? <ConversationStatusChip status={chat.status} /> : null}
+                        {isReminderSet(chat) && chat.snoozed_until ? (
+                            <span
+                                data-reminder-chip
+                                className="inline-flex items-center gap-1 min-w-0 shrink text-xs font-medium leading-4 truncate text-n-amber-11"
+                            >
+                                <Icon icon={ICONS.remindLater} className="size-3 shrink-0" />
+                                <span className="truncate">{t('CHAT_LIST.REMINDERS.REMIND_AT', { time: reminderTimeLabel(chat.snoozed_until) })}</span>
+                            </span>
+                        ) : null}
                         <div className="flex items-center gap-1 flex-shrink-0 ltr:ml-auto rtl:mr-auto">
                             {isPinned ? (
                                 <span

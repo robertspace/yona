@@ -9,7 +9,7 @@ return [
             'contact_resolved' => 'Hội thoại đã được giải quyết bởi {contact_name}',
             'open' => 'Hội thoại đã được mở lại bởi {user_name}',
             'pending' => 'Hội thoại được đánh dấu là chưa giải quyết bởi {user_name}',
-            'snoozed' => 'Hội thoại đã được tạm dừng lại bởi {user_name}',
+            'snoozed' => '{user_name} đã hẹn nhắc lại hội thoại này',
             'auto_resolved_days' => 'Hội thoại được đánh dấu là đã giải quyết bởi hệ thống vì {count} ngày không hoạt động',
             'auto_resolved_hours' => 'Hệ thống đánh dấu hội thoại là đã xử lý xong vì không có hoạt động nào trong {count} giờ',
             'auto_resolved_minutes' => 'Hệ thống đánh dấu hội thoại là đã xử lý xong vì không có hoạt động nào trong {count} phút',

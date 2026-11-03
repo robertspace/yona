@@ -16,6 +16,7 @@ import { ICONS } from 'dashboard/icons';
 import type { DashboardPageProps } from '../../types';
 import { useConversation } from '../ConversationContext';
 import { moveId } from '../lifecycleReducers';
+import { useReminderActions } from '../reminders/conversationReminders';
 import type { Conversation, ConversationMessage } from '../types';
 import { useMarkUnreadAndLeave } from '../useMarkUnreadAndLeave';
 import ConversationItem from './ConversationItem';
@@ -75,6 +76,7 @@ export default function ConversationList({
         reorderPinnedConversations,
     } = useConversation();
     const markUnreadAndLeave = useMarkUnreadAndLeave(conversationType);
+    const { cancelReminder } = useReminderActions();
     const bulkSelection = useBulkSelection();
     const isSelecting = bulkSelection?.isSelecting ?? false;
     const { inboxes = [] } = usePage<DashboardPageProps>().props;
@@ -119,6 +121,7 @@ export default function ConversationList({
             selectConversation: bulkSelection?.selectConversation,
             deSelectConversation: bulkSelection?.deSelectConversation,
             dismissAwaitingReply: onDismissAwaitingReply,
+            cancelReminder,
         }),
         [
             markMessagesRead,
@@ -129,6 +132,7 @@ export default function ConversationList({
             bulkSelection?.selectConversation,
             bulkSelection?.deSelectConversation,
             onDismissAwaitingReply,
+            cancelReminder,
         ],
     );
 

@@ -42,6 +42,8 @@ export const ICONS = {
     collapse: 'i-lucide-minus',
     markRead: 'i-lucide-mail-open',
     dismissAwaitingReply: 'i-lucide-check-check',
+    remindLater: 'i-lucide-alarm-clock',
+    cancelReminder: 'i-lucide-alarm-clock-off',
     markUnread: 'i-lucide-mail',
     pin: 'i-lucide-pin',
     pinned: 'i-yona-pin-filled',

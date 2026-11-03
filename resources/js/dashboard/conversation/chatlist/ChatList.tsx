@@ -38,6 +38,8 @@ import ChatListHeader from './ChatListHeader';
 import ChatTypeTabs from './ChatTypeTabs';
 import ConversationList from './ConversationList';
 import ListSearchHeader from './ListSearchHeader';
+import ReminderStrip from './ReminderStrip';
+import { useConversationReminders } from '../reminders/conversationReminders';
 import { useAwaitingReplies } from './useAwaitingReplies';
 import { useConversationCount } from './useConversationCount';
 import { useListSearchResults } from './useListSearchResults';
@@ -63,8 +65,10 @@ const hasPendingTab = !isProductFeatureVisible('conversationStatus');
 
 type ChatListTab = AssigneeTab | typeof PENDING_TAB;
 
-// Dải chờ trả lời đã lấy đủ trong một lần, không có trang sau.
-const noMoreAwaitingReplies = () => undefined;
+// Danh sách xem riêng (chờ trả lời, đã hẹn nhắc) lấy đủ trong một lần, không có trang sau.
+const noMorePages = () => undefined;
+
+type FocusedList = 'awaiting' | 'reminders';
 
 export default function ChatList({
     showConversationList = true,
@@ -249,9 +253,11 @@ export default function ChatList({
     };
 
     const awaitingReplies = useAwaitingReplies();
-    const [isAwaitingOpen, setAwaitingOpen] = useState(false);
-    const canShowAwaiting = appliedFilters === null && !isSearching && !isViewingPending;
-    const showAwaitingList = isAwaitingOpen && canShowAwaiting;
+    const reminders = useConversationReminders();
+    const [focusedListChoice, setFocusedListChoice] = useState<FocusedList | null>(null);
+    const canShowFocusedLists = appliedFilters === null && !isSearching && !isViewingPending;
+    const focusedList = canShowFocusedLists ? focusedListChoice : null;
+    const toggleFocusedList = (list: FocusedList) => setFocusedListChoice(current => (current === list ? null : list));
 
     const emptyHint = emptyListHint(assigneeTab, listMeta, appliedFilters !== null);
 
@@ -279,14 +285,21 @@ export default function ChatList({
                     onAddFolders={() => setShowSaveFilterModal(true)}
                     onDeleteFolders={() => setShowDeleteFolderModal(true)}
                 />
-                {canShowAwaiting ? (
+                {canShowFocusedLists && focusedList !== 'reminders' ? (
                     <AwaitingReplyStrip
                         conversations={awaitingReplies.conversations}
-                        isOpen={showAwaitingList}
-                        onToggle={() => setAwaitingOpen(open => !open)}
+                        isOpen={focusedList === 'awaiting'}
+                        onToggle={() => toggleFocusedList('awaiting')}
                     />
                 ) : null}
-                {appliedFilters === null && !showAwaitingList ? (
+                {canShowFocusedLists && focusedList !== 'awaiting' ? (
+                    <ReminderStrip
+                        conversations={reminders}
+                        isOpen={focusedList === 'reminders'}
+                        onToggle={() => toggleFocusedList('reminders')}
+                    />
+                ) : null}
+                {appliedFilters === null && focusedList === null ? (
                     <>
                         {/* Điện thoại chỉ có một tab "Tất cả" thì bỏ cả hàng, dải kênh bên dưới đủ để lọc. */}
                         <div className={`flex items-center min-w-0 ${chatTabItems.length > 1 ? '' : 'max-md:hidden'}`}>
@@ -317,7 +330,7 @@ export default function ChatList({
                         {t('CHAT_LIST.SEARCH.NO_RESULTS', { query: searchQuery })}
                     </p>
                 ) : null}
-                {!isSearching && !showAwaitingList && !listLoading && !conversations.length ? (
+                {!isSearching && focusedList === null && !listLoading && !conversations.length ? (
                     <div className="flex flex-col gap-2 items-center px-4 py-6 text-center">
                         <p className="mb-0 text-sm text-n-slate-11">{t(isViewingPending ? 'CHAT.EMPTY.REQUESTS' : emptyHint.messageKey)}</p>
                         {emptyHint.action && !isViewingPending ? (
@@ -349,14 +362,22 @@ export default function ChatList({
                     onRemoveLabels={bulkActions.onRemoveLabels}
                     onUpdateConversations={bulkActions.onUpdateConversations}
                 />
-                {showAwaitingList ? (
+                {focusedList === 'awaiting' ? (
                     <ConversationList
                         key="awaiting"
                         conversationList={awaitingReplies.conversations}
                         showAssignee={showAssigneeInConversationCard}
                         conversationType={conversationType}
                         onDismissAwaitingReply={awaitingReplies.dismiss}
-                        onLoadMore={noMoreAwaitingReplies}
+                        onLoadMore={noMorePages}
+                    />
+                ) : focusedList === 'reminders' ? (
+                    <ConversationList
+                        key="reminders"
+                        conversationList={reminders}
+                        showAssignee={showAssigneeInConversationCard}
+                        conversationType={conversationType}
+                        onLoadMore={noMorePages}
                     />
                 ) : isSearching ? (
                     <ConversationList
