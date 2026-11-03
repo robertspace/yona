@@ -14,6 +14,9 @@ const PAUSE_CHOICES = [
     { labelKey: 'INBOX.DO_NOT_DISTURB.UNTIL_MORNING', until: nextMorning },
 ] as const;
 
+// Nút trong dải trạng thái: chạm đủ 32px mà dải không cao thêm.
+const STATUS_ACTION_CLASS = 'shrink-0 inline-flex items-center -my-1.5 -me-1.5 min-h-8 px-1.5 rounded-md font-medium hover:bg-n-amber-4';
+
 function clockOf(moment: Date): string {
     return moment.toLocaleTimeString(getLocale().replace('_', '-'), { hour: '2-digit', minute: '2-digit' });
 }
@@ -41,7 +44,11 @@ export function DoNotDisturbStatus({ className = '', quietHoursAction }: { class
             <span className="i-lucide-bell-off size-4 shrink-0" aria-hidden="true" />
             <span className="flex-1 min-w-0">{doNotDisturbSummary(state)}</span>
             {state.kind === 'paused' ? (
-                <button type="button" className="shrink-0 font-medium hover:underline underline-offset-2" onClick={resume}>
+                <button
+                    type="button"
+                    className={STATUS_ACTION_CLASS}
+                    onClick={resume}
+                >
                     {t('INBOX.DO_NOT_DISTURB.RESUME')}
                 </button>
             ) : (
@@ -63,7 +70,7 @@ export default function DoNotDisturbControl({ accountId, onNavigate }: { account
                 quietHoursAction={
                     <Link
                         href={`${settingsHomeUrl(accountId)}?focus=quiet-hours`}
-                        className="shrink-0 font-medium hover:underline underline-offset-2"
+                        className={STATUS_ACTION_CLASS}
                         onClick={() => {
                             requestQuietHoursReveal();
                             onNavigate();
@@ -77,11 +84,11 @@ export default function DoNotDisturbControl({ accountId, onNavigate }: { account
     }
 
     return (
-        <div className="flex flex-col gap-2 px-4 pb-2">
+        <div className="flex flex-col gap-1 px-4 pb-2">
             <button
                 type="button"
                 aria-expanded={isChoosing}
-                className="flex items-center gap-1.5 self-start text-xs text-n-slate-11 hover:text-n-slate-12"
+                className="flex items-center gap-1.5 self-start min-h-8 -ms-2 px-2 rounded-lg text-xs text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12"
                 onClick={() => setIsChoosing(choosing => !choosing)}
             >
                 <span className="i-lucide-moon size-3.5" aria-hidden="true" />
@@ -89,7 +96,11 @@ export default function DoNotDisturbControl({ accountId, onNavigate }: { account
                 <span className={`i-lucide-chevron-down size-3.5 transition-transform ${isChoosing ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
             {isChoosing ? (
-                <div role="group" aria-label={t('INBOX.DO_NOT_DISTURB.PAUSE')} className="flex flex-wrap gap-1.5">
+                <div
+                    role="group"
+                    aria-label={t('INBOX.DO_NOT_DISTURB.PAUSE')}
+                    className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-n-alpha-1"
+                >
                     {PAUSE_CHOICES.map(choice => (
                         <FilterChip
                             key={choice.labelKey}
