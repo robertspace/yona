@@ -5,13 +5,18 @@ import type { Conversation } from '../types';
 import FocusedListHeading from './FocusedListHeading';
 import QuietListStrip from './QuietListStrip';
 
-function stripTitle(conversations: Conversation[]): string {
-    const time = reminderTimeLabel(conversations[0].snoozed_until ?? '');
+function stripLabel(conversations: Conversation[]): string {
     if (conversations.length === 1) {
-        return t('CHAT_LIST.REMINDERS.STRIP_ONE', { name: conversations[0].meta.sender?.name || '', time });
+        return t('CHAT_LIST.REMINDERS.STRIP_ONE', { name: conversations[0].meta.sender?.name || '' });
     }
 
-    return t('CHAT_LIST.REMINDERS.STRIP_MANY', { count: conversations.length, time });
+    return t('CHAT_LIST.REMINDERS.STRIP_MANY', { count: conversations.length });
+}
+
+function stripDetail(conversations: Conversation[]): string {
+    const time = reminderTimeLabel(conversations[0].snoozed_until ?? '');
+
+    return conversations.length === 1 ? time : t('CHAT_LIST.REMINDERS.STRIP_EARLIEST', { time });
 }
 
 // Lối vào "Đã hẹn nhắc": một dòng nhẹ dưới dải chờ trả lời, vì hội thoại đã hẹn là việc
@@ -42,7 +47,8 @@ export default function ReminderStrip({
     return (
         <QuietListStrip
             icon={ICONS.remindLater}
-            label={stripTitle(conversations)}
+            label={stripLabel(conversations)}
+            detail={stripDetail(conversations)}
             ariaLabel={t('CHAT_LIST.REMINDERS.OPEN')}
             onClick={onToggle}
         />

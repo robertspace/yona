@@ -5,13 +5,16 @@ import type { Conversation } from '../types';
 import FocusedListHeading from './FocusedListHeading';
 import QuietListStrip from './QuietListStrip';
 
-function stripTitle(conversations: Conversation[]): string {
-    const time = shortTimestamp(Math.min(...conversations.map(conversation => conversation.last_non_activity_message?.created_at ?? 0)));
+function stripLabel(conversations: Conversation[]): string {
     if (conversations.length === 1) {
-        return t('CHAT_LIST.AWAITING_THEIR_REPLY.STRIP_ONE', { name: conversations[0].meta.sender?.name || '', time });
+        return t('CHAT_LIST.AWAITING_THEIR_REPLY.STRIP_ONE', { name: conversations[0].meta.sender?.name || '' });
     }
 
-    return t('CHAT_LIST.AWAITING_THEIR_REPLY.STRIP_MANY', { count: conversations.length, time });
+    return t('CHAT_LIST.AWAITING_THEIR_REPLY.STRIP_MANY', { count: conversations.length });
+}
+
+function longestWait(conversations: Conversation[]): string {
+    return shortTimestamp(Math.min(...conversations.map(conversation => conversation.last_non_activity_message?.created_at ?? 0)));
 }
 
 // Lối vào "Bạn đang đợi họ": câu hỏi mình gửi mà người kia chưa đáp. Bấm để xem riêng,
@@ -42,7 +45,8 @@ export default function AwaitingTheirReplyStrip({
     return (
         <QuietListStrip
             icon={ICONS.awaitingTheirReply}
-            label={stripTitle(conversations)}
+            label={stripLabel(conversations)}
+            detail={longestWait(conversations)}
             ariaLabel={t('CHAT_LIST.AWAITING_THEIR_REPLY.OPEN')}
             onClick={onToggle}
         />
