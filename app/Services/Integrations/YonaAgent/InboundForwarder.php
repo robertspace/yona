@@ -116,26 +116,18 @@ class InboundForwarder
         $undeliveredNames = [];
 
         foreach ($attachments as $attachment) {
-            $url = (int) $attachment->byte_size > self::AGENT_FILE_LIMIT_BYTES
-                ? ''
-                : ($attachment->hasFile() ? $attachment->fileUrl() : (string) $attachment->external_url);
+            $url = (int) $attachment->byte_size > self::AGENT_FILE_LIMIT_BYTES ? '' : $attachment->linkUrl();
 
             if ($url === '') {
-                $undeliveredNames[] = $this->fileNameOf($attachment);
+                $undeliveredNames[] = $attachment->linkFilename();
 
                 continue;
             }
 
-            $links[] = ['url' => $url, 'name' => $this->fileNameOf($attachment)];
+            $links[] = ['url' => $url, 'name' => $attachment->linkFilename()];
         }
 
         return [$links, $undeliveredNames];
-    }
-
-    private function fileNameOf(Attachment $attachment): string
-    {
-        return $attachment->filename
-            ?: (rawurldecode(basename((string) ($attachment->path ?: parse_url((string) $attachment->external_url, PHP_URL_PATH)))) ?: 'attachment');
     }
 
     /** @param  list<string>  $undeliveredNames */
