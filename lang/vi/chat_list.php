@@ -212,6 +212,18 @@ return [
         'DISMISS_ERROR' => 'Không bỏ được hội thoại khỏi danh sách chờ. Vui lòng thử lại.',
         'ALL_DONE' => 'Không còn ai chờ bạn nữa. Gọn gàng!',
     ],
+    'AWAITING_THEIR_REPLY' => [
+        'STRIP_ONE' => 'Bạn đang đợi {name} · {time}',
+        'STRIP_MANY' => 'Bạn đang đợi {count} người · {time}',
+        'OPEN' => 'Xem những người bạn đang đợi trả lời',
+        'HEADING' => 'Bạn đang đợi họ',
+        'HINT' => 'Câu hỏi hay lời nhờ bạn gửi, quá 4 giờ chưa được đáp. Họ trả lời là tự rời danh sách.',
+        'EMPTY' => 'Không còn ai để đợi. Câu hỏi nào cũng đã có lời đáp.',
+        'ASK_AGAIN' => 'Hỏi lại',
+        'ASK_AGAIN_TEXT' => 'Bạn xem giúp mình tin nhắn trên chưa?',
+        'DISMISS' => 'Không đợi nữa',
+        'DISMISS_ERROR' => 'Không bỏ được hội thoại khỏi danh sách đang đợi. Vui lòng thử lại.',
+    ],
     'FOCUSED_LIST_BACK' => 'Quay lại mọi hội thoại',
     'REMINDERS' => [
         'MENU_ITEM' => 'Nhắc tôi sau…',

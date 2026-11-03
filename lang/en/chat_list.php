@@ -208,6 +208,18 @@ return [
         'DISMISS_ERROR' => 'Could not remove the conversation from the waiting list. Please try again.',
         'ALL_DONE' => 'Nobody is waiting on you any more. Nice and tidy!',
     ],
+    'AWAITING_THEIR_REPLY' => [
+        'STRIP_ONE' => 'Waiting on {name} · {time}',
+        'STRIP_MANY' => 'Waiting on {count} people · {time}',
+        'OPEN' => 'Show the people you are waiting on',
+        'HEADING' => 'Waiting on them',
+        'HINT' => 'Questions or requests you sent that have gone unanswered for over 4 hours. They leave the list once answered.',
+        'EMPTY' => 'Nobody left to wait on. Every question got an answer.',
+        'ASK_AGAIN' => 'Ask again',
+        'ASK_AGAIN_TEXT' => 'Did you get a chance to look at my message above?',
+        'DISMISS' => 'Stop waiting',
+        'DISMISS_ERROR' => 'Could not remove the conversation from the waiting list. Please try again.',
+    ],
     'FOCUSED_LIST_BACK' => 'Back to all conversations',
     'REMINDERS' => [
         'MENU_ITEM' => 'Remind me later…',

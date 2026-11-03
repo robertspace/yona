@@ -7,6 +7,14 @@ import { ICONS } from 'dashboard/icons';
 
 export type PinMoveDirection = 'top' | 'up' | 'down';
 
+// Mục riêng của nhóm hội thoại đang xem (chờ bạn trả lời, bạn đang đợi họ), đứng đầu menu.
+export interface ListMenuItem {
+    key: string;
+    label: string;
+    icon: string;
+    onClick: () => void;
+}
+
 // Đổi chỗ trong nhóm ghim bằng menu: lối duy nhất trên màn cảm ứng (không kéo thả).
 export interface PinMoveActions {
     canMoveUp: boolean;
@@ -25,8 +33,7 @@ interface ConversationContextMenuProps {
     onMarkAsUnread: () => void;
     onTogglePin: () => void;
     pinMoves?: PinMoveActions | null;
-    // Chỉ có khi thẻ nằm trong danh sách "đang chờ bạn trả lời".
-    onDismissAwaitingReply?: (() => void) | null;
+    listItems?: ListMenuItem[];
     hasReminder: boolean;
     onRemindLater: () => void;
     onCancelReminder: () => void;
@@ -42,7 +49,7 @@ export default function ConversationContextMenu({
     onMarkAsUnread,
     onTogglePin,
     pinMoves = null,
-    onDismissAwaitingReply = null,
+    listItems = [],
     hasReminder,
     onRemindLater,
     onCancelReminder,
@@ -51,13 +58,9 @@ export default function ConversationContextMenu({
     return (
         <ContextMenu x={x} y={y} onClose={onClose}>
             <div className="p-1 rounded-md overlay-surface">
-                {onDismissAwaitingReply ? (
-                    <MenuItem
-                        label={t('CHAT_LIST.AWAITING_REPLY.DISMISS')}
-                        icon={ICONS.dismissAwaitingReply}
-                        onClick={onDismissAwaitingReply}
-                    />
-                ) : null}
+                {listItems.map(item => (
+                    <MenuItem key={item.key} label={item.label} icon={item.icon} onClick={item.onClick} />
+                ))}
                 <MenuItem
                     label={t(hasReminder ? 'CHAT_LIST.REMINDERS.CHANGE' : 'CHAT_LIST.REMINDERS.MENU_ITEM')}
                     icon={ICONS.remindLater}

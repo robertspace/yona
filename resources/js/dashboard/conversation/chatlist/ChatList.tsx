@@ -33,6 +33,7 @@ import NextButton from 'dashboard/components-next/button/Button';
 import { emptyListHint } from './emptyListHint';
 import ActiveFilterChips from './ActiveFilterChips';
 import AwaitingReplyStrip from './AwaitingReplyStrip';
+import AwaitingTheirReplyStrip from './AwaitingTheirReplyStrip';
 import ChannelChipRow, { hasChannelChipRow } from './ChannelChipRow';
 import ChatListHeader from './ChatListHeader';
 import ChatTypeTabs from './ChatTypeTabs';
@@ -41,6 +42,7 @@ import ListSearchHeader from './ListSearchHeader';
 import ReminderStrip from './ReminderStrip';
 import { useConversationReminders } from '../reminders/conversationReminders';
 import { useAwaitingReplies } from './useAwaitingReplies';
+import { useAwaitingTheirReplies } from './useAwaitingTheirReplies';
 import { useConversationCount } from './useConversationCount';
 import { useListSearchResults } from './useListSearchResults';
 
@@ -68,7 +70,7 @@ type ChatListTab = AssigneeTab | typeof PENDING_TAB;
 // Danh sách xem riêng (chờ trả lời, đã hẹn nhắc) lấy đủ trong một lần, không có trang sau.
 const noMorePages = () => undefined;
 
-type FocusedList = 'awaiting' | 'reminders';
+type FocusedList = 'awaiting' | 'awaitingTheirs' | 'reminders';
 
 export default function ChatList({
     showConversationList = true,
@@ -253,11 +255,14 @@ export default function ChatList({
     };
 
     const awaitingReplies = useAwaitingReplies();
+    const awaitingTheirReplies = useAwaitingTheirReplies();
     const reminders = useConversationReminders();
     const [focusedListChoice, setFocusedListChoice] = useState<FocusedList | null>(null);
     const canShowFocusedLists = appliedFilters === null && !isSearching && !isViewingPending;
     const focusedList = canShowFocusedLists ? focusedListChoice : null;
     const toggleFocusedList = (list: FocusedList) => setFocusedListChoice(current => (current === list ? null : list));
+    // Đang xem riêng một nhóm thì chỉ dải của nhóm đó ở lại, thành tiêu đề.
+    const showsStripOf = (list: FocusedList) => canShowFocusedLists && (focusedList === null || focusedList === list);
 
     const emptyHint = emptyListHint(assigneeTab, listMeta, appliedFilters !== null);
 
@@ -285,14 +290,21 @@ export default function ChatList({
                     onAddFolders={() => setShowSaveFilterModal(true)}
                     onDeleteFolders={() => setShowDeleteFolderModal(true)}
                 />
-                {canShowFocusedLists && focusedList !== 'reminders' ? (
+                {showsStripOf('awaiting') ? (
                     <AwaitingReplyStrip
                         conversations={awaitingReplies.conversations}
                         isOpen={focusedList === 'awaiting'}
                         onToggle={() => toggleFocusedList('awaiting')}
                     />
                 ) : null}
-                {canShowFocusedLists && focusedList !== 'awaiting' ? (
+                {showsStripOf('awaitingTheirs') ? (
+                    <AwaitingTheirReplyStrip
+                        conversations={awaitingTheirReplies.conversations}
+                        isOpen={focusedList === 'awaitingTheirs'}
+                        onToggle={() => toggleFocusedList('awaitingTheirs')}
+                    />
+                ) : null}
+                {showsStripOf('reminders') ? (
                     <ReminderStrip
                         conversations={reminders}
                         isOpen={focusedList === 'reminders'}
@@ -368,7 +380,16 @@ export default function ChatList({
                         conversationList={awaitingReplies.conversations}
                         showAssignee={showAssigneeInConversationCard}
                         conversationType={conversationType}
-                        onDismissAwaitingReply={awaitingReplies.dismiss}
+                        listCardActions={awaitingReplies.cardActions}
+                        onLoadMore={noMorePages}
+                    />
+                ) : focusedList === 'awaitingTheirs' ? (
+                    <ConversationList
+                        key="awaitingTheirs"
+                        conversationList={awaitingTheirReplies.conversations}
+                        showAssignee={showAssigneeInConversationCard}
+                        conversationType={conversationType}
+                        listCardActions={awaitingTheirReplies.cardActions}
                         onLoadMore={noMorePages}
                     />
                 ) : focusedList === 'reminders' ? (

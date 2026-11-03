@@ -4,7 +4,10 @@ import { router } from '@inertiajs/react';
 
 import ConversationCard from '../../components/widgets/conversation/ConversationCard';
 import ConversationContextMenu from '../../components/widgets/conversation/conversationCardComponents/ConversationContextMenu';
-import type { PinMoveDirection } from '../../components/widgets/conversation/conversationCardComponents/ConversationContextMenu';
+import type {
+    ListMenuItem,
+    PinMoveDirection,
+} from '../../components/widgets/conversation/conversationCardComponents/ConversationContextMenu';
 import type { DashboardPageProps } from '../../types';
 import { useReplyDraftPreview } from '../draftApi';
 import { isReminderSet } from '../reminders/conversationReminders';
@@ -13,6 +16,16 @@ import type { Conversation, ConversationMessage } from '../types';
 import { matchedMessagePreview, withFocusMessage } from './listSearch';
 
 type DashboardInbox = NonNullable<DashboardPageProps['inboxes']>[number];
+
+// Thao tác riêng của nhóm hội thoại đang xem. `open` mở hội thoại như bấm thẻ.
+export interface ListCardAction {
+    key: string;
+    label: string;
+    icon: string;
+    // Ô soạn của hội thoại đang mở không nạp lại nháp, nên thao tác cần ô soạn mới thì ẩn ở thẻ đang mở.
+    hiddenOnActiveChat?: boolean;
+    run: (conversation: Conversation, open: () => void) => void;
+}
 
 // Thao tác dùng chung cho mọi thẻ, ConversationList giữ ổn định tham chiếu.
 export interface ConversationItemActions {
@@ -23,7 +36,7 @@ export interface ConversationItemActions {
     movePin: (conversationId: number, direction: PinMoveDirection) => void;
     selectConversation?: (conversationId: number, inboxId: number) => void;
     deSelectConversation?: (conversationId: number, inboxId: number) => void;
-    dismissAwaitingReply?: (conversationId: number) => void;
+    listCardActions?: ListCardAction[];
     cancelReminder: (conversationId: number) => unknown;
 }
 
@@ -123,12 +136,18 @@ function ConversationItem({
         closeContextMenu();
     };
 
-    const onDismissAwaitingReply = actions.dismissAwaitingReply
-        ? () => {
-              actions.dismissAwaitingReply?.(source.id);
-              closeContextMenu();
-          }
-        : null;
+    const openConversation = () => router.visit(conversationPath, { preserveState: true, preserveScroll: true });
+    const listMenuItems: ListMenuItem[] = (actions.listCardActions ?? [])
+        .filter(action => !(action.hiddenOnActiveChat && isActiveChat))
+        .map(action => ({
+            key: action.key,
+            label: action.label,
+            icon: action.icon,
+            onClick: () => {
+                closeContextMenu();
+                action.run(source, openConversation);
+            },
+        }));
 
     const onRemindLater = () => {
         setRemindLaterOpen(true);
@@ -157,7 +176,7 @@ function ConversationItem({
             if (matchedMessage) void actions.focusMessage(matchedMessage.id);
             return;
         }
-        router.visit(conversationPath, { preserveState: true, preserveScroll: true });
+        openConversation();
     };
 
     return (
@@ -193,7 +212,7 @@ function ConversationItem({
                     onMarkAsUnread={onMarkAsUnread}
                     onTogglePin={onTogglePin}
                     pinMoves={contextMenuPinMoves}
-                    onDismissAwaitingReply={onDismissAwaitingReply}
+                    listItems={listMenuItems}
                     hasReminder={isReminderSet(source)}
                     onRemindLater={onRemindLater}
                     onCancelReminder={onCancelReminder}
