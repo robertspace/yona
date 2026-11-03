@@ -11,6 +11,7 @@ import { formatInLocale } from 'shared/helpers/timeHelper';
 import type { Contact, ContactSocialProfiles } from 'dashboard/contacts/types';
 import { uniqueChannels } from 'dashboard/contacts/contactChannels';
 import PersonLabels from './PersonLabels';
+import MutualFriendsLine from 'shared/people/MutualFriends';
 import type { FriendshipProfile } from 'dashboard/friends/api';
 
 const DATE_PATTERN = 'd MMM, yyyy';
@@ -97,6 +98,7 @@ export default function ProfileCard({
                         </span>
                     ))}
                 </div>
+                {friendship ? <MutualFriendsLine mutual={friendship.mutual} className="mt-2" /> : null}
 
                 <div className="flex items-center gap-2 mt-4">
                     <button

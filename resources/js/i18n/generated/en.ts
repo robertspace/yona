@@ -6280,6 +6280,13 @@ const messages: Record<string, unknown> = {
             "EMPTY": "No pending requests.",
             "ERROR": "Something went wrong. Please try again."
         },
+        "MUTUAL": {
+            "TITLE": "Mutual friends",
+            "COUNT": "{count} mutual friend | {count} mutual friends",
+            "ONE": "{first} is a mutual friend",
+            "TWO": "{first} and {second} are mutual friends",
+            "MANY": "{first}, {second} and {rest} others are mutual friends"
+        },
         "PROFILE": {
             "CLOSE": "Close",
             "MESSAGE": "Message",

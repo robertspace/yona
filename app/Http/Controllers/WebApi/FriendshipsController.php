@@ -61,6 +61,7 @@ class FriendshipsController extends Controller
         return [
             'person' => [...$this->directory->card($person), 'joined_at' => $person->created_at?->toISOString()],
             ...$this->friendships->stateWith($viewer, $person->id),
+            'mutual' => $this->friendships->mutualWith($viewer, $person->id),
         ];
     }
 }

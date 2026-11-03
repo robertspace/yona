@@ -41,6 +41,7 @@ class PersonLinksController extends Controller
                 'avatar_seed' => "user:{$person->id}",
             ],
             'state' => $person === null || ! $viewer instanceof User ? null : $this->stateFor($viewer, $person),
+            'mutual' => $person === null || ! $viewer instanceof User || $viewer->is($person) ? null : $this->friendships->mutualWith($viewer, $person->id),
         ]);
     }
 

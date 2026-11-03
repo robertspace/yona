@@ -8,6 +8,7 @@ import Avatar from 'dashboard/components-next/avatar/Avatar';
 import { useAlert } from 'dashboard/composables/useAlert';
 import { parseApiErrorMessage } from 'dashboard/helper/apiClient';
 import { avatarSeed } from 'shared/avatar/avatarSeed';
+import { mutualFriendsCount } from 'shared/people/MutualFriends';
 import { t } from '../../i18n';
 import type { DashboardPageProps } from '../types';
 import { acceptFriendRequest, ensureYonaContact, removeFriendship } from './api';
@@ -94,7 +95,12 @@ function RequestRow({ request, isIncoming, onChanged }: { request: FriendRequest
                         <span className="text-xs truncate text-n-slate-10">@{person.username}</span>
                     </span>
                     <span className="text-xs truncate text-n-slate-11">
-                        {isIncoming ? t('FRIENDS.REQUESTS.INCOMING_HINT') : t('FRIENDS.REQUESTS.OUTGOING_HINT')}
+                        {/* Bạn chung nói được nhiều hơn lời nhắc chung chung, và điện thoại chỉ đủ chỗ cho một ý. */}
+                        {request.mutual.count > 0
+                            ? mutualFriendsCount(request.mutual)
+                            : isIncoming
+                              ? t('FRIENDS.REQUESTS.INCOMING_HINT')
+                              : t('FRIENDS.REQUESTS.OUTGOING_HINT')}
                     </span>
                 </span>
             </button>
