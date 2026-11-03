@@ -5,6 +5,7 @@ namespace App\Http\Controllers\WebApi;
 use App\Builders\ContactInboxBuilder;
 use App\Builders\ConversationBuilder;
 use App\Builders\Messages\MessageBuilder;
+use App\Channels\Capability;
 use App\Events\DomainEvent;
 use App\Events\EventType;
 use App\Exceptions\CustomFilterException;
@@ -12,6 +13,7 @@ use App\Exceptions\MessageValidationException;
 use App\Finders\ConversationFinder;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ConversationResource;
+use App\Jobs\Conversations\RelayReadReceiptJob;
 use App\Models\Account;
 use App\Models\AccountUser;
 use App\Models\AgentBot;
@@ -446,6 +448,8 @@ class ConversationsController extends Controller
 
         // Mở hội thoại là dọn luôn thông báo chưa đọc của chính hội thoại đó.
         (new MarkConversationReadService($request->user(), $account, $conversation))->perform();
+        $relaysSeen = $conversation->inbox->supports(Capability::OutboundReadReceipt)
+            && $conversation->unreadIncomingMessagesCount() > 0;
 
         if ($isAssignee && $conversation->assigneeUnreadMessages()->exists()) {
             $this->markSeenAt($conversation, now(), true);
@@ -455,6 +459,10 @@ class ConversationsController extends Controller
             // Không còn tin chưa đọc: chỉ ghi lại khi mốc cũ quá 1 giờ (giảm ghi DB
             // khi agent nhảy qua lại giữa các hội thoại).
             $this->markSeenAt($conversation, now(), $isAssignee);
+        }
+
+        if ($relaysSeen) {
+            RelayReadReceiptJob::dispatch($conversation->withoutRelations(), now());
         }
 
         return response()->noContent();

@@ -15,6 +15,7 @@ export interface MessageActionHandlers {
     forward: boolean;
     createCannedResponse?: boolean;
     translate?: boolean;
+    makeSticker?: boolean;
 }
 
 export interface MessageActionInput {
@@ -46,11 +47,13 @@ export interface MessageActionFlags {
     openSource: boolean;
     createCannedResponse: boolean;
     translate: boolean;
+    // Ảnh duy nhất của tin (cả sticker người khác gửi) thành sticker của mình.
+    makeSticker: boolean;
     // Kênh thu hồi được ở cả hai đầu → nút xoá mang nhãn "thu hồi".
     recall: boolean;
 }
 
-export type MessageActionId = 'reply' | 'forward' | 'copy' | 'copyImage' | 'copyLink' | 'openSource' | 'createCannedResponse' | 'translate' | 'delete';
+export type MessageActionId = 'reply' | 'forward' | 'copy' | 'copyImage' | 'copyLink' | 'openSource' | 'createCannedResponse' | 'translate' | 'makeSticker' | 'delete';
 
 export type MessageActionGroup = 'respond' | 'content' | 'danger';
 
@@ -77,6 +80,7 @@ export const MESSAGE_ACTIONS: readonly MessageActionDescriptor[] = [
         labelKey: 'CONVERSATION.CONTEXT_MENU.CREATE_A_CANNED_RESPONSE',
     },
     { id: 'translate', group: 'content', icon: 'i-lucide-languages', labelKey: 'CONVERSATION.CONTEXT_MENU.TRANSLATE' },
+    { id: 'makeSticker', group: 'content', icon: 'i-lucide-sticker', labelKey: 'CONVERSATION.MESSAGE_ACTIONS.MAKE_STICKER' },
     { id: 'delete', group: 'danger', icon: 'i-lucide-trash-2', labelKey: 'CONVERSATION.MESSAGE_ACTIONS.DELETE' },
 ];
 
@@ -118,6 +122,7 @@ export function resolveMessageActions({
         openSource: !isDeleted && hasSourceLink,
         createCannedResponse: Boolean(handlers.createCannedResponse) && hasText,
         translate: Boolean(handlers.translate) && hasText && id > 0 && messageType !== MESSAGE_TYPES.ACTIVITY,
+        makeSticker: Boolean(handlers.makeSticker) && !isDeleted && hasCopyableImage && id > 0,
         recall: inboxSupports(inbox, 'outbound_recall'),
     };
 }

@@ -18,6 +18,8 @@ enum EventType: string
     case CONVERSATION_UPDATED = 'conversation.updated';
     case CONVERSATION_DELETED = 'conversation.deleted';
     case CONVERSATION_READ = 'conversation.read';
+    // Người bên kia (hoặc một thành viên nhóm) vừa đọc tới một mốc.
+    case CONVERSATION_READ_BY = 'conversation.read_by';
     case CONVERSATION_BOT_HANDOFF = 'conversation.bot_handoff';
     case CONVERSATION_OPENED = 'conversation.opened';
     case CONVERSATION_RESOLVED = 'conversation.resolved';

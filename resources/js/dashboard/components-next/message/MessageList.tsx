@@ -4,12 +4,15 @@ import type { ReactNode, UIEventHandler } from 'react';
 import { fromUnixTime, isToday } from 'date-fns';
 
 import type { GroupMember } from 'dashboard/conversation/groupMembersApi';
+import type { ConversationReader } from 'dashboard/conversation/readersApi';
 import type { ConversationMessage } from 'dashboard/conversation/types';
 import { needsTimeDivider, resolveGroupPositions } from 'shared/helpers/messageGrouping';
 import type { GroupableMessage } from 'shared/helpers/messageGrouping';
 import { messageStamp, messageTimestamp } from 'shared/helpers/timeHelper';
 
 import Message from './Message';
+import SeenBy from './SeenBy';
+import { placeReadMarkers } from './helpers/readMarkers';
 import { MESSAGE_STATUS, MESSAGE_TYPES } from './constants';
 import type { MessageAttachment } from './helpers/attachments';
 import { createReactorNameResolver } from './helpers/reactions';
@@ -48,10 +51,15 @@ interface MessageListProps {
     onForward?: (message: ConversationMessage) => void;
     onCreateCannedResponse?: (message: ConversationMessage) => void;
     onTranslate?: (message: ConversationMessage) => void;
+    onMakeSticker?: (message: ConversationMessage) => void;
     onJumpToMessage?: (messageId: number) => void;
     // Danh bạ hội thoại nhóm: đặt tên cho người thả cảm xúc chưa từng nhắn tin.
     groupMembers?: readonly GroupMember[];
+    // Người bên kia đã đọc tới đâu: ảnh nhỏ dưới tin cuối mỗi người đã đọc.
+    readers?: readonly ConversationReader[];
 }
+
+const NO_READERS: readonly ConversationReader[] = [];
 
 const NO_GROUP_MEMBERS: readonly GroupMember[] = [];
 
@@ -122,14 +130,17 @@ const MessageList = forwardRef<HTMLUListElement, MessageListProps>(function Mess
         onForward,
         onCreateCannedResponse,
         onTranslate,
+        onMakeSticker,
         onJumpToMessage,
         groupMembers = NO_GROUP_MEMBERS,
+        readers = NO_READERS,
     },
     ref,
 ) {
     // Một sự kiện cuộc gọi một mục: tin bắt đầu đã có thẻ kết thúc thì không vẽ, kể cả khi gộp cụm.
     const visibleMessages = useMemo(() => withoutSupersededStartNotices(withoutHiddenActivities(messages)), [messages]);
     const groupPositions = useMemo(() => resolveGroupPositions(visibleMessages.map(toGroupableMessage)), [visibleMessages]);
+    const readMarkers = useMemo(() => placeReadMarkers(visibleMessages, readers), [visibleMessages, readers]);
     const resolveReactorName = useMemo(
         () => createReactorNameResolver(messages, groupMembers),
         [messages, groupMembers],
@@ -172,8 +183,10 @@ const MessageList = forwardRef<HTMLUListElement, MessageListProps>(function Mess
                         onForward={onForward}
                         onCreateCannedResponse={onCreateCannedResponse}
                         onTranslate={onTranslate}
+                        onMakeSticker={onMakeSticker}
                         onJumpToMessage={onJumpToMessage}
                     />
+                    {readMarkers.has(message.id) && <SeenBy readers={readMarkers.get(message.id)!} />}
                 </Fragment>
             ))}
             {after}

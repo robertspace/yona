@@ -11,6 +11,7 @@ use App\Services\MessengerPersonal\OutboundActions as MessengerPersonalOutboundA
 use App\Services\Widget\WidgetOutboundActions;
 use App\Services\Yona\YonaGroupMembers;
 use App\Services\Yona\YonaOutboundActions;
+use App\Services\Yona\YonaReadReceipts;
 use App\Services\Zalo\ZaloGroupMembers;
 use App\Services\Zalo\ZaloOutboundActions;
 use App\Services\Zalo\ZaloStickerCatalog;
@@ -43,6 +44,11 @@ class ChannelActionRegistry
         'Channel::MessengerPersonal' => MessengerPersonalOutboundActions::class,
     ];
 
+    /** Kênh báo "đã xem" qua lại giữa hai phía. @var array<string, class-string<ChannelReadReceipts>> */
+    private const READ_RECEIPT_DRIVERS = [
+        'Channel::Yona' => YonaReadReceipts::class,
+    ];
+
     /** Sticker gốc của nền tảng. Kho Yona không theo kênh nên không nằm ở đây (xem StickerLibrary). @var array<string, class-string<StickerCatalog>> */
     private const STICKER_CATALOGS = [
         'Channel::Zalo' => ZaloStickerCatalog::class,
@@ -65,6 +71,13 @@ class ChannelActionRegistry
     public static function messageRequestsFor(Inbox $inbox): ?ChannelMessageRequests
     {
         $driver = self::MESSAGE_REQUEST_DRIVERS[$inbox->channel_type] ?? null;
+
+        return $driver === null ? null : app($driver);
+    }
+
+    public static function readReceiptsFor(Inbox $inbox): ?ChannelReadReceipts
+    {
+        $driver = self::READ_RECEIPT_DRIVERS[$inbox->channel_type] ?? null;
 
         return $driver === null ? null : app($driver);
     }

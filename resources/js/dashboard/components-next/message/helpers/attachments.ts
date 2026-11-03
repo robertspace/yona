@@ -23,6 +23,13 @@ export interface MessageAttachment {
     sender?: Record<string, unknown> | null;
 }
 
+// Tin có đúng một ảnh: sao chép ảnh, làm sticker từ ảnh. Lưới nhiều ảnh dùng menu gốc của từng ảnh.
+export function singleImageUrl(attachments: readonly MessageAttachment[] | null | undefined): string | null {
+    const images = (attachments ?? []).filter(attachment => attachment.file_type === ATTACHMENT_TYPES.IMAGE);
+
+    return images.length === 1 ? (images[0].data_url ?? null) : null;
+}
+
 export const BUBBLE_NAMES = {
     TEXT: 'text',
     IMAGE: 'image',
