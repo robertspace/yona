@@ -580,6 +580,29 @@ class Attachment extends Model
         return $this->hasFile() ? $this->signedFileUrl(null) : '';
     }
 
+    // Link ký trên chính site cho mọi đính kèm tải được, kể cả chỉ trỏ ra URL ngoài
+    // (sticker kênh, kho sticker trên kho ngoài): bên nhận chỉ tin một host rồi đi theo chuyển hướng.
+    public function linkUrl(): string
+    {
+        return $this->hasFile() || filled($this->external_url) ? $this->signedFileUrl(null) : '';
+    }
+
+    public function linkFilename(): string
+    {
+        return $this->filename
+            ?: (rawurldecode(basename((string) ($this->path ?: parse_url((string) $this->external_url, PHP_URL_PATH)))) ?: 'attachment');
+    }
+
+    // Nơi link ký chuyển tới: tệp đã lưu, không có thì URL ngoài của chính bản ghi.
+    public function linkTarget(): ?string
+    {
+        if ($this->hasFile()) {
+            return Storage::disk($this->disk)->url((string) $this->path);
+        }
+
+        return filled($this->external_url) ? (string) $this->external_url : null;
+    }
+
     // `blob.url` của gốc: URL dịch vụ đĩa ký HẠN 5 phút, dành cho bên thứ ba tải
     // về (redirect không đi qua được ở nhiều nền tảng).
     public function downloadUrl(): string
@@ -594,7 +617,7 @@ class Attachment extends Model
             'token' => self::fileToken((int) $this->id, $expiresAt, $this->storedFileVersion()),
             // Mã hoá trước: bộ dựng URL của Laravel để nguyên `%`, `#`, `?` trong tham số, nên tên tệp như
             // "giảm giá 20%.xlsx" ra link hỏng. Mã hoá hai lần rồi bộ dựng gỡ một lần thành đúng một lần.
-            'filename' => rawurlencode((string) $this->filename),
+            'filename' => rawurlencode($this->linkFilename()),
         ]);
     }
 
