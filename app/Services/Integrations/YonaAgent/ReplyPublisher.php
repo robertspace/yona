@@ -3,6 +3,8 @@
 namespace App\Services\Integrations\YonaAgent;
 
 use App\Builders\Messages\MessageBuilder;
+use App\Models\Conversation;
+use App\Models\Message;
 use App\Services\Conversations\TypingStatusManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -80,12 +82,15 @@ class ReplyPublisher
         }
 
         try {
-            $mentions = $this->groupMembers->mentionedIn($conversation, $content);
+            $contentAttributes = array_filter([
+                'mentions' => $this->groupMembers->mentionedIn($conversation, $content),
+                'in_reply_to' => $this->repliedMessageId($conversation, $reply),
+            ]);
 
             $this->attachments->withUploads($files, fn (array $uploads) => (new MessageBuilder($assistant, $conversation, [
                 'content' => $content,
                 'attachments' => $uploads,
-                ...($mentions !== [] ? ['content_attributes' => ['mentions' => $mentions]] : []),
+                ...($contentAttributes !== [] ? ['content_attributes' => $contentAttributes] : []),
             ]))->perform());
         } catch (Throwable $error) {
             Cache::forget($this->postedKey($messageId));
@@ -98,6 +103,23 @@ class ReplyPublisher
         }
 
         Log::info('[YonaAgent] reply posted', ['conversation' => $key, 'message' => $messageId, 'permission' => $permission !== null]);
+    }
+
+    /**
+     * Trong nhóm, câu trả lời trích đúng tin người ta hỏi để cả nhóm biết đang trả lời ai. Chat riêng thì không
+     * trích: chỉ có hai người, trích tin nào cũng thừa.
+     *
+     * @param  array<string, mixed>  $reply
+     */
+    private function repliedMessageId(Conversation $conversation, array $reply): ?int
+    {
+        $messageId = ClientMessageId::messageIdOf($reply['replyToClientMessageId'] ?? null);
+
+        if ($messageId === null || ! $this->groupMembers->isGroup($conversation)) {
+            return null;
+        }
+
+        return Message::query()->whereKey($messageId)->where('account_id', $conversation->account_id)->exists() ? $messageId : null;
     }
 
     /**

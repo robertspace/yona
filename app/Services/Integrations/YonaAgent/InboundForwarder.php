@@ -88,7 +88,7 @@ class InboundForwarder
 
         $this->client->call('message.send', [
             'conversationId' => $key,
-            'clientMessageId' => 'yona:'.$stored->id,
+            'clientMessageId' => ClientMessageId::of($stored),
             'chatKind' => $isGroup ? 'group' : 'direct',
             ...($isGroup ? [
                 'mentionsAgent' => $this->mentionsAssistant($conversation, $message),
