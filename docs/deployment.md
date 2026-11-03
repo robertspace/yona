@@ -1812,16 +1812,24 @@ sang kho ngoài `objects` (tiền tố `files/` trong bucket của `OBJECT_STORA
 2. Thêm host của `OBJECT_STORAGE_URL` vào `BRIDGE_FETCH_HOST_ALLOWLIST` của
    zalo-bridge rồi `pm2 startOrReload … --update-env`: `/attachments/...` chuyển
    hướng 302 sang host đó, bridge từ chối host ngoài allowlist nên mọi tệp gửi ra Zalo hỏng.
-3. Đặt `ATTACHMENTS_DISK=objects`, `php artisan config:cache`, `php artisan horizon:terminate`.
-4. Bản ghi cũ vẫn đọc từ disk `public` theo cột `disk` của chúng cho tới khi chuyển.
-5. Chuyển tệp cũ: `php artisan attachments:move-to-object-storage --dry-run` (số bản
+   Messenger bridge có allowlist riêng cùng tên biến trong `services/messenger-bridge/.env`
+   (kiểm cả host sau chuyển hướng): thêm cùng host rồi `supervisorctl restart yona-messenger-bridge`.
+   Yona Agent chỉ nhận link trên `yona.vn` rồi đi theo chuyển hướng, nên đính kèm gửi agent
+   luôn là link ký `/attachments/...` (`Attachment::linkUrl`), không cần cấu hình thêm.
+3. CORS cho bucket (Cloudflare → R2 → bucket → Settings → CORS Policy): cho `https://yona.vn`
+   các phương thức `GET`, `HEAD`. Trình duyệt tải bytes ảnh qua link chuyển hướng sang tên miền
+   bucket (làm sticker từ ảnh, chép ảnh vào clipboard); thiếu CORS là hai tính năng này hỏng.
+   Kiểm: `curl -sI -H "Origin: https://yona.vn" <URL tệp>` phải có `access-control-allow-origin`.
+4. Đặt `ATTACHMENTS_DISK=objects`, `php artisan config:cache`, `php artisan horizon:terminate`.
+5. Bản ghi cũ vẫn đọc từ disk `public` theo cột `disk` của chúng cho tới khi chuyển.
+6. Chuyển tệp cũ: `php artisan attachments:move-to-object-storage --dry-run` (số bản
    ghi, dung lượng, tệp thiếu) rồi chạy thật. Tệp trùng nội dung chỉ đẩy một lần; tệp
    local giữ nguyên và được ghi vào `storage/app/private/object-storage/moved-local-files.txt`.
    Chạy lại chỉ đụng bản ghi còn ở `public`.
-6. Sticker: `php artisan stickers:copy-to-object-storage --dry-run` rồi chạy thật, sau
+7. Sticker: `php artisan stickers:copy-to-object-storage --dry-run` rồi chạy thật, sau
    đó đặt `STICKERS_DISK_DRIVER=s3`, `config:cache`, `horizon:terminate`; chạy lệnh chép
    lần nữa để chép nốt sticker dựng thêm trong lúc chuyển.
-7. Sau 30 ngày (link cũ nằm trong cache trình duyệt vẫn mở được trong lúc giữ):
+8. Sau 30 ngày (link cũ nằm trong cache trình duyệt vẫn mở được trong lúc giữ):
    `php artisan attachments:prune-local --dry-run` rồi chạy thật, xoá tệp local đã
    chuyển mà không còn bản ghi nào dùng.
 
