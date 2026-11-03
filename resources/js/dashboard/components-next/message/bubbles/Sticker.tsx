@@ -20,7 +20,7 @@ export default function StickerBubble() {
     useEffect(() => setHasError(false), [imageUrl]);
 
     return (
-        <BaseBubble className="!bg-transparent !p-0" dataBubbleName="sticker">
+        <BaseBubble bare dataBubbleName="sticker">
             {hasError || imageUrl === '' ? (
                 <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-n-alpha-2 text-n-slate-11">
                     <Icon icon="i-lucide-sticker" />
