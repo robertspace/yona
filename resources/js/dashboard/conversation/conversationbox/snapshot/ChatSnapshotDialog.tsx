@@ -226,7 +226,6 @@ export default function ChatSnapshotDialog({
                         </div>
                     </div>
                     <Segmented
-                        size="sm"
                         appearance="pill"
                         ariaLabel={t('CONVERSATION.SNAPSHOT.THEME')}
                         value={theme}
@@ -240,7 +239,7 @@ export default function ChatSnapshotDialog({
                 <Switch value={hideIdentities} label={t('CONVERSATION.SNAPSHOT.HIDE_IDENTITIES')} onChange={setHideIdentities} />
                 <p
                     aria-live="polite"
-                    className={`mb-0 min-h-5 text-sm ${notice?.tone === 'error' ? 'text-n-ruby-11' : 'text-n-teal-11'}`}
+                    className={`mb-0 empty:hidden text-sm ${notice?.tone === 'error' ? 'text-n-ruby-11' : 'text-n-teal-11'}`}
                 >
                     {notice?.text}
                 </p>
