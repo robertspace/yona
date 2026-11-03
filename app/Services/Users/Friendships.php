@@ -23,6 +23,8 @@ class Friendships
 
     public const STATE_FRIENDS = 'friends';
 
+    public const MUTUAL_PREVIEW_LIMIT = 3;
+
     public function __construct(private readonly UserDirectory $directory) {}
 
     // Gửi lời mời; người kia đã mời mình trước thì coi như chấp nhận luôn.
@@ -103,8 +105,40 @@ class Friendships
     /** @return list<int> */
     public function friendIds(User $user): array
     {
-        return Friendship::query()->accepted()->involving($user->id)->get()
-            ->map(fn (Friendship $friendship) => $friendship->otherUserId($user))
+        return $this->friendIdsOf($user->id);
+    }
+
+    /**
+     * Bạn chung của người xem với một người: tổng số và vài người đầu để hiện mặt.
+     * Chỉ lộ những người người xem vốn đã là bạn, nên không mở danh sách bạn bè của ai.
+     * `$viewerFriendIds` truyền sẵn khi tính cho cả danh sách để khỏi tra lại.
+     *
+     * @param  list<int>|null  $viewerFriendIds
+     * @return array{count: int, people: list<array{user_id: int, name: string, avatar_url: string|null}>}
+     */
+    public function mutualWith(User $viewer, int $otherUserId, ?array $viewerFriendIds = null): array
+    {
+        $mutualIds = array_values(array_diff(
+            array_intersect($viewerFriendIds ?? $this->friendIds($viewer), $this->friendIdsOf($otherUserId)),
+            [$viewer->id, $otherUserId],
+        ));
+
+        $people = $mutualIds === [] ? [] : User::query()->with('avatar')->whereKey($mutualIds)
+            ->orderByRaw('coalesce(display_name, name)')
+            ->limit(self::MUTUAL_PREVIEW_LIMIT)
+            ->get()
+            ->map(fn (User $friend) => ['user_id' => $friend->id, 'name' => $friend->availableName(), 'avatar_url' => $friend->avatarUrl() ?: null])
+            ->values()
+            ->all();
+
+        return ['count' => count($mutualIds), 'people' => $people];
+    }
+
+    /** @return list<int> */
+    private function friendIdsOf(int $userId): array
+    {
+        return Friendship::query()->accepted()->involving($userId)->get(['requester_id', 'addressee_id'])
+            ->map(fn (Friendship $friendship) => $friendship->requester_id === $userId ? $friendship->addressee_id : $friendship->requester_id)
             ->values()
             ->all();
     }
@@ -129,10 +163,12 @@ class Friendships
             ->latest('id')
             ->get();
 
+        $friendIds = $pending->isEmpty() ? [] : $this->friendIds($user);
         $card = fn (Friendship $friendship, User $person) => [
             'id' => $friendship->id,
             'created_at' => $friendship->created_at->toISOString(),
             'person' => $this->directory->card($person),
+            'mutual' => $this->mutualWith($user, $person->id, $friendIds),
         ];
 
         return [

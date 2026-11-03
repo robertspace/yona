@@ -221,7 +221,7 @@ return [
             ],
             'QUIET_HOURS' => [
                 'TITLE' => 'Giờ yên lặng',
-                'NOTE' => 'Mỗi ngày trong khung giờ này Yona không đẩy thông báo ra máy, không gửi email báo tin và không kêu âm báo. Tin vẫn vào hộp thư và chuông như thường. Tạm dừng nhanh bằng nút trong chuông thông báo.',
+                'NOTE' => 'Mỗi ngày trong khung giờ này: không thông báo đẩy, email hay âm báo. Tin vẫn vào hộp thư như thường.',
                 'START' => 'Từ',
                 'END' => 'Đến',
             ],

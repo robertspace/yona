@@ -1,5 +1,6 @@
 import { deleteJson, getJson, postJson } from 'dashboard/helper/apiClient';
 import type { Person } from 'shared/people/person';
+import type { MutualFriends } from 'shared/people/MutualFriends';
 
 export type FriendshipState = 'none' | 'outgoing' | 'incoming' | 'friends';
 
@@ -7,6 +8,7 @@ export interface FriendRequest {
     id: number;
     created_at: string;
     person: Person;
+    mutual: MutualFriends;
 }
 
 export interface PendingFriendRequests {
@@ -19,6 +21,7 @@ export interface FriendshipProfile {
     state: FriendshipState;
     friendship_id: number | null;
     friends_since: string | null;
+    mutual: MutualFriends;
 }
 
 const FRIENDSHIPS_URL = '/api/v1/friendships';

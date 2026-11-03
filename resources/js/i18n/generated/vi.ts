@@ -6280,6 +6280,13 @@ const messages: Record<string, unknown> = {
             "EMPTY": "Không có lời mời nào đang chờ.",
             "ERROR": "Chưa làm được. Bạn hãy thử lại."
         },
+        "MUTUAL": {
+            "TITLE": "Bạn chung",
+            "COUNT": "{count} bạn chung",
+            "ONE": "{first} là bạn chung",
+            "TWO": "{first} và {second} là bạn chung",
+            "MANY": "{first}, {second} và {rest} người khác là bạn chung"
+        },
         "PROFILE": {
             "CLOSE": "Đóng",
             "MESSAGE": "Nhắn tin",

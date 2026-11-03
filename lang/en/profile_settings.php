@@ -219,7 +219,7 @@ return [
             ],
             'QUIET_HOURS' => [
                 'TITLE' => 'Quiet hours',
-                'NOTE' => 'Every day during these hours Yona sends no push notifications or emails and plays no sound. Messages still arrive in your inbox and the bell. Pause quickly from the notification bell.',
+                'NOTE' => 'Every day during these hours: no push, email or sound. Messages still arrive in your inbox.',
                 'START' => 'From',
                 'END' => 'To',
             ],

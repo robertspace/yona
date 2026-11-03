@@ -9,6 +9,8 @@ import NextButton from 'dashboard/components-next/button/Button';
 import Avatar from 'dashboard/components-next/avatar/Avatar';
 import AuthShell, { authCard } from 'v3/components/AuthShell';
 import { BrandMark } from '../../components/BrandMark';
+import MutualFriendsLine from 'shared/people/MutualFriends';
+import type { MutualFriends } from 'shared/people/MutualFriends';
 
 type LinkState = 'self' | 'none' | 'outgoing' | 'incoming' | 'friends';
 
@@ -16,13 +18,14 @@ interface FriendLinkPageProps extends SharedPageProps {
     username: string;
     person: { name: string; username: string; avatar_url: string | null; avatar_seed: string } | null;
     state: LinkState | null;
+    mutual: MutualFriends | null;
 }
 
 const PERSON_AVATAR_SIZE_PX = 88;
 
 // Trang mở link hoặc quét mã QR kết bạn (/@username), cùng khung với trang mời vào nhóm.
 export default function FriendLinkIndex() {
-    const { username, person, state, flash } = usePage<FriendLinkPageProps>().props;
+    const { username, person, state, mutual, flash } = usePage<FriendLinkPageProps>().props;
     const [busyAction, setBusyAction] = useState<'friend' | 'message' | null>(null);
 
     useEffect(() => {
@@ -66,6 +69,7 @@ export default function FriendLinkIndex() {
                         <h1 className="m-0 max-w-full text-2xl font-semibold break-words text-n-slate-12">{person.name}</h1>
                         <p className="m-0 max-w-full text-sm break-all text-n-slate-11">@{person.username}</p>
                         <p className="m-0 mt-2 text-sm text-n-slate-11">{stateMessage(state, person.name)}</p>
+                        {mutual ? <MutualFriendsLine mutual={mutual} stacked className="mt-2 max-w-full" /> : null}
 
                         <div className="flex flex-col gap-3 w-full mt-5">
                             {state === null ? (

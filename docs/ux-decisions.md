@@ -295,3 +295,10 @@ Founder chốt: tính năng dành cho đội ngũ doanh nghiệp (nhân viên, t
 - **Khách chưa có tài khoản** thấy "Tạo tài khoản để kết bạn" / "Tôi đã có tài khoản"; đăng nhập (hoặc đăng ký rồi chọn @username) xong quay lại đúng trang đó để bấm Kết bạn. Không tự gửi lời mời thay người dùng sau khi đăng nhập.
 - **Riêng tư:** trang chỉ lộ tên, ảnh và @username, đúng những gì ô tìm người đã trả cho mọi người dùng; không có giới thiệu, ngày tham gia hay bạn bè. Trang gắn `noindex` để máy tìm kiếm không gom danh bạ. Link sai hoặc người đã đổi @username thì báo "Không tìm thấy người này" và xin link mới.
 - Lời báo sao chép nằm ngay trong hộp (dưới link), không dùng toast vì toast nằm dưới lớp hộp thoại.
+
+## Bạn chung (04/11/2026)
+
+- **Bạn chung hiện ở nơi cần quyết định có nhận lời một người hay không:** dòng lời mời kết bạn (đã nhận và đã gửi), hồ sơ người dùng Yona (dưới @username) và trang link kết bạn `/@username` khi đã đăng nhập. Hiện mặt tối đa 3 người chồng lên nhau và câu "Lan và Minh là bạn chung" / "Lan, Minh và 3 người khác là bạn chung".
+- **Trong danh sách lời mời, có bạn chung thì dòng phụ là "2 bạn chung"** thay cho "Muốn kết bạn với bạn": tiêu đề nhóm đã nói đây là lời mời, và điện thoại chỉ đủ chỗ cho một ý.
+- **Chỉ lộ người mà người xem vốn đã là bạn**, không mở danh sách bạn bè của ai; khách chưa đăng nhập không thấy bạn chung.
+- Trang căn giữa (link kết bạn) xếp mặt ở trên, câu ở dưới, căn giữa; hồ sơ xếp cùng một hàng.
