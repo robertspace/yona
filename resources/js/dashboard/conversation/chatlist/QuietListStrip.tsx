@@ -5,11 +5,14 @@ import Icon from 'dashboard/components-next/icon/Icon';
 export default function QuietListStrip({
     icon,
     label,
+    detail,
     ariaLabel,
     onClick,
 }: {
     icon: string;
     label: string;
+    // Giờ hẹn, lúc đã đợi: luôn hiện đủ, tên dài thì phần tên bị cắt trước.
+    detail: string;
     ariaLabel: string;
     onClick: () => void;
 }) {
@@ -22,8 +25,9 @@ export default function QuietListStrip({
                 onClick={onClick}
             >
                 <Icon icon={icon} className="size-4 shrink-0 text-n-amber-11" />
-                <span className="flex-1 min-w-0 text-[13px] leading-5 truncate">{label}</span>
-                <Icon icon="i-lucide-chevron-right" className="size-4 shrink-0" />
+                <span className="min-w-0 text-[13px] leading-5 truncate">{label}</span>
+                <span className="shrink-0 -ms-1 text-[13px] leading-5 tabular-nums">· {detail}</span>
+                <Icon icon="i-lucide-chevron-right" className="size-4 shrink-0 ms-auto" />
             </button>
         </div>
     );

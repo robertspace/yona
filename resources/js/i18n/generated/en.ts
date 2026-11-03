@@ -3558,8 +3558,8 @@ const messages: Record<string, unknown> = {
             "ALL_DONE": "Nobody is waiting on you any more. Nice and tidy!"
         },
         "AWAITING_THEIR_REPLY": {
-            "STRIP_ONE": "Waiting on {name} · {time}",
-            "STRIP_MANY": "Waiting on {count} people · {time}",
+            "STRIP_ONE": "Waiting on {name}",
+            "STRIP_MANY": "Waiting on {count} people",
             "OPEN": "Show the people you are waiting on",
             "HEADING": "Waiting on them",
             "HINT": "Questions or requests you sent that have gone unanswered for over 4 hours. They leave the list once answered.",
@@ -3594,8 +3594,9 @@ const messages: Record<string, unknown> = {
             "TODAY_AT": "today {time}",
             "TOMORROW_AT": "tomorrow {time}",
             "REMIND_AT": "Remind {time}",
-            "STRIP_ONE": "Reminder for {name} · {time}",
-            "STRIP_MANY": "{count} conversations with reminders · next {time}",
+            "STRIP_ONE": "Reminder for {name}",
+            "STRIP_MANY": "{count} conversations with reminders",
+            "STRIP_EARLIEST": "next {time}",
             "OPEN": "See conversations with reminders",
             "HEADING": "Reminders",
             "HINT": "Each conversation comes back to the top of your inbox at its time. Use ⋯ on a card to change or cancel.",
