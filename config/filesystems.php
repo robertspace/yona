@@ -1,5 +1,21 @@
 <?php
 
+// Một kho lưu trữ ngoài tương thích S3 (R2, S3…) dùng chung cho mọi disk ngoài:
+// khoá, bucket, endpoint và tên miền công khai khai một lần, mỗi disk chỉ khác tiền tố.
+$objectStorage = [
+    'driver' => 's3',
+    'key' => env('OBJECT_STORAGE_KEY'),
+    'secret' => env('OBJECT_STORAGE_SECRET'),
+    'region' => env('OBJECT_STORAGE_REGION', 'auto'),
+    'bucket' => env('OBJECT_STORAGE_BUCKET'),
+    'endpoint' => env('OBJECT_STORAGE_ENDPOINT'),
+    'url' => env('OBJECT_STORAGE_URL'),
+    'use_path_style_endpoint' => env('OBJECT_STORAGE_USE_PATH_STYLE_ENDPOINT', false),
+    'visibility' => 'public',
+    'throw' => false,
+    'report' => false,
+];
+
 return [
 
     /*
@@ -47,22 +63,22 @@ return [
             'report' => false,
         ],
 
-        // Kho sticker: đổi sang R2/S3 chỉ bằng env (STICKERS_DISK_DRIVER=s3 cùng
-        // bucket/endpoint/key, ROOT là tiền tố trong bucket, URL là tên miền công khai).
-        'stickers' => [
-            'driver' => env('STICKERS_DISK_DRIVER', 'local'),
-            'root' => env('STICKERS_DISK_ROOT', storage_path('app/public/stickers')),
-            'url' => env('STICKERS_DISK_URL', rtrim(env('APP_URL', 'http://localhost'), '/').'/storage/stickers'),
-            'visibility' => 'public',
-            'key' => env('STICKERS_DISK_KEY'),
-            'secret' => env('STICKERS_DISK_SECRET'),
-            'region' => env('STICKERS_DISK_REGION', 'auto'),
-            'bucket' => env('STICKERS_DISK_BUCKET'),
-            'endpoint' => env('STICKERS_DISK_ENDPOINT'),
-            'use_path_style_endpoint' => env('STICKERS_DISK_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => false,
-            'report' => false,
-        ],
+        // Kho tệp ngoài, tiền tố `files` trong bucket. Khai env chưa làm đổi chỗ lưu:
+        // chỉ đọc/ghi khi code chọn disk này.
+        'objects' => [...$objectStorage, 'root' => 'files'],
+
+        // Kho sticker: STICKERS_DISK_DRIVER=s3 chuyển sang kho ngoài dùng chung,
+        // tiền tố `stickers` trong bucket; mặc định vẫn nằm trên đĩa.
+        'stickers' => env('STICKERS_DISK_DRIVER', 'local') === 's3'
+            ? [...$objectStorage, 'root' => 'stickers']
+            : [
+                'driver' => 'local',
+                'root' => storage_path('app/public/stickers'),
+                'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage/stickers',
+                'visibility' => 'public',
+                'throw' => false,
+                'report' => false,
+            ],
 
         's3' => [
             'driver' => 's3',

@@ -1717,7 +1717,7 @@ như ảnh gốc, trong suốt 1 bit, dùng làm đính kèm cho kênh khai `out
 Zalo khai `outbound_custom_sticker`: sticker kho đi loại tin sticker tự tạo của
 Zalo (cỡ gọn như sticker gốc, không bị phóng to như ảnh), Zalo **tự tải**
 `static.png` và `sticker.webp` qua URL công khai của disk `stickers`
-(`APP_URL/storage/stickers/…` hoặc `STICKERS_DISK_URL`). Vì vậy URL đó phải là
+(`APP_URL/storage/stickers/…` hoặc `OBJECT_STORAGE_URL/stickers/…`). Vì vậy URL đó phải là
 `https` truy cập được từ Internet, và host của nó phải nằm trong allowlist của
 bridge (`LARAVEL_BASE_URL` hoặc `BRIDGE_FETCH_HOST_ALLOWLIST`), nếu không tin
 sticker báo lỗi tải ảnh. Dev chạy `localhost` thì Zalo không tải được ảnh: thử
@@ -1785,13 +1785,14 @@ khác.
 1. Trên máy dev: `composer require league/flysystem-aws-s3-v3` (driver s3 chưa có
    trong `vendor`), commit `composer.json` + `composer.lock`, deploy như thường.
    Đừng chạy composer trên server: `deploy.sh` dừng khi working tree bẩn.
-2. Chép nguyên cây thư mục hiện có lên bucket dưới tiền tố `STICKERS_DISK_ROOT`
+2. Chép nguyên cây thư mục hiện có lên bucket dưới tiền tố `stickers/`
    (giữ nguyên `<2 ký tự>/<hash>/...`). Tin cũ lưu đường dẫn tương đối, URL dựng
    lúc đọc, nên chép đủ là tin cũ vẫn hiện đúng.
-3. Điền `STICKERS_DISK_*` trong `.env` theo mẫu `.env.example`: `STICKERS_DISK_DRIVER=s3`,
-   `BUCKET`, `ENDPOINT`, `KEY`, `SECRET`, `REGION=auto`; `STICKERS_DISK_URL` là
-   tên miền công khai của bucket, **không** kèm `ROOT` (Laravel tự nối).
-4. Thêm host của `STICKERS_DISK_URL` vào `BRIDGE_FETCH_HOST_ALLOWLIST` trong
+3. Điền `OBJECT_STORAGE_*` trong `.env` theo mẫu `.env.example` (kho ngoài dùng chung
+   cho tệp và sticker): `BUCKET`, `ENDPOINT`, `KEY`, `SECRET`, `REGION=auto`;
+   `OBJECT_STORAGE_URL` là tên miền công khai của bucket, **không** kèm tiền tố
+   (Laravel tự nối). Rồi đặt `STICKERS_DISK_DRIVER=s3`.
+4. Thêm host của `OBJECT_STORAGE_URL` vào `BRIDGE_FETCH_HOST_ALLOWLIST` trong
    `services/zalo-bridge/.env` rồi nạp lại bridge bằng `pm2 startOrReload …
    --update-env` (lệnh ở mục 6; `pm2 restart` không đọc lại `.env`). Sticker gửi
    ra Zalo mang thẳng URL của disk sticker và bridge từ chối URL có host ngoài
