@@ -78,6 +78,7 @@ interface MessageProps {
     onCreateCannedResponse?: (message: ConversationMessage) => void;
     onTranslate?: (message: ConversationMessage) => void;
     onMakeSticker?: (message: ConversationMessage) => void;
+    onSnapshot?: (message: ConversationMessage) => void;
     onJumpToMessage?: (messageId: number) => void;
 }
 
@@ -145,6 +146,7 @@ export default function Message({
     onCreateCannedResponse,
     onTranslate,
     onMakeSticker,
+    onSnapshot,
     onJumpToMessage,
 }: MessageProps) {
     const messageType = message.message_type;
@@ -288,6 +290,7 @@ export default function Message({
         onCreateCannedResponse: onCreateCannedResponse ? () => onCreateCannedResponse(message) : undefined,
         onTranslate: onTranslate ? () => onTranslate(message) : undefined,
         onMakeSticker: onMakeSticker ? () => onMakeSticker(message) : undefined,
+        onSnapshot: onSnapshot ? () => onSnapshot(message) : undefined,
         onJumpToMessage,
     };
 
