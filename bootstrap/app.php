@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureAccountRole;
 use App\Http\Middleware\ExpireIdleSuperAdminSession;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RedirectHiddenPages;
+use App\Http\Middleware\RejectFailedUploads;
 use App\Http\Middleware\SetCurrentAccount;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\StartSession;
@@ -51,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             SetLocale::class,
+            RejectFailedUploads::class,
             HandleInertiaRequests::class,
             TrackUserSessionActivity::class,
             ExpireIdleSuperAdminSession::class,
@@ -63,7 +65,7 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         // Widget/Platform API cũng phải nói đúng ngôn ngữ của tài khoản.
-        $middleware->api(append: [SetLocale::class]);
+        $middleware->api(append: [SetLocale::class, RejectFailedUploads::class]);
 
         // Tin đến từ kênh ngoài vẫn được nhận trong lúc deploy: controller chỉ xác thực rồi
         // xếp job, còn nếu trả 503 thì nền tảng/bridge lùi lịch gửi lại tới vài phút.
