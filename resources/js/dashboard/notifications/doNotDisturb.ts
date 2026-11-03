@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { usePage } from '@inertiajs/react';
 
 import { putJson } from 'dashboard/helper/apiClient';
+import { settingsHomeUrl } from 'dashboard/settings/shell/settingsPages';
 import type { UISettings } from 'dashboard/composables/useUISettings';
 import type { SharedPageProps } from '../../types';
 
@@ -76,17 +77,15 @@ export function nextMorning(): Date {
     return morning;
 }
 
-// "Đổi giờ" trong chuông mở Cài đặt dạng lớp phủ (không theo neo #), nên thẻ giờ yên lặng tự cuộn tới khi được gọi.
-let quietHoursRevealRequested = false;
+// Cài đặt mở dạng lớp phủ (không theo neo #): tham số này bảo thẻ giờ yên lặng tự cuộn tới, kể cả khi mở thẳng link.
+const QUIET_HOURS_FOCUS_QUERY = 'focus=quiet-hours';
 
-export function requestQuietHoursReveal(): void {
-    quietHoursRevealRequested = true;
+export function quietHoursSettingsUrl(accountId: number): string {
+    return `${settingsHomeUrl(accountId)}?${QUIET_HOURS_FOCUS_QUERY}`;
 }
 
-export function takeQuietHoursReveal(): boolean {
-    const requested = quietHoursRevealRequested;
-    quietHoursRevealRequested = false;
-    return requested;
+export function isQuietHoursFocused(pageUrl: string): boolean {
+    return pageUrl.includes(QUIET_HOURS_FOCUS_QUERY);
 }
 
 // Một bản dùng chung cho chuông, cài đặt và âm báo: đổi ở đâu thì chỗ khác thấy ngay, không chờ tải lại trang.

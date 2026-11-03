@@ -3,9 +3,8 @@ import type { ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
 
 import FilterChip from 'dashboard/conversation/chatlist/FilterChip';
-import { settingsHomeUrl } from 'dashboard/settings/shell/settingsPages';
 import { getLocale, t } from '../../../i18n';
-import { minutesFromNow, nextMorning, requestQuietHoursReveal, useDoNotDisturb, type DoNotDisturbState } from '../doNotDisturb';
+import { minutesFromNow, nextMorning, quietHoursSettingsUrl, useDoNotDisturb, type DoNotDisturbState } from '../doNotDisturb';
 
 const PAUSE_CHOICES = [
     { labelKey: 'INBOX.DO_NOT_DISTURB.FOR_30_MINUTES', until: () => minutesFromNow(30) },
@@ -69,12 +68,9 @@ export default function DoNotDisturbControl({ accountId, onNavigate }: { account
                 className="mx-4 mb-2"
                 quietHoursAction={
                     <Link
-                        href={`${settingsHomeUrl(accountId)}?focus=quiet-hours`}
+                        href={quietHoursSettingsUrl(accountId)}
                         className={STATUS_ACTION_CLASS}
-                        onClick={() => {
-                            requestQuietHoursReveal();
-                            onNavigate();
-                        }}
+                        onClick={onNavigate}
                     >
                         {t('INBOX.DO_NOT_DISTURB.EDIT_QUIET_HOURS')}
                     </Link>

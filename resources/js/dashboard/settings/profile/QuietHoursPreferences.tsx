@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { usePage } from '@inertiajs/react';
 
 import { t } from '../../../i18n';
 import ToggleSwitch from 'dashboard/components-next/switch/Switch';
@@ -8,7 +9,7 @@ import { DoNotDisturbStatus } from 'dashboard/notifications/components/DoNotDist
 import {
     browserTimeZone,
     DEFAULT_QUIET_HOURS,
-    takeQuietHoursReveal,
+    isQuietHoursFocused,
     useDoNotDisturb,
     type QuietHours,
 } from 'dashboard/notifications/doNotDisturb';
@@ -26,10 +27,11 @@ const CLOCK_OPTIONS = Array.from({ length: (24 * 60) / STEP_MINUTES }, (_, index
 export default function QuietHoursPreferences() {
     const { settings, setQuietHours } = useDoNotDisturb();
     const card = useRef<HTMLDivElement>(null);
+    const isFocused = isQuietHoursFocused(usePage().url);
 
     useEffect(() => {
-        if (takeQuietHoursReveal()) card.current?.scrollIntoView({ block: 'center' });
-    }, []);
+        if (isFocused) card.current?.scrollIntoView({ block: 'center' });
+    }, [isFocused]);
     const quietHours: QuietHours = settings.quiet_hours ?? { ...DEFAULT_QUIET_HOURS, time_zone: browserTimeZone() };
     // Múi giờ theo máy đang chỉnh: đổi giờ ở đâu thì khung giờ tính theo giờ ở đó.
     const update = (patch: Partial<QuietHours>) => setQuietHours({ ...quietHours, ...patch, time_zone: browserTimeZone() });
