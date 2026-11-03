@@ -24,7 +24,7 @@ final class RoleAttachment
 
     public static function attachUpload(Model $owner, string $role, UploadedFile $file): Attachment
     {
-        $path = $file->store(self::directory($owner, $role), 'public');
+        $path = $file->store(self::directory($owner, $role), Attachment::storageDisk());
 
         return self::persist($owner, $role, [
             'path' => $path,
@@ -44,7 +44,7 @@ final class RoleAttachment
         $extension = pathinfo($filename, PATHINFO_EXTENSION);
         $path = self::directory($owner, $role).'/'.Str::random(40).($extension !== '' ? ".{$extension}" : '');
 
-        Storage::disk('public')->put($path, $contents);
+        Storage::disk(Attachment::storageDisk())->put($path, $contents);
 
         return self::persist($owner, $role, [
             'path' => $path,
@@ -76,7 +76,7 @@ final class RoleAttachment
             ...$attributes,
             'account_id' => $owner instanceof Account ? $owner->getKey() : $owner->getAttribute('account_id'),
             'file_type' => Attachment::fileTypeFor($attributes['content_type'] ?? null),
-            'disk' => 'public',
+            'disk' => Attachment::storageDisk(),
             'role' => $role,
         ]);
     }

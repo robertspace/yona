@@ -41,7 +41,7 @@ trait Avatarable
     public function replaceAvatar(UploadedFile $file): void
     {
         $this->storeAvatarAttachment(
-            path: $file->store($this->avatarDirectory(), 'public'),
+            path: $file->store($this->avatarDirectory(), Attachment::storageDisk()),
             extension: $file->extension(),
             filename: $file->getClientOriginalName(),
             contentType: (string) $file->getMimeType(),
@@ -56,7 +56,7 @@ trait Avatarable
         $storedName = Str::random(40).($extension !== '' ? ".{$extension}" : '');
         $path = $this->avatarDirectory().'/'.$storedName;
 
-        Storage::disk('public')->put($path, $contents);
+        Storage::disk(Attachment::storageDisk())->put($path, $contents);
 
         $this->storeAvatarAttachment(
             path: $path,
@@ -103,7 +103,7 @@ trait Avatarable
             'content_type' => $contentType,
             'byte_size' => $byteSize,
             'path' => $path,
-            'disk' => 'public',
+            'disk' => Attachment::storageDisk(),
         ]);
 
         $this->saveOwnerAfterAvatarChange();

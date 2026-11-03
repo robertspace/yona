@@ -19,6 +19,7 @@ class AttachmentsController extends Controller
         abort_unless(Attachment::fileTokenIsValid($token, $attachment->id), 403);
         abort_unless($attachment->filename === $filename && $attachment->path !== null, 404);
 
-        return redirect(Storage::disk($attachment->disk)->url($attachment->path), 301);
+        // 302, không 301: trình duyệt cache 301 vĩnh viễn, tệp chuyển disk thì URL đích đổi.
+        return redirect(Storage::disk($attachment->disk)->url($attachment->path), 302);
     }
 }

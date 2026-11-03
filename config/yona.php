@@ -28,6 +28,8 @@ return [
     */
 
     'attachments' => [
+        // Disk nhận tệp mới (`public` trên đĩa, `objects` kho ngoài). Bản ghi cũ đọc theo cột `disk` của nó.
+        'disk' => env('ATTACHMENTS_DISK', 'public'),
         'download_url_ttl' => (int) env('ATTACHMENT_DOWNLOAD_URL_TTL', 300),
         // Chuyển ảnh JPEG XL của kênh sang JPEG để mọi trình duyệt xem được; cần ffmpeg có libjxl.
         'ffmpeg_path' => env('FFMPEG_PATH', 'ffmpeg'),
