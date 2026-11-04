@@ -3568,6 +3568,7 @@ const messages: Record<string, unknown> = {
             "ASK_AGAIN": "Hỏi lại",
             "ASK_AGAIN_TEXT": "Bạn xem giúp mình tin nhắn trên chưa?",
             "DISMISS": "Không đợi nữa",
+            "DISMISS_ALL": "Bỏ hết",
             "DISMISS_ERROR": "Không bỏ được hội thoại khỏi danh sách đang đợi. Vui lòng thử lại."
         },
         "FOCUSED_LIST_BACK": "Quay lại mọi hội thoại",
@@ -11194,6 +11195,14 @@ const messages: Record<string, unknown> = {
             "PROFILE_SECTION": {
                 "TITLE": "Hồ sơ cá nhân",
                 "NOTE": "Địa chỉ email của bạn là danh tính của bạn và được sử dụng để đăng nhập."
+            },
+            "REPLY_STRIPS": {
+                "TITLE": "Nhắc trả lời",
+                "NOTE": "Dải nhắc ở đầu danh sách hội thoại. Mặc định tắt, cần thì bật.",
+                "AWAITING_REPLY": "Người chờ bạn trả lời",
+                "AWAITING_REPLY_NOTE": "Ai nhắn cho bạn mà hơn 1 giờ chưa được đáp.",
+                "AWAITING_THEIR_REPLY": "Người bạn đang đợi",
+                "AWAITING_THEIR_REPLY_NOTE": "Câu hỏi bạn gửi mà hơn 4 giờ chưa được đáp."
             },
             "SEND_MESSAGE": {
                 "TITLE": "Phím nóng để gửi tin nhắn",

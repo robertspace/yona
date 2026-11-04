@@ -23,10 +23,12 @@ export default function AwaitingTheirReplyStrip({
     conversations,
     isOpen,
     onToggle,
+    onDismissAll,
 }: {
     conversations: Conversation[];
     isOpen: boolean;
     onToggle: () => void;
+    onDismissAll: (() => void) | null;
 }) {
     if (isOpen) {
         return (
@@ -36,6 +38,7 @@ export default function AwaitingTheirReplyStrip({
                 count={conversations.length}
                 hint={conversations.length ? t('CHAT_LIST.AWAITING_THEIR_REPLY.HINT') : t('CHAT_LIST.AWAITING_THEIR_REPLY.EMPTY')}
                 onBack={onToggle}
+                action={onDismissAll ? { label: t('CHAT_LIST.AWAITING_THEIR_REPLY.DISMISS_ALL'), run: onDismissAll } : null}
             />
         );
     }

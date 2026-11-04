@@ -12,6 +12,13 @@ import ColorSchemeToggle from 'dashboard/components-next/color-scheme-toggle/Col
 import { useColorScheme } from 'dashboard/composables/useColorScheme';
 import SettingSelectRow, { SettingRow } from './SettingSelectRow';
 import { UNDO_SEND_CHOICES, UNDO_SEND_UI_SETTINGS_KEY, undoSendSecondsOf } from 'dashboard/conversation/undoSend';
+import {
+    AWAITING_REPLY_STRIP_KEY,
+    AWAITING_THEIR_REPLY_STRIP_KEY,
+    isReplyStripOn,
+    type ReplyStripKey,
+} from 'dashboard/conversation/chatlist/replyStrips';
+import Switch from 'dashboard/components-next/switch/Switch';
 import { deleteJson, parseApiErrorMessage, putForm, putJson } from 'dashboard/helper/apiClient';
 import Dashboard from '../../Dashboard';
 import SettingsWrapper from '../SettingsWrapper';
@@ -42,6 +49,19 @@ import type { DashboardPageProps } from '../../types';
 
 // Port từ dashboard/routes/dashboard/settings/profile/Index.vue — Access token
 // vào theo roadmap; các section còn lại đủ.
+const REPLY_STRIPS: { key: ReplyStripKey; labelKey: string; noteKey: string }[] = [
+    {
+        key: AWAITING_REPLY_STRIP_KEY,
+        labelKey: 'PROFILE_SETTINGS.FORM.REPLY_STRIPS.AWAITING_REPLY',
+        noteKey: 'PROFILE_SETTINGS.FORM.REPLY_STRIPS.AWAITING_REPLY_NOTE',
+    },
+    {
+        key: AWAITING_THEIR_REPLY_STRIP_KEY,
+        labelKey: 'PROFILE_SETTINGS.FORM.REPLY_STRIPS.AWAITING_THEIR_REPLY',
+        noteKey: 'PROFILE_SETTINGS.FORM.REPLY_STRIPS.AWAITING_THEIR_REPLY_NOTE',
+    },
+];
+
 const HOT_KEYS = [
     {
         key: 'enter' as const,
@@ -290,6 +310,23 @@ export default function ProfileSettingsIndex() {
                             }))}
                             onChange={value => void updateSharedUISetting({ [UNDO_SEND_UI_SETTINGS_KEY]: Number(value) })}
                         />
+                    </SectionLayout>
+                    <SectionLayout
+                        title={t('PROFILE_SETTINGS.FORM.REPLY_STRIPS.TITLE')}
+                        description={t('PROFILE_SETTINGS.FORM.REPLY_STRIPS.NOTE')}
+                    >
+                        <div className="flex flex-col gap-4">
+                            {REPLY_STRIPS.map(strip => (
+                                <SettingRow key={strip.key} label={t(strip.labelKey)} description={t(strip.noteKey)}>
+                                    <Switch
+                                        ariaLabel={t(strip.labelKey)}
+                                        className="shrink-0 mt-1"
+                                        value={isReplyStripOn(uiSettings, strip.key)}
+                                        onChange={isOn => void updateSharedUISetting({ [strip.key]: isOn })}
+                                    />
+                                </SettingRow>
+                            ))}
+                        </div>
                     </SectionLayout>
                     <SectionLayout title={t('PROFILE_SETTINGS.FORM.PASSWORD_SECTION.TITLE')}>
                         <ChangePassword />

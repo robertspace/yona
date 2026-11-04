@@ -23,6 +23,14 @@ return [
             'TITLE' => 'Hồ sơ cá nhân',
             'NOTE' => 'Địa chỉ email của bạn là danh tính của bạn và được sử dụng để đăng nhập.',
         ],
+        'REPLY_STRIPS' => [
+            'TITLE' => 'Nhắc trả lời',
+            'NOTE' => 'Dải nhắc ở đầu danh sách hội thoại. Mặc định tắt, cần thì bật.',
+            'AWAITING_REPLY' => 'Người chờ bạn trả lời',
+            'AWAITING_REPLY_NOTE' => 'Ai nhắn cho bạn mà hơn 1 giờ chưa được đáp.',
+            'AWAITING_THEIR_REPLY' => 'Người bạn đang đợi',
+            'AWAITING_THEIR_REPLY_NOTE' => 'Câu hỏi bạn gửi mà hơn 4 giờ chưa được đáp.',
+        ],
         'SEND_MESSAGE' => [
             'TITLE' => 'Phím nóng để gửi tin nhắn',
             'NOTE' => 'Bạn có thể chọn một phím nóng (Enter hoặc Cmd/Ctrl+Enter) dựa trên sở thích viết của bạn.',

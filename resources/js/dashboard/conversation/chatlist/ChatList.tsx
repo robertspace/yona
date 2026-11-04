@@ -303,6 +303,7 @@ export default function ChatList({
                         conversations={awaitingTheirReplies.conversations}
                         isOpen={focusedList === 'awaitingTheirs'}
                         onToggle={() => toggleFocusedList('awaitingTheirs')}
+                        onDismissAll={awaitingTheirReplies.dismissAll}
                     />
                 ) : null}
                 {showsStripOf('reminders') ? (
