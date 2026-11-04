@@ -533,6 +533,11 @@ export function dismissAwaitingReply(accountId: number, conversationId: number):
     return deleteJson(`/api/v1/accounts/${accountId}/conversations/${conversationId}/awaiting_reply`).then(() => undefined);
 }
 
+// "Bỏ hết": mọi người đang chờ thôi chờ, ai nhắn tin mới thì quay lại.
+export function dismissAllAwaitingReplies(accountId: number): Promise<void> {
+    return deleteJson(`/api/v1/accounts/${accountId}/conversations/awaiting_reply`).then(() => undefined);
+}
+
 export interface PinPosition {
     id: number;
     pin_position: number;

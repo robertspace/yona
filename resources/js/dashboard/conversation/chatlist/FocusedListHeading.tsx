@@ -8,12 +8,14 @@ export default function FocusedListHeading({
     count,
     hint,
     onBack,
+    action,
 }: {
     icon: string;
     heading: string;
     count: number;
     hint: string;
     onBack: () => void;
+    action?: { label: string; run: () => void } | null;
 }) {
     return (
         <div className="flex flex-col gap-1 px-4 pb-2">
@@ -30,6 +32,15 @@ export default function FocusedListHeading({
                 <Icon icon={icon} className="size-4 shrink-0 text-n-amber-11" />
                 <h2 className="flex-1 min-w-0 mb-0 text-sm font-semibold truncate text-n-slate-12">{heading}</h2>
                 <span className="shrink-0 rounded-full bg-n-amber-3 px-2 text-xs font-medium leading-5 tabular-nums text-n-amber-11">{count}</span>
+                {action && count > 0 ? (
+                    <button
+                        type="button"
+                        className="shrink-0 h-8 -me-2 px-2 rounded-lg text-xs font-medium text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12 active:scale-[0.97]"
+                        onClick={action.run}
+                    >
+                        {action.label}
+                    </button>
+                ) : null}
             </div>
             <p className="mb-0 text-xs text-n-slate-11">{hint}</p>
         </div>

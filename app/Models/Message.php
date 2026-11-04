@@ -11,12 +11,14 @@ use App\Messaging\Delivery\OutboundOrder;
 use App\Messaging\Reactions\ReactionEmoji;
 use App\Models\Concerns\IndexedForSearch;
 use App\Models\Concerns\SharesRequestModels;
+use App\Services\Email\AutomatedMail;
 use App\Services\Messages\InReplyToMessageBuilder;
 use App\Services\Messages\OutboundMentionsBuilder;
 use App\Services\MessageTemplates\HookExecutionService;
 use App\Support\CurrentExecutedBy;
 use App\Support\LiquidTemplate;
 use App\Support\MessageDrops;
+use App\Support\Messages\OnlyAcknowledges;
 use App\Support\Messages\OutgoingText;
 use Database\Factories\MessageFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -458,6 +460,19 @@ class Message extends Model
     public function isOutgoing(): bool
     {
         return $this->message_type === self::TYPE_OUTGOING;
+    }
+
+    // Tin đến mà người gửi còn đợi mình đáp: không do máy gửi, không chỉ để ghi nhận.
+    public function awaitsReply(): bool
+    {
+        return $this->isIncoming() && ! $this->isFromAutomatedSender() && ! OnlyAcknowledges::in($this->content);
+    }
+
+    public function isFromAutomatedSender(): bool
+    {
+        $serializedMail = data_get($this->content_attributes, 'email');
+
+        return is_array($serializedMail) && AutomatedMail::in($serializedMail);
     }
 
     // MessageFilterHelpers#webhook_sendable? — activity/private không gửi ra ngoài.

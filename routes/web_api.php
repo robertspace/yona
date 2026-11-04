@@ -277,6 +277,7 @@ Route::middleware(['auth.api_token', 'auth', 'account.scope'])
         Route::get('/conversations/awaiting_reply', [AwaitingRepliesController::class, 'index']);
         Route::get('/conversations/awaiting_their_reply', [AwaitingTheirRepliesController::class, 'index']);
         Route::get('/conversations/reminders', [ConversationRemindersController::class, 'index']);
+        Route::delete('/conversations/awaiting_reply', [AwaitingRepliesController::class, 'destroyAll']);
         Route::delete('/conversations/{conversationId}/awaiting_reply', [AwaitingRepliesController::class, 'destroy'])->whereNumber('conversationId');
         Route::delete('/conversations/{conversationId}/awaiting_their_reply', [AwaitingTheirRepliesController::class, 'destroy'])->whereNumber('conversationId');
         // {conversationId} là display_id per-account, không phải khóa chính.

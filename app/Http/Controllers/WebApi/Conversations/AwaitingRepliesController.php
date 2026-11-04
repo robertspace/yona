@@ -7,7 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ConversationResource;
 use App\Models\Account;
 use App\Models\AccountUser;
+use App\Models\Conversation;
 use App\Services\Conversations\AwaitingReply;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -19,13 +21,16 @@ class AwaitingRepliesController extends Controller
 
     public function index(Request $request, Account $account): JsonResponse
     {
-        /** @var AccountUser $accountUser */
-        $accountUser = $request->attributes->get('currentAccountUser');
-        $visibleConversations = (new ConversationFinder($request->user(), $account, $accountUser, ['status' => 'open']))->listScope('all');
-
         return response()->json([
-            'payload' => ConversationResource::collectionFor($this->awaitingReply->in($visibleConversations)),
+            'payload' => ConversationResource::collectionFor($this->awaitingReply->in($this->visibleConversations($request, $account))),
         ]);
+    }
+
+    public function destroyAll(Request $request, Account $account): Response
+    {
+        $this->awaitingReply->dismissAll($this->visibleConversations($request, $account));
+
+        return response()->noContent();
     }
 
     public function destroy(Request $request, Account $account, int $conversationId): Response
@@ -33,5 +38,14 @@ class AwaitingRepliesController extends Controller
         $this->awaitingReply->dismiss($this->fetchConversationForUser($request, $account, $conversationId));
 
         return response()->noContent();
+    }
+
+    /** @return Builder<Conversation> */
+    private function visibleConversations(Request $request, Account $account): Builder
+    {
+        /** @var AccountUser $accountUser */
+        $accountUser = $request->attributes->get('currentAccountUser');
+
+        return (new ConversationFinder($request->user(), $account, $accountUser, ['status' => 'open']))->listScope('all');
     }
 }

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { ICONS } from 'dashboard/icons';
 import { t } from '../../../i18n';
-import { dismissAwaitingReply, fetchAwaitingReplies } from '../api';
+import { dismissAllAwaitingReplies, dismissAwaitingReply, fetchAwaitingReplies } from '../api';
 import { MESSAGE_TYPES } from '../constants';
 import type { Conversation } from '../types';
 import type { ListCardAction } from './ConversationItem';
@@ -20,6 +20,7 @@ export function useAwaitingReplies(): DismissableServerList & { cardActions: Lis
     const list = useDismissableServerList({
         fetch: fetchAwaitingReplies,
         dismiss: dismissAwaitingReply,
+        dismissAll: dismissAllAwaitingReplies,
         isStillListed: isStillAwaiting,
         dismissErrorMessage: t('CHAT_LIST.AWAITING_REPLY.DISMISS_ERROR'),
     });
