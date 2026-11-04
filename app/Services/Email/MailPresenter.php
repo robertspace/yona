@@ -133,6 +133,7 @@ class MailPresenter
             'text_content' => $this->textContent(),
             'to' => $this->to(),
             'auto_reply' => $this->isAutoReply(),
+            'bulk' => $this->isBulk(),
         ];
     }
 
@@ -248,6 +249,14 @@ class MailPresenter
         $autoReply = $this->headerValue('X-Autoreply');
 
         return (filled($autoSubmitted) && $autoSubmitted !== 'no') || $autoReply === 'yes';
+    }
+
+    // Bản tin, danh sách thư gửi hàng loạt (RFC 2369, RFC 2919, Precedence).
+    public function isBulk(): bool
+    {
+        return filled($this->headerValue('List-Unsubscribe'))
+            || filled($this->headerValue('List-Id'))
+            || in_array(strtolower(trim((string) $this->headerValue('Precedence'))), ['bulk', 'list', 'junk'], true);
     }
 
     /**

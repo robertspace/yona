@@ -295,6 +295,7 @@ export default function ChatList({
                         conversations={awaitingReplies.conversations}
                         isOpen={focusedList === 'awaiting'}
                         onToggle={() => toggleFocusedList('awaiting')}
+                        onDismissAll={awaitingReplies.dismissAll}
                     />
                 ) : null}
                 {showsStripOf('awaitingTheirs') ? (

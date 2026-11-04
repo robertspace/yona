@@ -8,11 +8,13 @@ import { usePolledConversations } from './usePolledConversations';
 export interface DismissableServerList {
     conversations: Conversation[];
     dismiss: (conversationId: number) => void;
+    dismissAll: (() => void) | null;
 }
 
 interface DismissableServerListSource {
     fetch: (accountId: number) => Promise<Conversation[]>;
     dismiss: (accountId: number, conversationId: number) => Promise<void>;
+    dismissAll?: (accountId: number) => Promise<void>;
     // Bản trong danh sách đang mở mới hơn bản lấy từ máy chủ: hết thuộc nhóm ở đó thì
     // rời ngay, không đợi lần hỏi kế tiếp.
     isStillListed: (conversation: Conversation) => boolean;
@@ -24,7 +26,7 @@ interface DismissableServerListSource {
 export function useDismissableServerList(source: DismissableServerListSource): DismissableServerList {
     const { accountId, conversations: listedConversations } = useConversation();
     const [dismissedIds, setDismissedIds] = useState<number[]>([]);
-    const { fetch, dismiss: dismissOnServer, isStillListed, dismissErrorMessage } = source;
+    const { fetch, dismiss: dismissOnServer, dismissAll: dismissAllOnServer, isStillListed, dismissErrorMessage } = source;
 
     const fetchForAccount = useCallback(() => fetch(accountId), [fetch, accountId]);
     const listSignature = useMemo(
@@ -34,7 +36,7 @@ export function useDismissableServerList(source: DismissableServerListSource): D
                 .join(','),
         [listedConversations],
     );
-    const { fetched } = usePolledConversations(fetchForAccount, listSignature);
+    const { fetched, refresh } = usePolledConversations(fetchForAccount, listSignature);
 
     // Bản mới từ máy chủ đã phản ánh các lần bỏ trước đó.
     useEffect(() => setDismissedIds([]), [fetched]);
@@ -59,5 +61,16 @@ export function useDismissableServerList(source: DismissableServerListSource): D
         [accountId, dismissOnServer, dismissErrorMessage],
     );
 
-    return { conversations, dismiss };
+    const dismissAllListed = useCallback(() => {
+        if (!dismissAllOnServer) return;
+        setDismissedIds(fetched.map(conversation => conversation.id));
+        dismissAllOnServer(accountId)
+            .then(refresh)
+            .catch(() => {
+                setDismissedIds([]);
+                useAlert(dismissErrorMessage);
+            });
+    }, [accountId, dismissAllOnServer, dismissErrorMessage, fetched, refresh]);
+
+    return { conversations, dismiss, dismissAll: dismissAllOnServer ? dismissAllListed : null };
 }
