@@ -17,10 +17,12 @@ import type { StickerBrowseParams, StickerBrowseResult, StickerItem } from 'dash
 import { ALLOWED_FILE_TYPES } from 'shared/constants/messages';
 import { t } from '../../../i18n';
 
-// Ô soạn một hàng: (+) | ô gõ | emoji | sticker | mic hoặc gửi. Việc ít dùng (tệp, thẻ, câu trả lời
-// mẫu, chữ ký, trích thư) nằm trong menu (+). Mic và gửi chung một chỗ: ô trống thì ghi âm, có nội
-// dung thì gửi. Khung soạn tự quyết nguồn dữ liệu và việc gửi; hàng này chỉ vẽ nút + bảng chọn.
+// Ô soạn một hàng: (+) | ô gõ | emoji | sticker | mic | gửi, mọi nút tròn. Việc ít dùng (tệp, thẻ,
+// câu trả lời mẫu, chữ ký, trích thư) nằm trong menu (+). Khung soạn tự quyết nguồn dữ liệu và việc
+// gửi; hàng này chỉ vẽ nút + bảng chọn.
 const NOTE_SEND_ICON = 'i-lucide-lock';
+// Button gốc bo rounded-lg; ô soạn dùng nút tròn.
+const ROUND_BUTTON_CLASS = '!rounded-full';
 const CANNED_RESPONSE_TRIGGER = '/';
 
 export interface ReplyStickerPicker {
@@ -41,7 +43,6 @@ interface ComposerRowProps {
     children: ReactNode;
     isNote: boolean;
     isEditorDisabled: boolean;
-    isDraftEmpty: boolean;
     showAudioRecorder: boolean;
     // Đang xin quyền micro hoặc đang ghi: nút mic khoá tới khi dừng/huỷ.
     isAudioRecording?: boolean;
@@ -69,7 +70,7 @@ function ComposerMenu({ items }: { items: ComposerMenuItem[] }) {
         <Popover
             align="start"
             trigger={() => (
-                <NextButton type="button" title={t('CONVERSATION.REPLYBOX.MORE_ACTIONS')} icon={ICONS.add} slate faded sm />
+                <NextButton type="button" title={t('CONVERSATION.REPLYBOX.MORE_ACTIONS')} icon={ICONS.add} slate ghost sm className={ROUND_BUTTON_CLASS} />
             )}
             content={({ hide }) => (
                 <div role="menu" className="flex w-60 flex-col p-1">
@@ -102,7 +103,6 @@ export default function ComposerRow({
     children,
     isNote,
     isEditorDisabled,
-    isDraftEmpty,
     showAudioRecorder,
     isAudioRecording = false,
     onStartAudioRecording,
@@ -126,8 +126,7 @@ export default function ComposerRow({
     const fileInputRef = useRef<HTMLInputElement>(null);
     const sendCardRef = useRef<SendCardMenuHandle>(null);
 
-    const canUseRecorder = !isEditorDisabled && showAudioRecorder && Boolean(onStartAudioRecording);
-    const showRecorderInPlaceOfSend = canUseRecorder && isDraftEmpty;
+    const showRecorderButton = !isEditorDisabled && showAudioRecorder && Boolean(onStartAudioRecording);
 
     const menuItems: ComposerMenuItem[] = isEditorDisabled
         ? []
@@ -214,6 +213,7 @@ export default function ComposerRow({
                             slate
                             ghost
                             sm
+                            className={ROUND_BUTTON_CLASS}
                             onClick={() => setShowEmojiPicker(open => !open)}
                         />
                     </div>
@@ -229,6 +229,7 @@ export default function ComposerRow({
                                 slate
                                 ghost
                                 sm
+                                className={ROUND_BUTTON_CLASS}
                             />
                         )}
                         content={({ hide }) => (
@@ -242,30 +243,31 @@ export default function ComposerRow({
                         )}
                     />
                 ) : null}
-                {showRecorderInPlaceOfSend ? (
+                {showRecorderButton ? (
                     <NextButton
                         type="button"
                         title={t('CONVERSATION.REPLYBOX.TIP_AUDIORECORDER_ICON')}
                         icon={ICONS.microphone}
                         slate
-                        faded
+                        ghost
                         sm
+                        className={ROUND_BUTTON_CLASS}
                         disabled={isAudioRecording}
                         aria-pressed={isAudioRecording}
                         onClick={onStartAudioRecording}
                     />
-                ) : (
-                    <NextButton
-                        type="submit"
-                        title={sendButtonText}
-                        aria-label={sendButtonText}
-                        icon={isNote ? NOTE_SEND_ICON : ICONS.send}
-                        sm
-                        color="blue"
-                        disabled={isSendDisabled}
-                        onClick={onSend}
-                    />
-                )}
+                ) : null}
+                <NextButton
+                    type="submit"
+                    title={sendButtonText}
+                    aria-label={sendButtonText}
+                    icon={isNote ? NOTE_SEND_ICON : ICONS.send}
+                    sm
+                    color="blue"
+                    className={ROUND_BUTTON_CLASS}
+                    disabled={isSendDisabled}
+                    onClick={onSend}
+                />
             </div>
             {sendCard ? <SendCardMenu ref={sendCardRef} {...sendCard} /> : null}
             {showEmojiPicker ? (
