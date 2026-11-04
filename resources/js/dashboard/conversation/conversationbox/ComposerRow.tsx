@@ -261,7 +261,7 @@ export default function ComposerRow({
                     type="submit"
                     title={sendButtonText}
                     aria-label={sendButtonText}
-                    icon={isNote ? NOTE_SEND_ICON : ICONS.send}
+                    icon={isNote ? NOTE_SEND_ICON : ICONS.sendHorizontal}
                     sm
                     color="blue"
                     className={ROUND_BUTTON_CLASS}
