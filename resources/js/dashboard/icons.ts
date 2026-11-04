@@ -58,6 +58,7 @@ export const ICONS = {
 
     // Soạn tin
     send: 'i-lucide-send',
+    sendHorizontal: 'i-lucide-send-horizontal',
     attach: 'i-lucide-paperclip',
     emoji: 'i-lucide-smile',
     sticker: 'i-lucide-sticker',
