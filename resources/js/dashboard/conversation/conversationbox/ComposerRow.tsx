@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
 import { ICONS } from 'dashboard/icons';
 
@@ -24,6 +24,8 @@ const NOTE_SEND_ICON = 'i-lucide-lock';
 // Button gốc bo rounded-lg; ô soạn dùng nút tròn.
 const ROUND_BUTTON_CLASS = '!rounded-full';
 const CANNED_RESPONSE_TRIGGER = '/';
+// Khoảng cách giữa ô gõ và cụm nút hai bên.
+const ACTIONS_GAP_PX = 4;
 
 export interface ReplyStickerPicker {
     loadStickers: (params: StickerBrowseParams) => Promise<StickerBrowseResult>;
@@ -125,6 +127,9 @@ export default function ComposerRow({
     const emojiButtonRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const sendCardRef = useRef<SendCardMenuHandle>(null);
+    const rowRef = useRef<HTMLDivElement>(null);
+    const leadingRef = useRef<HTMLDivElement>(null);
+    const trailingRef = useRef<HTMLDivElement>(null);
 
     const showRecorderButton = !isEditorDisabled && showAudioRecorder && Boolean(onStartAudioRecording);
 
@@ -175,6 +180,27 @@ export default function ComposerRow({
                   : []),
           ];
 
+    const hasMenu = menuItems.length > 0;
+
+    // Cụm nút nằm cố định ở đáy hàng; ô gõ chừa lề đúng bằng bề rộng từng cụm. Đổi giữa một hàng và
+    // khung soạn lớn chỉ là đổi lề (CSS chạy hiệu ứng được), nên chữ và nút trượt mượt, không giật.
+    useLayoutEffect(() => {
+        const row = rowRef.current;
+        if (!row) return undefined;
+
+        const spaceFor = (group: HTMLDivElement | null) =>
+            group && group.offsetWidth > 0 ? `${group.offsetWidth + ACTIONS_GAP_PX}px` : '0px';
+        const syncActionSpaces = () => {
+            row.style.setProperty('--composer-leading-space', spaceFor(leadingRef.current));
+            row.style.setProperty('--composer-trailing-space', spaceFor(trailingRef.current));
+        };
+
+        syncActionSpaces();
+        const resizes = new ResizeObserver(syncActionSpaces);
+        [leadingRef.current, trailingRef.current].forEach(group => group && resizes.observe(group));
+        return () => resizes.disconnect();
+    }, [hasMenu]);
+
     const handleEmojiSelect = (selection: PickerSelection) => {
         if (selection.type === 'emoji') {
             onInsertText(selection.value);
@@ -188,9 +214,12 @@ export default function ComposerRow({
     };
 
     return (
-        <div className={`composer-row flex items-end gap-1 py-2 ${isNote ? 'is-note-mode' : ''}`}>
-            {menuItems.length > 0 ? (
-                <div className="composer-row__actions flex min-h-8 flex-none items-center">
+        <div ref={rowRef} className={`composer-row relative py-2 ${isNote ? 'is-note-mode' : ''}`}>
+            {hasMenu ? (
+                <div
+                    ref={leadingRef}
+                    className="composer-row__actions absolute bottom-2 start-0 flex min-h-[var(--editor-min-allowed,2rem)] items-center"
+                >
                     <input
                         ref={fileInputRef}
                         type="file"
@@ -202,8 +231,11 @@ export default function ComposerRow({
                     <ComposerMenu items={menuItems} />
                 </div>
             ) : null}
-            <div className="min-w-0 flex-1">{children}</div>
-            <div className="composer-row__actions flex min-h-8 flex-none items-center gap-1">
+            <div className="composer-row__editor min-w-0">{children}</div>
+            <div
+                ref={trailingRef}
+                className="composer-row__actions absolute bottom-2 end-0 flex min-h-[var(--editor-min-allowed,2rem)] items-center gap-1"
+            >
                 {!isEditorDisabled ? (
                     <div ref={emojiButtonRef} className="flex">
                         <NextButton

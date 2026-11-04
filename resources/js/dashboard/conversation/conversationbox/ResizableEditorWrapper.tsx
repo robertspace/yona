@@ -235,6 +235,7 @@ const ResizableEditorWrapper = forwardRef<ResizableEditorWrapperHandle, Resizabl
                 className="relative resizable-editor-wrapper"
                 style={style}
                 data-editor-overflow={autoGrowOverflow(contentHeight, appliedHeight)}
+                data-editor-pinned={pinnedHeight !== null && pinnedHeight > COMPOSER_MIN_HEIGHT ? '' : undefined}
             >
                 <div
                     role="separator"
