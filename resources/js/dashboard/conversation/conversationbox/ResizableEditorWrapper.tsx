@@ -37,6 +37,16 @@ interface ResizableEditorWrapperProps {
 const cssPixels = (value: string | null | undefined): number => parseFloat(value || '0') || 0;
 
 /**
+ * Phần bao quanh editor (thanh trên, hàng nút, đính kèm…) = wrapper trừ thân editor
+ * ĐANG HIỂN THỊ. Không trừ chiều cao vừa đặt: trong lúc chiều cao còn chạy hiệu ứng
+ * chuyển, hai số lệch nhau, giới hạn tính ra sai và kéo chiều cao nhảy qua lại mãi.
+ */
+function measureSurroundingOf(wrapper: HTMLElement): number {
+    const body = wrapper.querySelector<HTMLElement>(EDITOR_BODY_SELECTOR);
+    return Math.max(0, wrapper.offsetHeight - (body?.offsetHeight ?? 0));
+}
+
+/**
  * Chiều cao nội dung thật của editor, tính cả margin trên của khối đầu và margin
  * dưới của khối cuối (đoạn văn có margin; bỏ qua thì ô luôn thấp hơn nội dung và
  * hiện thanh cuộn ngay cả khi rỗng). KHÔNG dùng `scrollHeight`: ô soạn bị ghim
@@ -96,7 +106,7 @@ const ResizableEditorWrapper = forwardRef<ResizableEditorWrapperHandle, Resizabl
         // Đo phần bao quanh editor (top panel + bottom panel) để trừ khỏi giới hạn.
         const measureSurroundingHeight = useCallback(() => {
             if (!wrapperRef.current) return;
-            setSurroundingHeight(Math.max(0, wrapperRef.current.offsetHeight - appliedHeightRef.current));
+            setSurroundingHeight(measureSurroundingOf(wrapperRef.current));
         }, []);
 
         // Nội dung editor đổi (gõ, dán, xoá, đổi hội thoại, đổi bề rộng khung) →
@@ -112,7 +122,7 @@ const ResizableEditorWrapper = forwardRef<ResizableEditorWrapperHandle, Resizabl
                 frame = window.requestAnimationFrame(() => {
                     const body = wrapper.querySelector<HTMLElement>(EDITOR_BODY_SELECTOR);
                     setContentHeight(body ? measureContentHeight(body) : 0);
-                    setSurroundingHeight(Math.max(0, wrapper.offsetHeight - appliedHeightRef.current));
+                    setSurroundingHeight(measureSurroundingOf(wrapper));
                 });
             };
 
