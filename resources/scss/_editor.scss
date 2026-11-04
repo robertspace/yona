@@ -273,13 +273,13 @@
 }
 
 // Ô soạn một hàng: một dòng chữ (22,4px) đệm 4px hai đầu, vừa khung 32px của nút để chữ thẳng
-// tâm với nút; gõ nhiều dòng thì ô cao lên, nút bám đáy. Ô đã bị kéo cao hơn nội dung thì chữ
-// cũng bám đáy để dòng đang gõ luôn thẳng hàng với nút ("safe" giữ cuộn được khi chữ tràn).
+// tâm với nút. Chữ và nút cùng căn giữa theo chiều dọc, kể cả khi ô bị kéo cao hơn nội dung
+// hay gõ nhiều dòng ("safe" giữ cuộn được khi chữ tràn).
 .composer-row .ProseMirror {
   padding-block: 4px;
   display: flex;
   flex-direction: column;
-  justify-content: safe flex-end;
+  justify-content: safe center;
 
   p,
   p:first-child {
