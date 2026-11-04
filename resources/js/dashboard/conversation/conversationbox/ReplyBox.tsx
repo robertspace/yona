@@ -54,7 +54,7 @@ import ReplyToMessage from './ReplyToMessage';
 import MessageSignatureMissingAlert from './MessageSignatureMissingAlert';
 import ReplyBoxBanner from './ReplyBoxBanner';
 import ReplyTopPanel from './ReplyTopPanel';
-import ReplyBottomPanel from './ReplyBottomPanel';
+import ComposerRow from './ComposerRow';
 import VoiceMessagePreview from './voiceRecorder/VoiceMessagePreview';
 import VoiceRecorderBar from './voiceRecorder/VoiceRecorderBar';
 import UndoSendBar from './UndoSendBar';
@@ -69,7 +69,7 @@ import {
     isVoiceRecordingSupported,
 } from './voiceRecorder/voiceRecording';
 import type { VoiceRecordingError } from './voiceRecorder/voiceRecording';
-import type { ReplyStickerPicker } from './ReplyBottomPanel';
+import type { ReplyStickerPicker } from './ComposerRow';
 import type { CannedCardPayload } from 'dashboard/conversation/composer/SendCardMenu/SendCardMenu';
 
 // Port từ dashboard/components/widgets/conversation/ReplyBox.vue — rút về kênh
@@ -252,7 +252,7 @@ export default function ReplyBox({
         loadStickerSuggestions,
     );
 
-    // Trên thiết bị cảm ứng, placeholder bỏ phần gợi ý phím tắt.
+    // Trên thiết bị cảm ứng, nhãn nút gửi bỏ phần gợi ý phím tắt.
     const isTouchOnly = isTouchOnlyDevice();
     const messagePlaceHolder = isEditorDisabled
         ? t(
@@ -263,8 +263,8 @@ export default function ReplyBox({
                     : 'CONVERSATION.FOOTER.MESSAGING_RESTRICTED_API',
           )
         : isPrivate
-          ? t(isTouchOnly ? 'CONVERSATION.FOOTER.PRIVATE_MSG_INPUT_TOUCH' : 'CONVERSATION.FOOTER.PRIVATE_MSG_INPUT')
-          : t(isTouchOnly ? 'CONVERSATION.FOOTER.MSG_INPUT_TOUCH' : 'CONVERSATION.FOOTER.MSG_INPUT');
+          ? t('CONVERSATION.FOOTER.PRIVATE_MSG_INPUT')
+          : t('CONVERSATION.FOOTER.MSG_INPUT');
 
     const replyButtonLabel = (() => {
         const sendMessageText = isPrivate ? t('CONVERSATION.REPLYBOX.CREATE') : t('CONVERSATION.REPLYBOX.SEND');
@@ -605,8 +605,8 @@ export default function ReplyBox({
         updateUISettings({ [signatureFlagKey(channelType)]: !sendWithSignature });
     };
 
-    const insertEmoji = (emoji: string) => {
-        editorRef.current?.insertText(emoji);
+    const insertText = (text: string) => {
+        editorRef.current?.insertText(text);
     };
 
     // fileUploadMixin.onIndirectFileUpload + attachFile: kiểm size (API inbox =
@@ -750,29 +750,6 @@ export default function ReplyBox({
                     onPick={sendSuggestedSticker}
                     onDismiss={closeStickerSuggestions}
                 />
-                <Editor
-                    ref={editorRef}
-                    pickerBoundaryRef={replyBoxRef}
-                    value={message}
-                    editorId={`reply-${conversationId}-${isPrivate ? REPLY_EDITOR_MODES.NOTE : REPLY_EDITOR_MODES.REPLY}`}
-                    className="input popover-prosemirror-menu"
-                    placeholder={messagePlaceHolder}
-                    disabled={isEditorDisabled}
-                    isPrivate={isOnPrivateNote}
-                    channelType={channelType}
-                    uiSettings={uiSettings}
-                    groupMembers={mentionableMembers}
-                    mentionsEveryone={inboxSupports(inbox, 'outbound_mention_all')}
-                    everyoneMentionLabel={inbox?.everyone_mention_label}
-                    onChange={setMessage}
-                    onFocus={() => setIsFocused(true)}
-                    onBlur={() => setIsFocused(false)}
-                    onSend={onSendReply}
-                    onTypingOn={() => toggleTyping('on')}
-                    onTypingOff={() => toggleTyping('off')}
-                    onSelectCannedCard={setCannedCard}
-                    onAttachFiles={onAttachFiles}
-                />
                 {shouldShowQuotedPreview ? (
                     <ComposerExpandableRegion isExpanded={isExpanded}>
                         <QuotedEmailPreview
@@ -812,37 +789,62 @@ export default function ReplyBox({
                         <MessageSignatureMissingAlert accountId={accountId} className="mb-2" />
                     </ComposerExpandableRegion>
                 ) : null}
+                <ComposerRow
+                    isNote={isPrivate}
+                    isEditorDisabled={isEditorDisabled}
+                    showAudioRecorder={showAudioRecorder}
+                    isAudioRecording={voiceRecorder.status !== 'idle'}
+                    onStartAudioRecording={() => void voiceRecorder.start()}
+                    isSendDisabled={isReplyButtonDisabled}
+                    sendButtonText={replyButtonLabel}
+                    isDraftEmpty={isMessageEmpty && !hasAttachments}
+                    showSignatureToggle={!isEditorDisabled && !isOnPrivateNote && (isAnEmailChannel || sendWithSignature)}
+                    sendWithSignature={sendWithSignature}
+                    showQuotedReplyToggle={shouldShowQuotedReplyToggle}
+                    quotedReplyEnabled={quotedReplyPreference}
+                    onToggleQuotedReply={toggleQuotedReply}
+                    onSend={onSendReply}
+                    onFileUpload={onFileUpload}
+                    onToggleSignature={toggleMessageSignature}
+                    onInsertText={insertText}
+                    stickerPicker={stickerPicker}
+                    sendCard={
+                        isOnPrivateNote
+                            ? null
+                            : {
+                                  accountId,
+                                  conversationDisplayId: conversationId || null,
+                                  onSend: draft => sendStructured(draft.contentType, draft.contentAttributes, draft.content),
+                                  cannedCard,
+                                  onCannedCardConsumed: () => setCannedCard(null),
+                              }
+                    }
+                >
+                    <Editor
+                        ref={editorRef}
+                        pickerBoundaryRef={replyBoxRef}
+                        value={message}
+                        editorId={`reply-${conversationId}-${isPrivate ? REPLY_EDITOR_MODES.NOTE : REPLY_EDITOR_MODES.REPLY}`}
+                        className="input popover-prosemirror-menu"
+                        placeholder={messagePlaceHolder}
+                        disabled={isEditorDisabled}
+                        isPrivate={isOnPrivateNote}
+                        channelType={channelType}
+                        uiSettings={uiSettings}
+                        groupMembers={mentionableMembers}
+                        mentionsEveryone={inboxSupports(inbox, 'outbound_mention_all')}
+                        everyoneMentionLabel={inbox?.everyone_mention_label}
+                        onChange={setMessage}
+                        onFocus={() => setIsFocused(true)}
+                        onBlur={() => setIsFocused(false)}
+                        onSend={onSendReply}
+                        onTypingOn={() => toggleTyping('on')}
+                        onTypingOff={() => toggleTyping('off')}
+                        onSelectCannedCard={setCannedCard}
+                        onAttachFiles={onAttachFiles}
+                    />
+                </ComposerRow>
             </div>
-            <ReplyBottomPanel
-                isNote={isPrivate}
-                isOnPrivateNote={isOnPrivateNote}
-                isEditorDisabled={isEditorDisabled}
-                showAudioRecorder={showAudioRecorder}
-                isAudioRecording={voiceRecorder.status !== 'idle'}
-                onStartAudioRecording={() => void voiceRecorder.start()}
-                isSendDisabled={isReplyButtonDisabled}
-                sendButtonText={replyButtonLabel}
-                sendWithSignature={sendWithSignature}
-                showQuotedReplyToggle={shouldShowQuotedReplyToggle}
-                quotedReplyEnabled={quotedReplyPreference}
-                onToggleQuotedReply={toggleQuotedReply}
-                onSend={onSendReply}
-                onFileUpload={onFileUpload}
-                onToggleSignature={toggleMessageSignature}
-                onSelectEmoji={insertEmoji}
-                stickerPicker={stickerPicker}
-                sendCard={
-                    isOnPrivateNote
-                        ? null
-                        : {
-                              accountId,
-                              conversationDisplayId: conversationId || null,
-                              onSend: draft => sendStructured(draft.contentType, draft.contentAttributes, draft.content),
-                              cannedCard,
-                              onCannedCardConsumed: () => setCannedCard(null),
-                          }
-                }
-            />
         </div>
     </>
     );

@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 
 import { resolveStructured, StructuredMessageView } from 'shared/messaging';
 import NextButton from 'dashboard/components-next/button/Button';
 import Dialog, { type DialogHandle } from 'dashboard/components-next/dialog/Dialog';
 import Input from 'dashboard/components-next/input/Input';
-import Popover from 'dashboard/components-next/popover/Popover';
 import { uploadFile } from 'dashboard/helper/uploadHelper';
 import { getJson, parseApiErrorMessage } from 'dashboard/helper/apiClient';
 import { useAlert } from 'dashboard/composables/useAlert';
@@ -34,11 +33,13 @@ import {
     type StructuredDraft,
 } from './cardPayloads';
 
-const CARD_KINDS: { kind: CardKind; icon: string }[] = [
+export const CARD_KINDS: { kind: CardKind; icon: string }[] = [
     { kind: 'bank_transfer', icon: 'i-lucide-landmark' },
 ];
 
 const k = (key: string, values?: Record<string, string | number>) => t(`CONVERSATION.SEND_CARD.${key}`, values);
+
+export const cardKindTitle = (kind: CardKind) => k(`${kind.toUpperCase()}.TITLE`);
 
 const EMPTY_QUICK_REPLIES: QuickRepliesDraft = { question: '', options: ['', ''] };
 const EMPTY_PRODUCT: ProductDraft = {
@@ -261,8 +262,8 @@ export function useCannedCardPreview(accountId: number, cannedCard: CannedCardPa
 }
 
 /**
- * Nút "Gửi thẻ" trên thanh soạn tin: chọn loại thẻ, điền form, xem trước đúng như khách thấy,
- * rồi gửi. Kênh không vẽ được thẻ thì máy chủ tự hạ xuống chữ (DeliveryPlanner).
+ * Gửi thẻ từ ô soạn tin: menu (+) gọi open(kind), dialog điền form, xem trước đúng như khách
+ * thấy, rồi gửi. Kênh không vẽ được thẻ thì máy chủ tự hạ xuống chữ (DeliveryPlanner).
  */
 export interface SendCardTarget {
     accountId: number;
@@ -274,8 +275,20 @@ export interface SendCardTarget {
     onCannedCardConsumed?: () => void;
 }
 
-export default function SendCardMenu({ accountId, conversationDisplayId, onSend, cannedCard = null, onCannedCardConsumed }: SendCardTarget) {
+export interface SendCardMenuHandle {
+    open: (kind: CardKind) => void;
+}
+
+export default function SendCardMenu({
+    accountId,
+    conversationDisplayId,
+    onSend,
+    cannedCard = null,
+    onCannedCardConsumed,
+    ref,
+}: SendCardTarget & { ref?: Ref<SendCardMenuHandle> }) {
     const [kind, setKind] = useState<CardKind | null>(null);
+    useImperativeHandle(ref, () => ({ open: setKind }), []);
     const [quickReplies, setQuickReplies] = useState(EMPTY_QUICK_REPLIES);
     const [product, setProduct] = useState(EMPTY_PRODUCT);
     const [bankTransfer, setBankTransfer] = useState(EMPTY_BANK_TRANSFER);
@@ -367,37 +380,11 @@ export default function SendCardMenu({ accountId, conversationDisplayId, onSend,
 
     return (
         <>
-            <Popover
-                align="start"
-                trigger={() => <NextButton type="button" title={k('BUTTON')} icon="i-lucide-layout-panel-top" slate faded sm />}
-                content={({ hide }) => (
-                    <div role="menu" className="flex w-60 flex-col p-1">
-                        {CARD_KINDS.map(item => (
-                            <button
-                                key={item.kind}
-                                type="button"
-                                role="menuitem"
-                                className="flex items-start gap-2.5 rounded-lg px-2.5 py-2 text-start hover:bg-n-alpha-2"
-                                onClick={() => {
-                                    hide();
-                                    setKind(item.kind);
-                                }}
-                            >
-                                <span className={`${item.icon} mt-0.5 size-4 flex-none text-n-slate-11`} />
-                                <span className="flex flex-col">
-                                    <span className="text-sm font-medium text-n-slate-12">{k(`${item.kind.toUpperCase()}.TITLE`)}</span>
-                                    <span className="text-xs text-n-slate-11">{k(`${item.kind.toUpperCase()}.HINT`)}</span>
-                                </span>
-                            </button>
-                        ))}
-                    </div>
-                )}
-            />
             <Dialog
                     ref={dialogRef}
                     type="edit"
                     width="3xl"
-                    title={kind ? k(`${kind.toUpperCase()}.TITLE`) : cannedCard ? k('REVIEW_TITLE') : ''}
+                    title={kind ? cardKindTitle(kind) : cannedCard ? k('REVIEW_TITLE') : ''}
                     confirmButtonLabel={k('SEND')}
                     cancelButtonLabel={k('CANCEL')}
                     overflowYAuto

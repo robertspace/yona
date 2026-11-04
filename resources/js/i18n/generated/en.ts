@@ -4595,7 +4595,6 @@ const messages: Record<string, unknown> = {
             "TITLE": "Friend request"
         },
         "SEND_CARD": {
-            "BUTTON": "Send a card",
             "PREVIEW": "What the customer sees",
             "PREVIEW_EMPTY": "Fill in the form to preview",
             "SEND": "Send",
@@ -5043,10 +5042,8 @@ const messages: Record<string, unknown> = {
             "MESSAGE_SIGN_TOOLTIP": "Message signature",
             "ENABLE_SIGN_TOOLTIP": "Enable signature",
             "DISABLE_SIGN_TOOLTIP": "Disable signature",
-            "MSG_INPUT": "Shift + enter for new line. Start with '/' to select a Canned Response.",
-            "PRIVATE_MSG_INPUT": "Private note (Shift + enter for new line). Only you can see it",
-            "MSG_INPUT_TOUCH": "Type a message…",
-            "PRIVATE_MSG_INPUT_TOUCH": "Private note. Only you can see it",
+            "MSG_INPUT": "Type a message…",
+            "PRIVATE_MSG_INPUT": "Private note. Only you can see it",
             "MESSAGING_RESTRICTED": "You cannot reply to this conversation",
             "MESSAGING_RESTRICTED_WHATSAPP": "You can only reply using a template message due to 24-hour message window restriction",
             "MESSAGING_RESTRICTED_API": "You can only reply using a template message due to message window restriction",
@@ -5065,6 +5062,8 @@ const messages: Record<string, unknown> = {
             "INSERT_READ_MORE": "Read more",
             "DISMISS_REPLY": "Dismiss reply",
             "REPLYING_TO": "Replying to:",
+            "MORE_ACTIONS": "More",
+            "CANNED_RESPONSES": "Canned responses",
             "TIP_EMOJI_ICON": "Show emoji selector",
             "TIP_STICKER_ICON": "Send a sticker",
             "TIP_ATTACH_ICON": "Attach files",
@@ -5120,6 +5119,7 @@ const messages: Record<string, unknown> = {
                 }
             },
             "QUOTED_REPLY": {
+                "LABEL": "Include quoted email",
                 "ENABLE_TOOLTIP": "Include quoted email thread",
                 "DISABLE_TOOLTIP": "Don't include quoted email thread",
                 "REMOVE_PREVIEW": "Remove quoted email thread",
