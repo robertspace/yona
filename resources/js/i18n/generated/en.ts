@@ -3568,6 +3568,7 @@ const messages: Record<string, unknown> = {
             "ASK_AGAIN": "Ask again",
             "ASK_AGAIN_TEXT": "Did you get a chance to look at my message above?",
             "DISMISS": "Stop waiting",
+            "DISMISS_ALL": "Clear all",
             "DISMISS_ERROR": "Could not remove the conversation from the waiting list. Please try again."
         },
         "FOCUSED_LIST_BACK": "Back to all conversations",
@@ -11194,6 +11195,14 @@ const messages: Record<string, unknown> = {
             "PROFILE_SECTION": {
                 "TITLE": "Profile",
                 "NOTE": "Your email address is your identity and is used to log in."
+            },
+            "REPLY_STRIPS": {
+                "TITLE": "Reply reminders",
+                "NOTE": "Reminder strips at the top of the conversation list. Off by default, turn on what you need.",
+                "AWAITING_REPLY": "People waiting for your reply",
+                "AWAITING_REPLY_NOTE": "Anyone whose message has gone unanswered for over an hour.",
+                "AWAITING_THEIR_REPLY": "People you are waiting on",
+                "AWAITING_THEIR_REPLY_NOTE": "Questions you sent that have gone unanswered for over 4 hours."
             },
             "SEND_MESSAGE": {
                 "TITLE": "Hotkey to send messages",

@@ -12,6 +12,8 @@ export interface DismissableServerList {
 }
 
 interface DismissableServerListSource {
+    // Tắt thì không hỏi máy chủ, danh sách rỗng.
+    enabled: boolean;
     fetch: (accountId: number) => Promise<Conversation[]>;
     dismiss: (accountId: number, conversationId: number) => Promise<void>;
     dismissAll?: (accountId: number) => Promise<void>;
@@ -26,9 +28,12 @@ interface DismissableServerListSource {
 export function useDismissableServerList(source: DismissableServerListSource): DismissableServerList {
     const { accountId, conversations: listedConversations } = useConversation();
     const [dismissedIds, setDismissedIds] = useState<number[]>([]);
-    const { fetch, dismiss: dismissOnServer, dismissAll: dismissAllOnServer, isStillListed, dismissErrorMessage } = source;
+    const { enabled, fetch, dismiss: dismissOnServer, dismissAll: dismissAllOnServer, isStillListed, dismissErrorMessage } = source;
 
-    const fetchForAccount = useCallback(() => fetch(accountId), [fetch, accountId]);
+    const fetchForAccount = useCallback(
+        (): Promise<Conversation[]> => (enabled ? fetch(accountId) : Promise.resolve([])),
+        [enabled, fetch, accountId],
+    );
     const listSignature = useMemo(
         () =>
             listedConversations

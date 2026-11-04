@@ -521,6 +521,11 @@ export function dismissAwaitingTheirReply(accountId: number, conversationId: num
     return deleteJson(`/api/v1/accounts/${accountId}/conversations/${conversationId}/awaiting_their_reply`).then(() => undefined);
 }
 
+// "Bỏ hết": thôi đợi mọi người đang đợi, cho tới khi mình hỏi câu mới.
+export function dismissAllAwaitingTheirReplies(accountId: number): Promise<void> {
+    return deleteJson(`/api/v1/accounts/${accountId}/conversations/awaiting_their_reply`).then(() => undefined);
+}
+
 // Hội thoại đã hẹn "Nhắc tôi sau", sắp tới giờ trước.
 export function fetchConversationReminders(accountId: number): Promise<Conversation[]> {
     return getJson<{ payload: Conversation[] }>(`/api/v1/accounts/${accountId}/conversations/reminders`).then(

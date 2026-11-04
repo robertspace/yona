@@ -29,14 +29,36 @@ class AwaitingTheirReply
     // Tin cuối phải là câu hỏi và hội thoại nhóm bị loại sau khi lấy, nên lấy dư nhiều.
     private const CANDIDATE_LIMIT = 200;
 
-    // Mỗi hội thoại bỏ đợi giữ một mục; giữ gọn ui_settings bằng cách chỉ nhớ các lần gần nhất.
-    private const MAX_DISMISSALS = 100;
+    // Mỗi hội thoại bỏ đợi giữ một mục; giữ gọn ui_settings bằng cách chỉ nhớ các lần gần nhất,
+    // đủ cho mọi ứng viên để "Bỏ hết" không tự quên một phần.
+    private const MAX_DISMISSALS = self::CANDIDATE_LIMIT;
 
     /**
      * @param  Builder<Conversation>  $visibleConversations  hội thoại người xem được thấy trong danh sách
      * @return Collection<int, Conversation> đợi lâu nhất trước
      */
     public function in(Builder $visibleConversations, User $viewer): Collection
+    {
+        return $this->allIn($visibleConversations, $viewer)->take(self::MAX_RESULTS)->values();
+    }
+
+    /** @param  Builder<Conversation>  $visibleConversations */
+    public function dismissAll(Builder $visibleConversations, User $viewer): void
+    {
+        $dismissals = $this->dismissalsOf($viewer);
+        foreach ($this->allIn($visibleConversations, $viewer) as $conversation) {
+            unset($dismissals[$conversation->id]);
+            $dismissals[$conversation->id] = $conversation->last_chat_message_id;
+        }
+
+        $this->saveDismissals($viewer, $dismissals);
+    }
+
+    /**
+     * @param  Builder<Conversation>  $visibleConversations
+     * @return Collection<int, Conversation> đợi lâu nhất trước
+     */
+    private function allIn(Builder $visibleConversations, User $viewer): Collection
     {
         $candidates = $visibleConversations
             ->whereNull('thread_conversation_id')
@@ -64,7 +86,6 @@ class AwaitingTheirReply
                 && ($dismissals[$conversation->id] ?? null) !== $conversation->last_chat_message_id
                 && ! $this->isGroup($conversation))
             ->sortBy(fn (Conversation $conversation) => $awaitedMessages[$conversation->last_chat_message_id]->platform_sent_at)
-            ->take(self::MAX_RESULTS)
             ->values();
     }
 
@@ -79,6 +100,12 @@ class AwaitingTheirReply
         unset($dismissals[$conversation->id]);
         $dismissals[$conversation->id] = $awaitedMessageId;
 
+        $this->saveDismissals($viewer, $dismissals);
+    }
+
+    /** @param  array<int, int>  $dismissals */
+    private function saveDismissals(User $viewer, array $dismissals): void
+    {
         $viewer->ui_settings = array_merge($viewer->ui_settings ?? [], [
             self::UI_SETTINGS_KEY => array_slice($dismissals, -self::MAX_DISMISSALS, null, true),
         ]);

@@ -223,6 +223,7 @@ return [
         'ASK_AGAIN' => 'Hỏi lại',
         'ASK_AGAIN_TEXT' => 'Bạn xem giúp mình tin nhắn trên chưa?',
         'DISMISS' => 'Không đợi nữa',
+        'DISMISS_ALL' => 'Bỏ hết',
         'DISMISS_ERROR' => 'Không bỏ được hội thoại khỏi danh sách đang đợi. Vui lòng thử lại.',
     ],
     'FOCUSED_LIST_BACK' => 'Quay lại mọi hội thoại',

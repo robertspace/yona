@@ -219,6 +219,7 @@ return [
         'ASK_AGAIN' => 'Ask again',
         'ASK_AGAIN_TEXT' => 'Did you get a chance to look at my message above?',
         'DISMISS' => 'Stop waiting',
+        'DISMISS_ALL' => 'Clear all',
         'DISMISS_ERROR' => 'Could not remove the conversation from the waiting list. Please try again.',
     ],
     'FOCUSED_LIST_BACK' => 'Back to all conversations',
