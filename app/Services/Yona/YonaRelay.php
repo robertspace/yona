@@ -223,13 +223,20 @@ class YonaRelay
         }
     }
 
+    // Bên nhận dùng chung đúng tệp của bên gửi (không sao, không tải lại), nên tin đó chuyển tiếp, tải về được
+    // như tệp của chính họ. Đính kèm không có tệp lưu trên máy chủ thì vẫn trỏ link.
     private function attachmentOf(Attachment $attachment): ?InboundAttachment
     {
+        $kind = AttachmentKind::tryFrom($attachment->fileTypeName()) ?? AttachmentKind::File;
+        $storedFile = $attachment->copyStoredFile();
+
+        if ($storedFile !== null) {
+            return InboundAttachment::sharedFile($storedFile, $kind);
+        }
+
         $url = $attachment->pushEventData()['data_url'] ?? null;
 
-        return filled($url)
-            ? InboundAttachment::external($url, AttachmentKind::tryFrom($attachment->fileTypeName()) ?? AttachmentKind::File)
-            : null;
+        return filled($url) ? InboundAttachment::external($url, $kind) : null;
     }
 
     private function replyOf(Message $message): ?ReplyReference

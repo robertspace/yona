@@ -38,6 +38,10 @@ final class InboundAttachmentFactory
 
     private function media(InboundAttachment $spec, int $accountId): Attachment
     {
+        if ($spec->storedFile !== null) {
+            return new Attachment([...$spec->storedFile, 'account_id' => $accountId]);
+        }
+
         if ($spec->downloadUrl === null) {
             return new Attachment([
                 'account_id' => $accountId,

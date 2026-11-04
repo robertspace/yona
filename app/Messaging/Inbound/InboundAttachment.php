@@ -6,6 +6,7 @@ namespace App\Messaging\Inbound;
  * Một đính kèm theo cách kênh mô tả, chưa có I/O. Driver chọn đúng một cách dựng:
  *   - `download()`  : lõi tải về đĩa (URL có token/hết hạn, hoặc kênh muốn giữ bản sao);
  *   - `external()`  : trỏ thẳng CDN công khai không hết hạn, không tải;
+ *   - `sharedFile()`: dùng chung tệp đã lưu trên chính máy chủ này (Attachment::copyStoredFile), không sao, không tải;
  *   - `location()` / `contactCard()` / `fallback()`: không có tệp.
  */
 final class InboundAttachment
@@ -30,6 +31,7 @@ final class InboundAttachment
         public readonly array $meta = [],
         public readonly bool $trustedService = false,
         public readonly array $alternativeUrls = [],
+        public readonly ?array $storedFile = null,
     ) {}
 
     /**
@@ -80,6 +82,12 @@ final class InboundAttachment
             urlIsPublic: false,
             trustedService: true,
         );
+    }
+
+    /** @param  array<string, mixed>  $storedFile  thuộc tính từ Attachment::copyStoredFile() */
+    public static function sharedFile(array $storedFile, AttachmentKind $kind): self
+    {
+        return new self(kind: $kind, storedFile: $storedFile);
     }
 
     public static function external(string $url, AttachmentKind $kind): self
