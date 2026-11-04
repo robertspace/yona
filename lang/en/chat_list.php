@@ -203,7 +203,7 @@ return [
         'SINCE_MANY' => 'longest {time} · {names}',
         'OPEN' => 'See who is waiting for your reply',
         'HEADING' => 'Waiting for your reply',
-        'HINT' => 'Their message is the last one and has gone unanswered for over an hour. Reply and it leaves this list.',
+        'HINT' => 'Their message is the last one and has gone unanswered for over an hour. A plain ok or thanks does not count. Reply and it leaves this list.',
         'DISMISS' => 'No reply needed',
         'DISMISS_ERROR' => 'Could not remove the conversation from the waiting list. Please try again.',
         'ALL_DONE' => 'Nobody is waiting on you any more. Nice and tidy!',
