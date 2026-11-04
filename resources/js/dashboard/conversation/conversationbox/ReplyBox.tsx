@@ -797,7 +797,6 @@ export default function ReplyBox({
                     onStartAudioRecording={() => void voiceRecorder.start()}
                     isSendDisabled={isReplyButtonDisabled}
                     sendButtonText={replyButtonLabel}
-                    isDraftEmpty={isMessageEmpty && !hasAttachments}
                     showSignatureToggle={!isEditorDisabled && !isOnPrivateNote && (isAnEmailChannel || sendWithSignature)}
                     sendWithSignature={sendWithSignature}
                     showQuotedReplyToggle={shouldShowQuotedReplyToggle}
