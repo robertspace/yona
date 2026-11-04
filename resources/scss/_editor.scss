@@ -153,10 +153,6 @@
 .popover-prosemirror-menu {
   position: relative;
 
-  .ProseMirror p:last-child {
-    margin-bottom: 10px !important;
-  }
-
   .ProseMirror-menubar {
     display: none;
   }
@@ -274,6 +270,17 @@
 
 .reply-box__top {
   @apply relative py-0 px-3;
+}
+
+// Ô soạn một hàng: một dòng chữ (22,4px) đệm 4px hai đầu, vừa khung 32px của nút để chữ thẳng
+// tâm với nút; gõ nhiều dòng thì ô cao lên, nút bám đáy.
+.composer-row .ProseMirror {
+  padding-block: 4px;
+
+  p,
+  p:first-child {
+    margin: 0;
+  }
 }
 
 // <style> global cuối bubbles/Text/Index.vue (p:last-child { margin-bottom: 0 })

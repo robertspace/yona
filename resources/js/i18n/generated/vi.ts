@@ -4595,7 +4595,6 @@ const messages: Record<string, unknown> = {
             "TITLE": "Lời mời kết bạn"
         },
         "SEND_CARD": {
-            "BUTTON": "Gửi thẻ",
             "PREVIEW": "Khách thấy thế này",
             "PREVIEW_EMPTY": "Điền thông tin để xem trước",
             "SEND": "Gửi",
@@ -5043,10 +5042,8 @@ const messages: Record<string, unknown> = {
             "MESSAGE_SIGN_TOOLTIP": "Chữ ký tin nhắn",
             "ENABLE_SIGN_TOOLTIP": "Bật chữ ký",
             "DISABLE_SIGN_TOOLTIP": "Tắt chữ ký",
-            "MSG_INPUT": "Nhập tin nhắn… (/ để chọn câu trả lời mẫu)",
-            "PRIVATE_MSG_INPUT": "Ghi chú riêng (Shift + Enter để xuống dòng), chỉ mình bạn thấy",
-            "MSG_INPUT_TOUCH": "Nhập tin nhắn…",
-            "PRIVATE_MSG_INPUT_TOUCH": "Ghi chú riêng, chỉ mình bạn thấy",
+            "MSG_INPUT": "Nhập tin nhắn…",
+            "PRIVATE_MSG_INPUT": "Ghi chú riêng, chỉ mình bạn thấy",
             "MESSAGING_RESTRICTED": "Bạn không trả lời được hội thoại này",
             "MESSAGING_RESTRICTED_WHATSAPP": "Do giới hạn cửa sổ 24 giờ, bạn chỉ trả lời được bằng tin mẫu",
             "MESSAGING_RESTRICTED_API": "Do giới hạn cửa sổ nhắn tin, bạn chỉ trả lời được bằng tin mẫu",
@@ -5065,6 +5062,8 @@ const messages: Record<string, unknown> = {
             "INSERT_READ_MORE": "Đọc thêm",
             "DISMISS_REPLY": "Bỏ trả lời",
             "REPLYING_TO": "Đang trả lời:",
+            "MORE_ACTIONS": "Thêm",
+            "CANNED_RESPONSES": "Câu trả lời mẫu",
             "TIP_EMOJI_ICON": "Hiển thị chọn emoji",
             "TIP_STICKER_ICON": "Gửi sticker",
             "TIP_ATTACH_ICON": "Đính kèm tệp",
@@ -5120,6 +5119,7 @@ const messages: Record<string, unknown> = {
                 }
             },
             "QUOTED_REPLY": {
+                "LABEL": "Kèm thư được trích dẫn",
                 "ENABLE_TOOLTIP": "Kèm theo nội dung thư được trích dẫn",
                 "DISABLE_TOOLTIP": "Không kèm nội dung thư được trích dẫn",
                 "REMOVE_PREVIEW": "Bỏ phần thư được trích dẫn",
