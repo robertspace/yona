@@ -188,7 +188,7 @@ export default function ComposerRow({
     };
 
     return (
-        <div className={`composer-row flex items-end gap-1 py-2 ${isNote ? 'is-note-mode' : ''}`}>
+        <div className={`composer-row flex items-center gap-1 py-2 ${isNote ? 'is-note-mode' : ''}`}>
             {menuItems.length > 0 ? (
                 <div className="composer-row__actions flex min-h-8 flex-none items-center">
                     <input
