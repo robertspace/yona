@@ -272,16 +272,34 @@
   @apply relative py-0 px-3;
 }
 
-// Ô soạn một hàng: một dòng chữ (22,4px) đệm 4px hai đầu, vừa khung 32px của nút để chữ thẳng
-// tâm với nút. Ô cao hơn một dòng (gõ nhiều dòng hoặc kéo thanh phía trên) thì thành khung soạn
-// lớn: chữ bắt đầu từ mép trên, nút bám đáy.
+// Ô soạn một hàng: một dòng chữ đệm đều hai đầu cho vừa đúng chiều cao tối thiểu của ô (cụm nút
+// cũng cao đúng bằng đó), nên chữ thẳng tâm với nút ở mọi cỡ chữ gốc. Ô cao hơn một dòng (gõ nhiều
+// dòng hoặc kéo thanh phía trên) thì chữ bắt đầu từ mép trên, nút bám đáy.
 .composer-row .ProseMirror {
-  padding-block: 4px;
+  padding-block: max(0px, calc((var(--editor-min-allowed, 2rem) - 1lh) / 2));
 
   p,
   p:first-child {
     margin: 0;
   }
+}
+
+// Cụm nút ghim ở đáy hàng (ComposerRow), ô gõ chừa lề hai bên bằng bề rộng từng cụm.
+.composer-row__editor {
+  padding-inline-start: var(--composer-leading-space, 0px);
+  padding-inline-end: var(--composer-trailing-space, 0px);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: padding 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+// Ô đã kéo cao (chiều cao người dùng ghim, không theo nội dung để bố cục không nhảy khi gõ):
+// thành khung soạn lớn như trước, chữ trải hết bề ngang từ mép trái, chừa đáy cho hàng nút
+// (nút 32px + 8px).
+.resizable-editor-wrapper[data-editor-pinned] .composer-row__editor {
+  padding-inline: 0;
+  padding-bottom: 2.5rem;
 }
 
 // <style> global cuối bubbles/Text/Index.vue (p:last-child { margin-bottom: 0 })

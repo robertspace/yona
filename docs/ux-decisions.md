@@ -307,6 +307,7 @@ Founder chốt: tính năng dành cho đội ngũ doanh nghiệp (nhân viên, t
 
 - **Một hàng duy nhất:** (+) · ô gõ · emoji · sticker · ghi âm · gửi, mọi nút tròn. Ô soạn thu gọn cao khoảng 50px thay vì khoảng 100px khi các nút nằm ở hàng riêng bên dưới, dành chỗ cho tin nhắn. Gõ nhiều dòng thì ô cao lên, nút bám đáy theo dòng cuối.
 - **Emoji và sticker giữ hai nút riêng** (founder chốt), vì đều dùng thường xuyên.
+- **Kéo thanh phía trên để ô cao hơn thì thành khung soạn lớn:** chữ trải hết bề ngang từ mép trái, hàng nút xuống đáy; bấm đúp thanh kéo để về một hàng. Đổi qua lại bằng hiệu ứng trượt 200ms, không giật (tắt khi hệ điều hành bật giảm chuyển động). Chỉ đổi theo chiều cao người dùng kéo, không theo số dòng đang gõ, để bố cục không nhảy khi gõ.
 - **Việc ít dùng vào menu (+):** đính kèm tệp, thẻ chuyển khoản, câu trả lời mẫu (chèn "/" vào ô gõ để mở bảng chọn), chữ ký và kèm thư trích dẫn (chỉ có ở kênh email). Kéo thả và dán ảnh vào ô gõ vẫn đính kèm như cũ.
 - **Nút gửi luôn hiện** (founder chốt), tròn xanh đặc, mờ khi ô trống; ghi âm là nút riêng cạnh nó. Nút gửi chỉ có biểu tượng, phím tắt nằm trong tooltip.
 - **Chữ ký chỉ ở kênh email.** Kênh khác chỉ hiện công tắc chữ ký khi đang bật sẵn, để người dùng còn tắt được.
