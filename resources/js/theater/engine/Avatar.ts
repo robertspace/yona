@@ -42,6 +42,17 @@ const HEARING_MIN_OPACITY = 0.4;
 const STANDING_EYE_HEIGHT = 1.0;
 const SEATED_EYE_HEIGHT = 0.78;
 
+// Nhảy: giữ phím để vận sức, độ cao từ thấp nhất tới cao nhất theo sức; trọng lực kéo về sàn.
+const GRAVITY = 20;
+const MIN_JUMP_HEIGHT = 0.6;
+const MAX_JUMP_HEIGHT = 4.5;
+// Vận sức quá mức (sức 2) là siêu nhảy: vọt khỏi phòng rồi rơi lại.
+export const SUPER_JUMP_POWER = 2;
+const SUPER_JUMP_HEIGHT = 30;
+// Lúc vận sức nhân vật nhún xuống (dẹt và bè ra) cho thấy sức đang tăng.
+const CROUCH_SQUASH = 0.28;
+const CROUCH_SPREAD = 0.12;
+
 // Động tác ngồi của Tripo hạ hông xuống so với bàn chân; độ cao đặt nhân vật để mông chạm mặt ghế.
 const SIT_OFFSET_Y: Record<SeatPose, number> = { sit: -0.02, game: -0.02 };
 
@@ -62,6 +73,11 @@ export class Avatar {
     private bubbleLift = 0;
     private bubbleStartedAt = 0;
     private hidden = false;
+    private jumpHeight = 0;
+    private jumpVelocity = 0;
+    private jumpPeak = 0;
+    // Sân khấu gắn vào để vẽ bụi lúc bật lên / đáp xuống; size 1 là cú nhảy thường.
+    onJumpEffect: ((kind: 'takeoff' | 'land', size: number) => void) | null = null;
 
     constructor(
         readonly person: TheaterPerson,
@@ -227,9 +243,34 @@ export class Avatar {
         this.bubbleTimer = BUBBLE_SECONDS;
     }
 
+    get isAirborne(): boolean {
+        return this.jumpHeight > 0 || this.jumpVelocity > 0;
+    }
+
+    // Độ cao đang bay so với sàn (0 khi đứng trên sàn).
+    get airHeight(): number {
+        return this.jumpHeight;
+    }
+
+    // Nhún xuống theo sức đang vận (0..1).
+    setCrouch(amount: number): void {
+        this.root.scale.set(1 + CROUCH_SPREAD * amount, 1 - CROUCH_SQUASH * amount, 1 + CROUCH_SPREAD * amount);
+    }
+
+    // Bật lên với sức 0..1. Đang ngồi, đang đi tới ghế hoặc còn trên không thì bỏ qua.
+    jump(power: number): void {
+        this.setCrouch(0);
+        if (this.seatId || this.isAirborne) return;
+        const height = power >= SUPER_JUMP_POWER ? SUPER_JUMP_HEIGHT : THREE.MathUtils.lerp(MIN_JUMP_HEIGHT, MAX_JUMP_HEIGHT, THREE.MathUtils.clamp(power, 0, 1));
+        this.jumpVelocity = Math.sqrt(2 * GRAVITY * height);
+        this.jumpPeak = height;
+        this.onJumpEffect?.('takeoff', 0.6 + height / MAX_JUMP_HEIGHT);
+    }
+
     update(deltaSeconds: number): void {
         this.mixer.update(deltaSeconds);
         this.updateWalking(deltaSeconds);
+        this.updateJump(deltaSeconds);
 
         if (this.emoteTimer > 0) {
             this.emoteTimer -= deltaSeconds;
@@ -274,6 +315,20 @@ export class Avatar {
         position.z += (toTarget.y / distance) * step;
         position.y = this.floorHeightAt(position.x, position.z);
         this.turnTowards(Math.atan2(toTarget.x, toTarget.y), deltaSeconds);
+    }
+
+    private updateJump(deltaSeconds: number): void {
+        if (!this.isAirborne) return;
+        this.jumpVelocity -= GRAVITY * deltaSeconds;
+        this.jumpHeight += this.jumpVelocity * deltaSeconds;
+        const landed = this.jumpHeight <= 0;
+        if (landed) {
+            this.jumpHeight = 0;
+            this.jumpVelocity = 0;
+        }
+        const position = this.root.position;
+        position.y = this.floorHeightAt(position.x, position.z) + this.jumpHeight;
+        if (landed) this.onJumpEffect?.('land', 0.6 + this.jumpPeak / MAX_JUMP_HEIGHT);
     }
 
     private turnTowards(heading: number, deltaSeconds: number): void {

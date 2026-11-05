@@ -12659,8 +12659,8 @@ const messages: Record<string, unknown> = {
             "EXPAND": "Mở lại phòng",
             "LOADING": "Đang dọn chỗ cho bạn…",
             "LOAD_FAILED": "Không dựng được phòng trên thiết bị này. Trình duyệt cần bật WebGL.",
-            "HINT": "Đi bằng WASD hoặc phím mũi tên, E để ngồi/đứng khi ở cạnh ghế, V để đổi góc nhìn. Kéo để xoay, cuộn để phóng to.",
-            "HINT_TOUCH": "Kéo cần điều khiển để đi, đến cạnh ghế thì bấm Ngồi xuống. Kéo màn để xoay, chụm để phóng to.",
+            "HINT": "Đi bằng WASD, Space để nhảy (giữ để vận sức, giữ 2 giây là siêu nhảy) hoặc đứng dậy, E để ngồi khi ở cạnh ghế, V để đổi góc nhìn. Kéo để xoay, cuộn để phóng to.",
+            "HINT_TOUCH": "Kéo cần điều khiển để đi, giữ nút Nhảy để vận sức (2 giây là siêu nhảy), đến cạnh ghế thì bấm Ngồi xuống. Kéo màn để xoay, chụm để phóng to.",
             "VIEW_FIRST": "Góc nhìn thứ nhất (V)",
             "VIEW_THIRD": "Góc nhìn thứ ba (V)",
             "PRIVATE_SHORT": "Riêng",
@@ -12670,6 +12670,7 @@ const messages: Record<string, unknown> = {
             "INVITE_COPIED": "Đã chép link mời",
             "STAND_UP": "Đứng dậy",
             "SIT_DOWN": "Ngồi xuống",
+            "JUMP": "Nhảy",
             "JOYSTICK": "Cần điều khiển di chuyển",
             "SEAT_TAKEN": "Ghế này vừa có người ngồi",
             "SAY_PLACEHOLDER": "Nói gì đó…",
@@ -12686,7 +12687,7 @@ const messages: Record<string, unknown> = {
                 "WAVE": "Vẫy tay",
                 "CLAP": "Vỗ tay",
                 "LAUGH": "Cười",
-                "JUMP": "Nhảy",
+                "JUMP": "Ăn mừng",
                 "HEART": "Thả tim"
             },
             "BAR": {

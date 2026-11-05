@@ -12,8 +12,9 @@ import type { DockedRoom, DockMode } from '../dock/theaterDock';
 import ChatPanel from '../hud/ChatPanel';
 import ScreenPanel from '../hud/ScreenPanel';
 import { MAX_SAY_LENGTH, useTheaterSession } from '../useTheaterSession';
+import ScreenCrack from '../hud/ScreenCrack';
 import TouchJoystick from '../hud/TouchJoystick';
-import RoomControlBar, { SeatButton } from './RoomControlBar';
+import RoomControlBar, { JumpButton, SeatButton } from './RoomControlBar';
 import RoomSidebar from './RoomSidebar';
 import type { SidebarTab } from './RoomSidebar';
 import { useMiniWindowDrag } from './useMiniWindowDrag';
@@ -136,6 +137,8 @@ export default function RoomView({ entry, mode }: RoomViewProps) {
             {session.status === 'ready' && !isMini && (
                 <>
                     <div className={`pointer-events-none absolute inset-y-0 start-0 ${stageEnd}`}>
+                        {session.screenCrackAt !== null && <ScreenCrack at={session.screenCrackAt} />}
+
                         {(session.autoplayBlocked || notice || (hintVisible && !sidebarOpen)) && (
                             <div className="absolute inset-x-0 top-3 flex justify-center px-3 md:top-4">
                                 {session.autoplayBlocked ? (
@@ -154,7 +157,10 @@ export default function RoomView({ entry, mode }: RoomViewProps) {
                         {isSmallScreen && !sidebarOpen && (
                             <div className="absolute inset-x-0 bottom-[7.25rem] flex items-center justify-between px-4">
                                 <TouchJoystick onSteer={session.steer} />
-                                <SeatButton seat={seatControl} large />
+                                <div className="flex items-center gap-3">
+                                    {!seatControl.seated && <JumpButton onStart={session.startJump} onRelease={session.releaseJump} />}
+                                    <SeatButton seat={seatControl} large />
+                                </div>
                             </div>
                         )}
 

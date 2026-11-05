@@ -137,6 +137,7 @@ export type PeerMessage =
     | { type: 'sit'; seatId: string }
     | { type: 'stand' }
     | { type: 'emote'; emote: EmoteName }
+    | { type: 'jump'; power: number }
     | { type: 'say'; text: string }
     | { type: 'placement'; placement: AvatarPlacement }
     | { type: 'takeover'; session: string };

@@ -211,6 +211,27 @@ export function SeatButton({ seat, large = false }: { seat: SeatControl; large?:
         );
     }
     return (
-        <HudButton icon={icon} active={!seat.seated} className="ms-1" label={label} aria-label={label} title={`${label} (E)`} onClick={onClick} />
+        <HudButton icon={icon} active={!seat.seated} className="ms-1" label={label} aria-label={label} title={`${label} (${seat.seated ? 'E / Space' : 'E'})`} onClick={onClick} />
+    );
+}
+
+// Nút nhảy trên điện thoại: giữ để vận sức (nhân vật nhún xuống), thả ra là bật lên.
+export function JumpButton({ onStart, onRelease }: { onStart: () => void; onRelease: () => void }) {
+    return (
+        <button
+            type="button"
+            aria-label={t('THEATER.ROOM.JUMP')}
+            onPointerDown={event => {
+                event.currentTarget.setPointerCapture(event.pointerId);
+                onStart();
+            }}
+            onPointerUp={onRelease}
+            onPointerCancel={onRelease}
+            onContextMenu={event => event.preventDefault()}
+            className="pointer-events-auto flex size-16 touch-none select-none flex-col items-center justify-center gap-0.5 rounded-full border border-n-alpha-3 bg-[rgba(0,0,0,0.45)] text-white shadow-overlay backdrop-blur transition active:scale-95"
+        >
+            <span className="i-lucide-chevrons-up size-6" aria-hidden />
+            <span className="text-[0.625rem] font-medium leading-none">{t('THEATER.ROOM.JUMP')}</span>
+        </button>
     );
 }

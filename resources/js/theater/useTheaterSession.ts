@@ -4,6 +4,7 @@ import type { RefObject } from 'react';
 import { t } from '../i18n';
 import { claimSeat, controlScreen, fetchMediaTicket, releaseSeat } from './api';
 import type { ScreenCommand } from './api';
+import { SUPER_JUMP_POWER } from './engine/Avatar';
 import { expandPlaylist } from './engine/YoutubePlayer';
 import { ModelLibrary } from './engine/ModelLibrary';
 import { TheaterStage } from './engine/TheaterStage';
@@ -82,10 +83,12 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
     const [sharing, setSharing] = useState(false);
     const [viewMode, setViewMode] = useState<ViewMode>('third');
     const [chat, setChat] = useState<ChatLine[]>([]);
+    const [screenCrackAt, setScreenCrackAt] = useState<number | null>(null);
     const [nearbySeat, setNearbySeat] = useState<VenueSeat | null>(null);
     const nearbySeatRef = useRef<VenueSeat | null>(null);
     // Phím E gọi từ trong cảnh 3D (dựng một lần), nên đọc hàm ngồi/đứng mới nhất qua ref.
     const toggleSeatRef = useRef<() => void>(() => undefined);
+    const standUpRef = useRef<() => void>(() => undefined);
     const appendChat = useCallback((userId: number, text: string) => {
         setChat(lines => [...lines, { id: nextChatLineId++, userId, text, at: Date.now() }].slice(-MAX_CHAT_LINES));
     }, []);
@@ -147,6 +150,7 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
             if (message.type === 'move') avatar.walkTo(message.x, message.z);
             else if (message.type === 'stand') avatar.standUp();
             else if (message.type === 'emote') avatar.emote(message.emote);
+            else if (message.type === 'jump') avatar.jump(Number(message.power) || 0);
             else if (message.type === 'say') {
                 const text = message.text.slice(0, MAX_SAY_LENGTH);
                 avatar.say(text);
@@ -184,6 +188,12 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
                         setNearbySeat(seat);
                     },
                     onSeatKey: () => toggleSeatRef.current(),
+                    onStandRequest: () => standUpRef.current(),
+                    onJump: power => {
+                        connectionRef.current?.send({ type: 'jump', power });
+                        // Siêu nhảy vọt khỏi phòng: màn hình của chính mình nứt như bị đâm thủng.
+                        if (power >= SUPER_JUMP_POWER) setScreenCrackAt(Date.now());
+                    },
                     onAutoplayBlocked: () => setAutoplayBlocked(true),
                     // Mọi máy thấy video hết đều xin chuyển; máy chủ chỉ chuyển một lần nhờ mốc `after`.
                     onScreenFinished: (screenId, playback) => {
@@ -334,7 +344,11 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
 
     useEffect(() => {
         toggleSeatRef.current = () => (mySeatId ? standUp() : sitDown());
+        standUpRef.current = standUp;
     }, [mySeatId, standUp, sitDown]);
+
+    const startJump = useCallback(() => stageRef.current?.startJumpCharge(), []);
+    const releaseJump = useCallback(() => stageRef.current?.releaseJump(), []);
 
     const steer = useCallback((x: number, y: number) => stageRef.current?.setAnalogSteer(x, y), []);
 
@@ -435,7 +449,10 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
         clearNotice: () => setNotice(null),
         standUp,
         sitDown,
+        startJump,
+        releaseJump,
         nearbySeat,
+        screenCrackAt,
         steer,
         emote,
         say,

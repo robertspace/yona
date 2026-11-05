@@ -10,6 +10,8 @@ import { Avatar, WALK_SPEED } from './Avatar';
 import type { ModelLibrary } from './ModelLibrary';
 import { ScreenSurface } from './ScreenSurface';
 import { buildDecor } from './VenueDecor';
+import { JumpEffects } from './JumpEffects';
+import { SUPER_JUMP_POWER } from './Avatar';
 
 export type ViewMode = 'third' | 'first';
 
@@ -23,6 +25,10 @@ export interface StageCallbacks {
     onNearbySeatChange: (seat: VenueSeat | null) => void;
     // Phím ngồi/đứng (E).
     onSeatKey: () => void;
+    // Space khi đang ngồi: đứng dậy.
+    onStandRequest: () => void;
+    // Mình vừa nhảy với sức 0..2 (để báo người khác); 2 là siêu nhảy vọt khỏi phòng.
+    onJump: (power: number) => void;
     onAutoplayBlocked: () => void;
     onScreenFinished: (screenId: string, playback: ScreenPlayback) => void;
 }
@@ -53,6 +59,12 @@ const MOVE_KEYS: Record<string, [number, number]> = {
 };
 const VIEW_TOGGLE_KEY = 'KeyV';
 const SEAT_KEY = 'KeyE';
+const JUMP_KEY = 'Space';
+// Giữ Space chừng này giây là đủ sức nhảy cao nhất; giữ gấp đôi là siêu nhảy.
+const FULL_CHARGE_SECONDS = 1;
+// Máy quay nâng theo một phần độ cao đang bay, tới một mức thì thôi: siêu nhảy thì nhân vật vọt khỏi khung hình.
+const CAMERA_JUMP_FOLLOW = 0.7;
+const CAMERA_JUMP_FOLLOW_MAX = 3.2;
 // Cần điều khiển trên điện thoại kéo dưới mức này coi như đứng yên.
 const ANALOG_DEAD_ZONE = 0.2;
 // Báo vị trí cho người khác theo nhịp, kèm một đoạn phía trước để họ thấy mình đi liền mạch.
@@ -85,6 +97,9 @@ export class TheaterStage {
     private takenSeats = new Set<string>();
     private analogSteer = new THREE.Vector2();
     private nearbySeat: VenueSeat | null = null;
+    private chargeStartedAt: number | null = null;
+    private bufferedJump: number | null = null;
+    private readonly jumpEffects: JumpEffects;
     private screenMaintenanceTimer = 0;
     private bubbleLayoutTimer = 0;
     private muted = false;
@@ -106,8 +121,17 @@ export class TheaterStage {
     // Vị trí máy quay góc thứ ba trước khi vào góc thứ nhất, để quay ra đúng góc cũ.
     private readonly savedOrbit = { target: new THREE.Vector3(), camera: new THREE.Vector3() };
     private readonly keyDownListener = (event: KeyboardEvent) => this.onKeyDown(event);
-    private readonly keyUpListener = (event: KeyboardEvent) => this.pressedKeys.delete(event.code);
-    private readonly blurListener = () => this.pressedKeys.clear();
+    private readonly keyUpListener = (event: KeyboardEvent) => {
+        this.pressedKeys.delete(event.code);
+        if (event.code === JUMP_KEY && this.chargeStartedAt !== null) {
+            event.preventDefault();
+            this.releaseJump();
+        }
+    };
+    private readonly blurListener = () => {
+        this.pressedKeys.clear();
+        this.cancelJumpCharge();
+    };
 
     constructor(
         private readonly container: HTMLElement,
@@ -137,6 +161,7 @@ export class TheaterStage {
         this.scene.background = background;
         this.scene.add(decor);
 
+        this.jumpEffects = new JumpEffects(this.scene);
         this.buildProps();
         this.buildSeats();
         this.buildScreens();
@@ -182,6 +207,7 @@ export class TheaterStage {
         const avatar = new Avatar(person, this.library, person.id === this.me.id, (x, z) => this.floorHeightAt(x, z));
         const spawn = placement ?? this.spawnPlacement(person.id);
         avatar.placeAt(spawn.x, spawn.z, spawn.facing);
+        avatar.onJumpEffect = (_kind, size) => this.jumpEffects.puff(avatar.position, size);
         const seat = spawn.seatId ? this.seat(spawn.seatId) : null;
         if (seat) avatar.sitImmediately(seat);
         this.avatars.set(person.id, avatar);
@@ -347,6 +373,7 @@ export class TheaterStage {
         this.resizeObserver.disconnect();
         this.controls.dispose();
         this.avatars.forEach(avatar => avatar.dispose());
+        this.jumpEffects.dispose();
         this.screens.forEach(surface => surface.dispose());
         this.renderer.dispose();
         this.container.replaceChildren();
@@ -382,6 +409,17 @@ export class TheaterStage {
         const delta = Math.min(this.clock.getDelta(), 0.1);
         this.updateSteering(delta);
         this.avatars.forEach(avatar => avatar.update(delta));
+        const mine = this.myAvatar;
+        if (this.chargeStartedAt !== null && mine) {
+            const power = this.chargePower();
+            mine.setCrouch(Math.min(power, 1));
+            this.jumpEffects.showCharge(mine.position, power);
+        }
+        if (this.bufferedJump !== null && mine && !mine.isAirborne) {
+            this.jumpNow(this.bufferedJump);
+            this.bufferedJump = null;
+        }
+        this.jumpEffects.update(delta);
         this.updateNearbySeat();
         if (this.framedScreen) {
             this.aimAtFramedScreen();
@@ -440,6 +478,12 @@ export class TheaterStage {
         }
         if (event.code === SEAT_KEY) {
             if (!event.repeat) this.callbacks.onSeatKey();
+            return;
+        }
+        if (event.code === JUMP_KEY) {
+            // Chặn mặc định để Space không bấm nút đang chọn hay cuộn trang.
+            event.preventDefault();
+            if (!event.repeat) this.startJumpCharge();
             return;
         }
         if (!MOVE_KEYS[event.code]) return;
@@ -519,7 +563,7 @@ export class TheaterStage {
         const mine = this.myAvatar;
         if (!mine) return;
         const offset = mine.position.clone().sub(this.followed);
-        offset.y = 0;
+        offset.y = Math.min(mine.airHeight * CAMERA_JUMP_FOLLOW, CAMERA_JUMP_FOLLOW_MAX) - this.followed.y;
         if (offset.lengthSq() === 0) return;
         this.camera.position.add(offset);
         this.controls.target.add(offset);
@@ -655,6 +699,50 @@ export class TheaterStage {
         if (next === this.camera.fov) return;
         this.camera.fov = next;
         this.camera.updateProjectionMatrix();
+    }
+
+    // Space / nút Nhảy: đang ngồi thì đứng dậy, đang đứng thì bắt đầu vận sức, thả ra mới bật lên.
+    startJumpCharge(): void {
+        const mine = this.myAvatar;
+        if (!mine || !this.inputEnabled) return;
+        if (mine.seatId) {
+            this.callbacks.onStandRequest();
+            return;
+        }
+        this.chargeStartedAt = performance.now();
+    }
+
+    releaseJump(): void {
+        const mine = this.myAvatar;
+        if (this.chargeStartedAt === null || !mine) return;
+        const power = this.chargePower();
+        this.chargeStartedAt = null;
+        this.jumpEffects.hideCharge();
+        // Thả phím khi còn trên không: đáp xuống là bật lên luôn, không nuốt mất cú nhảy.
+        if (mine.isAirborne) {
+            this.bufferedJump = power;
+            return;
+        }
+        this.jumpNow(power);
+    }
+
+    private jumpNow(power: number): void {
+        const mine = this.myAvatar;
+        if (!mine) return;
+        mine.jump(power);
+        this.callbacks.onJump(power);
+    }
+
+    private cancelJumpCharge(): void {
+        this.chargeStartedAt = null;
+        this.bufferedJump = null;
+        this.jumpEffects.hideCharge();
+        this.myAvatar?.setCrouch(0);
+    }
+
+    private chargePower(): number {
+        if (this.chargeStartedAt === null) return 0;
+        return Math.min(SUPER_JUMP_POWER, (performance.now() - this.chargeStartedAt) / 1000 / FULL_CHARGE_SECONDS);
     }
 
     // Hướng từ cần điều khiển trên điện thoại: x sang ngang, y tiến lùi, độ dài 0..1.

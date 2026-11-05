@@ -12659,8 +12659,8 @@ const messages: Record<string, unknown> = {
             "EXPAND": "Back to the room",
             "LOADING": "Getting your spot ready…",
             "LOAD_FAILED": "This device could not build the room. The browser needs WebGL turned on.",
-            "HINT": "Walk with WASD or the arrow keys, press E to sit or stand next to a seat, V to switch views. Drag to look around, scroll to zoom.",
-            "HINT_TOUCH": "Drag the joystick to walk; next to a seat, tap Sit down. Drag the scene to look around, pinch to zoom.",
+            "HINT": "Walk with WASD, Space to jump (hold to charge, 2 seconds for a super jump) or stand up, E to sit next to a seat, V to switch views. Drag to look around, scroll to zoom.",
+            "HINT_TOUCH": "Drag the joystick to walk, hold Jump to charge it (2 seconds for a super jump), tap Sit down next to a seat. Drag the scene to look around, pinch to zoom.",
             "VIEW_FIRST": "First-person view (V)",
             "VIEW_THIRD": "Third-person view (V)",
             "PRIVATE_SHORT": "Private",
@@ -12670,6 +12670,7 @@ const messages: Record<string, unknown> = {
             "INVITE_COPIED": "Invite link copied",
             "STAND_UP": "Stand up",
             "SIT_DOWN": "Sit down",
+            "JUMP": "Jump",
             "JOYSTICK": "Movement joystick",
             "SEAT_TAKEN": "Someone just took this seat",
             "SAY_PLACEHOLDER": "Say something…",
@@ -12686,7 +12687,7 @@ const messages: Record<string, unknown> = {
                 "WAVE": "Wave",
                 "CLAP": "Clap",
                 "LAUGH": "Laugh",
-                "JUMP": "Jump",
+                "JUMP": "Celebrate",
                 "HEART": "Heart"
             },
             "BAR": {
