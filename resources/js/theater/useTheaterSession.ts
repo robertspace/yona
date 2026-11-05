@@ -3,10 +3,14 @@ import type { RefObject } from 'react';
 
 import { t } from '../i18n';
 import { claimSeat, controlScreen, fetchMediaTicket, releaseSeat } from './api';
+import type { ScreenCommand } from './api';
+import { expandPlaylist } from './engine/YoutubePlayer';
 import { ModelLibrary } from './engine/ModelLibrary';
 import { TheaterStage } from './engine/TheaterStage';
+import type { ViewMode } from './engine/TheaterStage';
 import { RoomConnection } from './RoomConnection';
 import { TheaterVoice } from './TheaterVoice';
+import { playlistIdOf, startPlaylistAt, videoIdParamOf } from './youtubeLinks';
 import type {
     EmoteName,
     PeerMessage,
@@ -34,6 +38,19 @@ interface SessionInput {
     me: TheaterPerson;
 }
 
+export class PlaylistUnavailableError extends Error {}
+
+// Link playlist được bung thành danh sách video ở máy mình rồi mới gửi lên máy chủ.
+async function resolvePlaylist(command: ScreenCommand): Promise<ScreenCommand> {
+    const listId = command.url ? playlistIdOf(command.url) : null;
+    if (!command.url || !listId) return command;
+    const videoIds = startPlaylistAt(await expandPlaylist(listId), videoIdParamOf(command.url));
+    if (videoIds.length > 0) return { ...command, url: undefined, videoIds };
+    // Playlist không đọc được (riêng tư, hỗn hợp tự sinh): vẫn chiếu video trong link nếu có.
+    if (videoIdParamOf(command.url)) return command;
+    throw new PlaylistUnavailableError();
+}
+
 // Nối cảnh 3D với kết nối realtime và trạng thái hiển thị của HUD.
 export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>, { room, venue, snapshot, me }: SessionInput) {
     const stageRef = useRef<TheaterStage | null>(null);
@@ -52,6 +69,8 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
     const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>(room.hasVoice ? 'connecting' : 'unavailable');
     const [microphoneOn, setMicrophoneOn] = useState(false);
     const [sharing, setSharing] = useState(false);
+    const [viewMode, setViewMode] = useState<ViewMode>('third');
+    const interactiveRef = useRef(true);
 
     const updateSeat = useCallback((seatId: string, userId: number | null) => {
         setSeatHolders(current => {
@@ -125,15 +144,25 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
             .preload(modelNames)
             .then(() => {
                 if (disposed) return;
-                const stage = new TheaterStage(container, venue, library, me, t('THEATER.ROOM.IDLE_SCREEN'), () => Date.now() + clockOffsetRef.current, {
+                // Rời ghế đang ngồi (hoặc ghế đang đi tới) trước khi đi chỗ khác.
+                const leaveMySeat = () => {
+                    if (stage.myAvatar?.seatId) void releaseSeat(room.id).catch(() => undefined);
+                    setMySeatId(null);
+                };
+                const sendMove = (x: number, z: number) => connectionRef.current?.send({ type: 'move', x, z });
+                const screenTexts = { idle: t('THEATER.ROOM.IDLE_SCREEN'), ended: t('THEATER.ROOM.SCREEN.ENDED') };
+                const stage = new TheaterStage(container, venue, library, me, screenTexts, () => Date.now() + clockOffsetRef.current, {
                     onFloorClick: (x, z) => {
                         const mine = stage.myAvatar;
                         if (!mine) return;
-                        if (mine.seatId) void releaseSeat(room.id).catch(() => undefined);
-                        setMySeatId(null);
+                        leaveMySeat();
                         mine.walkTo(x, z);
-                        connectionRef.current?.send({ type: 'move', x, z });
+                        sendMove(x, z);
                     },
+                    onSteerStart: leaveMySeat,
+                    onSteer: sendMove,
+                    onSteerEnd: sendMove,
+                    onViewModeChange: setViewMode,
                     onSeatClick: (seat: VenueSeat) => {
                         claimSeat(room.id, seat.id)
                             .then(() => {
@@ -144,8 +173,14 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
                             .catch(() => setNotice(t('THEATER.ROOM.SEAT_TAKEN')));
                     },
                     onAutoplayBlocked: () => setAutoplayBlocked(true),
+                    // Mọi máy thấy video hết đều xin chuyển; máy chủ chỉ chuyển một lần nhờ mốc `after`.
+                    onScreenFinished: (screenId, playback) => {
+                        void controlScreen(room.id, screenId, 'next', { after: playback.startedAt }).catch(() => undefined);
+                    },
                 });
                 stageRef.current = stage;
+                stage.setInputEnabled(interactiveRef.current);
+                stage.setScreenFraming(!interactiveRef.current);
                 // Tải lại trang khi đang ngồi: ghế vẫn do mình giữ nên ngồi lại đúng chỗ.
                 const heldSeatId = Object.entries(snapshot.seats).find(([, holder]) => holder === me.id)?.[0] ?? null;
                 stage.addAvatar(me, heldSeatId ? { ...stage.spawnPlacement(me.id), seatId: heldSeatId } : null);
@@ -285,7 +320,7 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
     }, []);
 
     const runScreenAction = useCallback(
-        async (screenId: string, action: ScreenAction, url?: string) => {
+        async (screenId: string, action: ScreenAction, command: ScreenCommand = {}) => {
             const voice = voiceRef.current;
             const current = stageRef.current?.screenStates()[screenId];
             // Chia sẻ: mở hộp chọn màn hình của trình duyệt trước, có luồng rồi mới báo cả phòng.
@@ -295,7 +330,7 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
                 setSharing(true);
             }
             try {
-                const response = await controlScreen(room.id, screenId, action, url);
+                const response = await controlScreen(room.id, screenId, action, await resolvePlaylist(command));
                 clockOffsetRef.current = response.serverNow - Date.now();
                 updateScreen(screenId, response.state);
             } catch (error) {
@@ -310,6 +345,20 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
         },
         [room.id, me.id, updateScreen],
     );
+
+    // Cửa sổ thu nhỏ không nhận phím đi lại (đang gõ ở trang khác).
+    const setInteractive = useCallback((interactive: boolean) => {
+        interactiveRef.current = interactive;
+        stageRef.current?.setInputEnabled(interactive);
+        stageRef.current?.setScreenFraming(!interactive);
+    }, []);
+
+    const screenProgress = useCallback((screenId: string) => stageRef.current?.screenProgress(screenId) ?? null, []);
+
+    const toggleViewMode = useCallback(() => {
+        const stage = stageRef.current;
+        stage?.setViewMode(stage.currentViewMode === 'first' ? 'third' : 'first');
+    }, []);
 
     const toggleMicrophone = useCallback(() => {
         const voice = voiceRef.current;
@@ -352,5 +401,9 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
         microphoneOn,
         sharing,
         toggleMicrophone,
+        viewMode,
+        toggleViewMode,
+        screenProgress,
+        setInteractive,
     };
 }

@@ -7,10 +7,16 @@ interface YoutubeApiPlayer {
     pauseVideo(): void;
     seekTo(seconds: number, allowSeekAhead: boolean): void;
     getCurrentTime(): number;
+    getDuration(): number;
     getPlayerState(): number;
     mute(): void;
     unMute(): void;
     isMuted(): boolean;
+    destroy(): void;
+}
+
+interface YoutubePlaylistPlayer {
+    getPlaylist(): string[] | null;
     destroy(): void;
 }
 
@@ -35,8 +41,11 @@ declare global {
 }
 
 const API_SCRIPT = 'https://www.youtube.com/iframe_api';
+const STATE_ENDED = 0;
 const STATE_PLAYING = 1;
 const AUTOPLAY_CHECK_MS = 2500;
+const PLAYLIST_POLL_MS = 250;
+const PLAYLIST_TIMEOUT_MS = 10000;
 
 let apiReady: Promise<YoutubeNamespace> | null = null;
 
@@ -55,6 +64,40 @@ function loadYoutubeApi(): Promise<YoutubeNamespace> {
     return apiReady;
 }
 
+// Bung playlist thành danh sách mã video bằng một trình phát ẩn (API nhúng trả danh sách sau khi nạp,
+// không cần khoá API). Playlist riêng tư hoặc không tồn tại thì trả mảng rỗng.
+export async function expandPlaylist(listId: string): Promise<string[]> {
+    const youtube = await loadYoutubeApi();
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;width:1px;height:1px;left:-10px;top:-10px;opacity:0;pointer-events:none';
+    const mount = document.createElement('div');
+    host.appendChild(mount);
+    document.body.appendChild(host);
+
+    return new Promise(resolve => {
+        let player: YoutubePlaylistPlayer | null = null;
+        const startedAt = Date.now();
+        const finish = (videoIds: string[]) => {
+            window.clearInterval(poll);
+            player?.destroy();
+            host.remove();
+            resolve(videoIds);
+        };
+        const poll = window.setInterval(() => {
+            const videoIds = player?.getPlaylist?.() ?? null;
+            if (videoIds && videoIds.length > 0) finish(videoIds);
+            else if (Date.now() - startedAt > PLAYLIST_TIMEOUT_MS) finish([]);
+        }, PLAYLIST_POLL_MS);
+        player = new youtube.Player(mount, {
+            videoId: '',
+            width: '1',
+            height: '1',
+            playerVars: { listType: 'playlist', list: listId, autoplay: 0, mute: 1 },
+            events: { onReady: () => undefined, onStateChange: () => undefined },
+        }) as unknown as YoutubePlaylistPlayer;
+    });
+}
+
 export class YoutubePlayer {
     private player: YoutubeApiPlayer | null = null;
     private ready = false;
@@ -65,16 +108,19 @@ export class YoutubePlayer {
         private readonly host: HTMLElement,
         muted: boolean,
         private readonly onAutoplayBlocked: () => void,
+        private readonly onEnded: () => void,
     ) {
         this.wantsMuted = muted;
     }
 
-    async load(videoId: string, startSeconds: number, paused: boolean): Promise<void> {
+    // Mốc bắt đầu đọc lại lúc trình phát sẵn sàng: nạp API và video mất vài giây, tính từ trước thì
+    // vừa mở đã lệch, phải tua lại ngay và giật.
+    async load(videoId: string, startAt: () => number, paused: boolean): Promise<void> {
         const youtube = await loadYoutubeApi();
         if (this.destroyed) return;
 
         if (this.player && this.ready) {
-            this.player.loadVideoById({ videoId, startSeconds });
+            this.player.loadVideoById({ videoId, startSeconds: startAt() });
             if (paused) this.player.pauseVideo();
             return;
         }
@@ -85,16 +131,18 @@ export class YoutubePlayer {
             videoId,
             width: '100%',
             height: '100%',
-            playerVars: { autoplay: 1, controls: 0, disablekb: 1, rel: 0, playsinline: 1, iv_load_policy: 3, start: Math.floor(startSeconds) },
+            playerVars: { autoplay: 1, controls: 0, disablekb: 1, rel: 0, playsinline: 1, iv_load_policy: 3, start: Math.floor(startAt()) },
             events: {
                 onReady: () => {
                     this.ready = true;
                     if (this.wantsMuted) this.player?.mute();
-                    this.player?.seekTo(startSeconds, true);
+                    this.player?.seekTo(startAt(), true);
                     if (paused) this.player?.pauseVideo();
                     else this.ensurePlaying();
                 },
-                onStateChange: () => undefined,
+                onStateChange: event => {
+                    if (event.data === STATE_ENDED) this.onEnded();
+                },
             },
         });
     }
@@ -109,6 +157,16 @@ export class YoutubePlayer {
 
     currentTime(): number | null {
         return this.ready && this.player ? this.player.getCurrentTime() : null;
+    }
+
+    // Độ dài video (giây); null khi trình phát chưa biết.
+    duration(): number | null {
+        const duration = this.ready && this.player ? this.player.getDuration() : 0;
+        return duration > 0 ? duration : null;
+    }
+
+    isPlaying(): boolean {
+        return this.ready && this.player?.getPlayerState() === STATE_PLAYING;
     }
 
     seek(seconds: number): void {

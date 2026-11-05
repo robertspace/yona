@@ -10,6 +10,7 @@ use App\Services\Theater\TheaterRoom;
 use App\Services\Theater\TheaterRooms;
 use App\Services\Theater\VenueCatalog;
 use App\Services\Theater\Venues\Venue;
+use App\Services\Theater\YoutubeTitles;
 use App\Services\Theater\YoutubeVideoId;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,12 +20,16 @@ use Illuminate\Validation\Rule;
 // Các thao tác máy chủ phải quyết trong một phòng: có mặt, giữ ghế, điều khiển màn chiếu.
 final class TheaterRoomsController extends Controller
 {
-    private const SCREEN_ACTIONS = ['play', 'share', 'pause', 'resume', 'stop'];
+    private const SCREEN_ACTIONS = ['play', 'queue', 'share', 'pause', 'resume', 'seek', 'next', 'jump', 'remove', 'stop'];
+
+    // Video dài nhất YouTube cho phép là 12 giờ.
+    private const MAX_SEEK_SECONDS = 43200;
 
     public function __construct(
         private readonly TheaterRooms $rooms,
         private readonly VenueCatalog $venues,
         private readonly TheaterMedia $media,
+        private readonly YoutubeTitles $titles,
     ) {}
 
     public function venues(): JsonResponse
@@ -92,21 +97,54 @@ final class TheaterRoomsController extends Controller
 
         $validated = $request->validate([
             'action' => ['required', Rule::in(self::SCREEN_ACTIONS)],
-            'url' => ['required_if:action,play', 'nullable', 'string', 'max:500'],
+            'url' => ['nullable', 'string', 'max:500'],
+            // Playlist được máy khách bung ra thành danh sách mã video.
+            'videoIds' => ['nullable', 'array', 'min:1', 'max:'.ScreenPlayback::MAX_QUEUE],
+            'videoIds.*' => ['string', 'regex:/^[A-Za-z0-9_-]{11}$/'],
+            'seconds' => ['required_if:action,seek', 'nullable', 'numeric', 'min:0', 'max:'.self::MAX_SEEK_SECONDS],
+            'index' => ['required_if:action,jump,remove', 'nullable', 'integer', 'min:0'],
+            // Chuyển video khi hết: chỉ chuyển nếu màn vẫn đang ở video đó, để nhiều máy cùng báo hết chỉ chuyển một lần.
+            'after' => ['nullable', 'integer'],
         ]);
 
         $current = $this->rooms->screenPlayback($room, $screenId);
         $playback = match ($validated['action']) {
-            'play' => ScreenPlayback::start(YoutubeVideoId::from((string) $validated['url']) ?? abort(422), $userId),
-            'share' => $this->media->isAvailable() ? ScreenPlayback::share($userId) : abort(422),
+            'play' => $this->playNow($this->requestedVideos($validated), $userId, $current),
+            'queue' => $current?->enqueue($this->requestedVideos($validated)) ?? $this->playNow($this->requestedVideos($validated), $userId, null),
+            'share' => $this->media->isAvailable() ? ScreenPlayback::share($userId, $current->queue ?? []) : abort(422),
             'pause' => $current?->pause($userId),
             'resume' => $current?->resume($userId),
+            'seek' => $current?->seekTo((float) $validated['seconds'], $userId),
+            'next' => isset($validated['after']) && $current?->startedAtMs !== (int) $validated['after'] ? $current : $current?->advance($userId),
+            'jump' => $current?->playFromQueue((int) $validated['index'], $userId),
+            'remove' => $current?->removeFromQueue((int) $validated['index']),
             'stop' => null,
         };
+        if ($playback !== null && $playback->videoId !== null && $playback->title === null) {
+            $playback = $playback->withTitle($this->titles->of([$playback->videoId])[$playback->videoId] ?? null);
+        }
 
-        $this->rooms->setScreen($room, $screenId, $playback);
+        if ($playback?->toArray() !== $current?->toArray()) {
+            $this->rooms->setScreen($room, $screenId, $playback);
+        }
 
         return response()->json(['state' => $playback?->toArray(), 'serverNow' => ScreenPlayback::nowMs()]);
+    }
+
+    /** @return list<array{videoId: string, title: ?string}> */
+    private function requestedVideos(array $validated): array
+    {
+        $videoIds = $validated['videoIds'] ?? [YoutubeVideoId::from((string) ($validated['url'] ?? '')) ?? abort(422)];
+        $titles = $this->titles->of($videoIds);
+
+        return array_map(fn (string $videoId) => ['videoId' => $videoId, 'title' => $titles[$videoId] ?? null], array_values($videoIds));
+    }
+
+    // Chiếu ngay video đầu; các video còn lại (playlist) đứng đầu hàng chờ, trước hàng chờ cũ.
+    /** @param list<array{videoId: string, title: ?string}> $videos */
+    private function playNow(array $videos, int $userId, ?ScreenPlayback $current): ScreenPlayback
+    {
+        return ScreenPlayback::start($videos[0], $userId, [...array_slice($videos, 1), ...($current->queue ?? [])]);
     }
 
     private function existingRoom(string $roomId): TheaterRoom

@@ -26,7 +26,7 @@ const EMOTE_MOTION: Partial<Record<EmoteName, MotionName>> = { wave: 'wave', cla
 
 export const EMOTE_SYMBOL: Record<EmoteName, string> = { wave: '👋', clap: '👏', laugh: '😂', jump: '🎉', heart: '❤️' };
 
-const WALK_SPEED = 1.7;
+export const WALK_SPEED = 1.7;
 const TURN_SPEED = 10;
 const ARRIVE_DISTANCE = 0.04;
 const CROSSFADE_SECONDS = 0.25;
@@ -38,12 +38,16 @@ const LABEL_HEIGHT = CHARACTER_HEIGHT + 0.18;
 const SEATED_LABEL_HEIGHT = 1.02;
 const BUBBLE_GAP = 0.32;
 const HEARING_MIN_OPACITY = 0.4;
+// Độ cao mắt tính từ gốc nhân vật, cho góc nhìn thứ nhất.
+const STANDING_EYE_HEIGHT = 1.0;
+const SEATED_EYE_HEIGHT = 0.78;
 
 // Động tác ngồi của Tripo hạ hông xuống so với bàn chân; độ cao đặt nhân vật để mông chạm mặt ghế.
 const SIT_OFFSET_Y: Record<SeatPose, number> = { sit: -0.02, game: -0.02 };
 
 export class Avatar {
     readonly root = new THREE.Group();
+    private readonly body: THREE.Object3D;
     private readonly mixer: THREE.AnimationMixer;
     private readonly actions = new Map<MotionName, THREE.AnimationAction>();
     private readonly label: CSS2DObject;
@@ -57,6 +61,7 @@ export class Avatar {
     private bubbleTimer = 0;
     private bubbleLift = 0;
     private bubbleStartedAt = 0;
+    private hidden = false;
 
     constructor(
         readonly person: TheaterPerson,
@@ -66,6 +71,7 @@ export class Avatar {
         private readonly floorHeightAt: (x: number, z: number) => number,
     ) {
         const body = library.createCharacter(person.outfit);
+        this.body = body;
         this.root.add(body);
         this.mixer = new THREE.AnimationMixer(body);
         for (const [motion, clipName] of Object.entries(CLIP_NAMES) as [MotionName, string][]) {
@@ -127,6 +133,38 @@ export class Avatar {
         this.play('idle');
     }
 
+    get isWalking(): boolean {
+        return this.target !== null;
+    }
+
+    get eyeHeight(): number {
+        return this.root.position.y + (this.seat ? SEATED_EYE_HEIGHT : STANDING_EYE_HEIGHT);
+    }
+
+    // Góc nhìn thứ nhất: máy quay nằm trong đầu nhân vật nên ẩn thân, nhãn tên và bóng thoại của chính mình.
+    setHidden(hidden: boolean): void {
+        this.hidden = hidden;
+        this.body.visible = !hidden;
+        this.label.visible = !hidden;
+        this.bubble.visible = !hidden && this.bubbleTimer > 0;
+    }
+
+    // Đi bằng phím: sân khấu tính sẵn vị trí kế tiếp (đã chặn trong phòng), nhân vật bước tới và quay theo hướng đi.
+    stepTo(x: number, z: number, heading: number, deltaSeconds: number): void {
+        this.leaveSeat();
+        this.pendingSeat = null;
+        this.target = null;
+        this.emoteTimer = 0;
+        this.play('walk');
+        this.root.position.set(x, this.floorHeightAt(x, z), z);
+        this.turnTowards(heading, deltaSeconds);
+    }
+
+    // Thả phím: đứng lại nếu không còn đích nào để đi.
+    halt(): void {
+        if (!this.target && !this.seat && this.current === 'walk') this.play('idle');
+    }
+
     walkTo(x: number, z: number): void {
         this.leaveSeat();
         this.pendingSeat = null;
@@ -185,7 +223,7 @@ export class Avatar {
     say(text: string): void {
         this.bubbleStartedAt = performance.now();
         this.bubbleText.textContent = text;
-        this.bubble.visible = true;
+        this.bubble.visible = !this.hidden;
         this.bubbleTimer = BUBBLE_SECONDS;
     }
 

@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import CallSessionProvider from './calls/CallSessionProvider';
 import { SERVICE_WORKER_URL } from './dashboard/helper/pushHelper';
 import { documentTitle } from './documentTitle';
+import TheaterDock from './theater/dock/TheaterDock';
 
 const pages = import.meta.glob([
     './v3/views/**/*.tsx',
@@ -38,6 +39,7 @@ createInertiaApp({
                 {({ Component, props: pageProps, key }) => (
                     <CallSessionProvider>
                         <Component key={key} {...pageProps} />
+                        <TheaterDock />
                     </CallSessionProvider>
                 )}
             </App>,

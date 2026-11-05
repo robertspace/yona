@@ -23,8 +23,16 @@ export const claimSeat = (roomId: string, seatId: string) => postJson(roomUrl(ro
 
 export const releaseSeat = (roomId: string) => deleteJson(roomUrl(roomId, 'seat'));
 
-export const controlScreen = (roomId: string, screenId: string, action: ScreenAction, url?: string) =>
-    putJson<{ state: ScreenPlayback | null; serverNow: number }>(roomUrl(roomId, `screens/${screenId}`), { action, url });
+export interface ScreenCommand {
+    url?: string;
+    videoIds?: string[];
+    seconds?: number;
+    index?: number;
+    after?: number;
+}
+
+export const controlScreen = (roomId: string, screenId: string, action: ScreenAction, command: ScreenCommand = {}) =>
+    putJson<{ state: ScreenPlayback | null; serverNow: number }>(roomUrl(roomId, `screens/${screenId}`), { action, ...command });
 
 // Rời phòng lúc đóng tab: request phải sống sót qua lúc trang bị huỷ nên dùng fetch keepalive.
 export function leaveRoomOnUnload(roomId: string): void {

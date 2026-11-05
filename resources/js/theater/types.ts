@@ -65,12 +65,20 @@ export interface VenueLayout {
 
 export type ScreenSource = 'youtube' | 'share';
 
+export interface QueuedVideo {
+    videoId: string;
+    title: string | null;
+}
+
 export interface ScreenPlayback {
     source: ScreenSource;
     videoId: string | null;
+    title: string | null;
     startedAt: number;
     pausedAt: number | null;
     setBy: number;
+    // Video xếp hàng chiếu tiếp trên màn này.
+    queue: QueuedVideo[];
 }
 
 export interface RoomSnapshot {
@@ -102,7 +110,14 @@ export interface VenueSummary {
     occupancy: number;
 }
 
-export type ScreenAction = 'play' | 'share' | 'pause' | 'resume' | 'stop';
+export type ScreenAction = 'play' | 'queue' | 'share' | 'pause' | 'resume' | 'seek' | 'next' | 'jump' | 'remove' | 'stop';
+
+// Vị trí và độ dài video đang chiếu trên một màn, đọc từ trình phát của máy mình.
+export interface ScreenProgress {
+    current: number;
+    duration: number | null;
+    ended: boolean;
+}
 
 export type EmoteName = 'wave' | 'clap' | 'laugh' | 'jump' | 'heart';
 

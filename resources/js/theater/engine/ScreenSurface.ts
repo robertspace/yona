@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 
-import type { ScreenPlayback, VenueScreen } from '../types';
+import type { ScreenPlayback, ScreenProgress, VenueScreen } from '../types';
 import { YoutubePlayer } from './YoutubePlayer';
 
 // Một màn chiếu trong cảnh. Khung iframe nằm ở lớp CSS3D phía sau canvas WebGL; trong cảnh 3D có
@@ -9,7 +9,12 @@ import { YoutubePlayer } from './YoutubePlayer';
 // màn vẫn che được hình như thật.
 
 const PIXELS_PER_METER = 100;
-const DRIFT_TOLERANCE_SECONDS = 1.5;
+// Chỉ kéo lại khi lệch rõ và trình phát đang chạy (không phải đang tải); tua xong để yên một lúc cho
+// video tải kịp, tránh vòng tua - tải - tua làm hình giật liên tục.
+const DRIFT_TOLERANCE_SECONDS = 2;
+const DRIFT_COOLDOWN_MS = 5000;
+// Còn chừng này giây là coi như đã hết, để không tua vào khúc cuối rồi kết thúc ngay.
+const END_MARGIN_SECONDS = 0.5;
 // Viền màn theo kích thước màn: màn rạp viền dày, màn máy tính viền mảnh.
 const FRAME_BORDER_RATIO = 0.02;
 
@@ -24,15 +29,21 @@ export class ScreenSurface {
     private playback: ScreenPlayback | null = null;
     private loadedVideoId: string | null = null;
     private mode: ScreenMode;
+    private readonly durations = new Map<string, number>();
+    private lastSeekAt = 0;
+    private finishedReportedFor: number | null = null;
 
     constructor(
         readonly screen: VenueScreen,
         idleText: string,
+        private readonly endedText: string,
         private readonly serverClock: () => number,
         private readonly isMuted: () => boolean,
         private readonly onAutoplayBlocked: () => void,
         // Luồng hình màn hình một người đang chia sẻ qua thoại của phòng.
         private readonly shareTrackOf: (userId: number) => MediaStreamTrack | null,
+        // Video đã hết mà hàng chờ còn: xin máy chủ chuyển sang video kế tiếp.
+        private readonly onFinished: (playback: ScreenPlayback) => void,
     ) {
         this.mode = screen.kind === 'shared' ? 'live' : 'poster';
         const { width, height } = screen;
@@ -100,13 +111,33 @@ export class ScreenSurface {
         this.player?.setMuted(this.isMuted());
     }
 
-    // Gọi định kỳ: kéo trình phát về đúng mốc chuẩn của phòng nếu lệch quá ngưỡng.
+    // Gọi định kỳ: video đã hết thì chuyển sang màn kết thúc; còn chạy thì kéo về mốc chuẩn của phòng nếu lệch.
     correctDrift(): void {
-        if (!this.player || !this.playback || this.playback.source !== 'youtube' || this.playback.pausedAt !== null) return;
+        const playback = this.playback;
+        if (!playback || playback.source !== 'youtube') return;
+        this.rememberDuration();
+        if (this.hasEnded(playback)) {
+            if (this.player) this.render();
+            this.reportFinished(playback);
+            return;
+        }
+        if (!this.player || playback.pausedAt !== null || !this.player.isPlaying()) return;
+        if (performance.now() - this.lastSeekAt < DRIFT_COOLDOWN_MS) return;
         const current = this.player.currentTime();
         if (current === null) return;
-        const expected = this.expectedSeconds(this.playback);
-        if (Math.abs(current - expected) > DRIFT_TOLERANCE_SECONDS) this.player.seek(expected);
+        const expected = this.expectedSeconds(playback);
+        if (Math.abs(current - expected) > DRIFT_TOLERANCE_SECONDS) this.seekPlayer(expected);
+    }
+
+    // Vị trí, độ dài và đã hết chưa của video trên màn này, cho thanh tiến trình ở bảng điều khiển.
+    progress(): ScreenProgress | null {
+        const playback = this.playback;
+        if (!playback || playback.source !== 'youtube' || !playback.videoId) return null;
+        this.rememberDuration();
+        const duration = this.durations.get(playback.videoId) ?? null;
+        const position = this.positionOf(playback);
+        const ended = this.hasEnded(playback);
+        return { current: ended && duration !== null ? duration : position, duration, ended };
     }
 
     dispose(): void {
@@ -133,33 +164,83 @@ export class ScreenSurface {
         }
         if (!playback.videoId) return;
 
-        if (this.mode === 'poster') {
+        const ended = this.hasEnded(playback);
+        if (this.mode === 'poster' || ended) {
             this.stopPlayer();
-            const poster = document.createElement('img');
-            poster.src = `https://i.ytimg.com/vi/${playback.videoId}/hqdefault.jpg`;
-            poster.className = 'size-full object-cover';
-            poster.alt = '';
-            this.content.replaceChildren(poster);
+            this.renderPoster(playback.videoId, ended ? this.endedText : '');
             return;
         }
 
         const paused = playback.pausedAt !== null;
-        const position = paused ? (playback.pausedAt as number) : this.expectedSeconds(playback);
         if (!this.player) {
-            this.player = new YoutubePlayer(this.content, this.isMuted(), this.onAutoplayBlocked);
+            this.player = new YoutubePlayer(this.content, this.isMuted(), this.onAutoplayBlocked, () => this.onPlayerEnded());
         }
         if (this.loadedVideoId !== playback.videoId) {
             this.loadedVideoId = playback.videoId;
-            void this.player.load(playback.videoId as string, position, paused);
+            this.lastSeekAt = performance.now();
+            void this.player.load(playback.videoId, () => this.positionOf(playback), paused);
             return;
         }
-        if (paused) {
-            this.player.pause();
-            this.player.seek(position);
-        } else {
-            this.player.seek(position);
-            this.player.play();
+        this.seekPlayer(this.positionOf(playback));
+        if (paused) this.player.pause();
+        else this.player.play();
+    }
+
+    // Ảnh bìa video: màn riêng ở xa, hoặc video đã chiếu xong (kèm dòng báo trên ảnh).
+    private renderPoster(videoId: string, caption: string): void {
+        const poster = document.createElement('img');
+        poster.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+        poster.className = 'size-full object-cover';
+        poster.alt = '';
+        if (!caption) {
+            this.content.replaceChildren(poster);
+            return;
         }
+        const wrapper = document.createElement('div');
+        wrapper.className = 'relative size-full';
+        poster.classList.add('opacity-40');
+        const label = document.createElement('div');
+        label.className = 'absolute inset-0 flex items-center justify-center p-2 text-center font-medium text-white';
+        label.style.fontSize = `${Math.max(9, this.screen.height * 6)}px`;
+        label.textContent = caption;
+        wrapper.append(poster, label);
+        this.content.replaceChildren(wrapper);
+    }
+
+    // Trình phát báo hết video sớm hơn mốc của phòng (lệch nhỏ): ghi lại độ dài để mọi lần vẽ sau coi là đã hết.
+    private onPlayerEnded(): void {
+        const playback = this.playback;
+        if (!playback?.videoId) return;
+        const position = this.positionOf(playback);
+        this.durations.set(playback.videoId, Math.min(this.durations.get(playback.videoId) ?? position, position));
+        this.render();
+        this.reportFinished(playback);
+    }
+
+    private reportFinished(playback: ScreenPlayback): void {
+        if (playback.queue.length === 0 || this.finishedReportedFor === playback.startedAt) return;
+        this.finishedReportedFor = playback.startedAt;
+        this.onFinished(playback);
+    }
+
+    private rememberDuration(): void {
+        const videoId = this.playback?.videoId;
+        const duration = this.player?.duration() ?? null;
+        if (videoId && duration !== null && this.loadedVideoId === videoId && !this.durations.has(videoId)) this.durations.set(videoId, duration);
+    }
+
+    private hasEnded(playback: ScreenPlayback): boolean {
+        const duration = playback.videoId ? this.durations.get(playback.videoId) : undefined;
+        return duration !== undefined && this.positionOf(playback) >= duration - END_MARGIN_SECONDS;
+    }
+
+    private seekPlayer(seconds: number): void {
+        this.lastSeekAt = performance.now();
+        this.player?.seek(seconds);
+    }
+
+    private positionOf(playback: ScreenPlayback): number {
+        return playback.pausedAt ?? this.expectedSeconds(playback);
     }
 
     // Màn hình chia sẻ chỉ có hình ở đây (câm); tiếng của nó đi theo luồng tiếng của thoại.
