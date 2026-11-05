@@ -312,3 +312,20 @@ Founder chốt: tính năng dành cho đội ngũ doanh nghiệp (nhân viên, t
 - **Nút gửi luôn hiện** (founder chốt), tròn xanh đặc, mờ khi ô trống; ghi âm là nút riêng cạnh nó. Nút gửi chỉ có biểu tượng, phím tắt nằm trong tooltip.
 - **Chữ ký chỉ ở kênh email.** Kênh khác chỉ hiện công tắc chữ ký khi đang bật sẵn, để người dùng còn tắt được.
 - Placeholder ngắn: "Nhập tin nhắn…" / "Ghi chú riêng, chỉ mình bạn thấy".
+
+## Yona Theater (05/11/2026)
+
+- **Ba không gian, cùng một lõi:** rạp phim (màn lớn chung, 40 ghế), quán net (mỗi máy một màn riêng + TV treo tường chung, 12 máy), quán cà phê (6 bàn hai ghế, sân khấu có màn chiếu nhạc). Phòng công khai tự chia khi đầy, phòng riêng có link mời.
+- **Bấm sàn để đi, bấm ghế để ngồi**, kéo để xoay, cuộn hoặc chụm để phóng to; lần đầu vào có một dòng hướng dẫn tự ẩn sau 7 giây. Rời phòng (đóng tab, bấm quay lại) là trả ghế.
+- **Cảm xúc khi đứng thì chạy động tác** (vẫy tay, vỗ tay, cười, nhảy), khi đang ngồi chỉ bay biểu tượng lên đầu, để không đứng bật dậy giữa phim. Thả tim chỉ bay biểu tượng. Bỏ động tác giơ tay qua đầu vì tay xuyên qua đầu nhân vật chibi.
+- **Màn máy của người khác luôn câm, ở xa chỉ hiện ảnh bìa**, tới gần (khoảng 2,6 m) mới phát hình: xem lén như ngoài quán net mà không ồn và không tải hàng chục video cùng lúc.
+- **Trình duyệt chặn tự phát có tiếng** thì video vẫn chạy câm và hiện nút "bấm để bật tiếng", không dừng hình.
+- **Nút trên cảnh 3D dùng nền đặc** (`HudButton`): nền bán trong của nút thường lẫn vào cảnh tối. Trên điện thoại các nút đầu phòng chỉ còn icon để tên phòng không bị cắt.
+- **Không thêm tab Theater vào thanh tab điện thoại:** sáu tab làm nhãn "Thông báo" bị cắt. Trên điện thoại vào Theater bằng nút Tìm kiếm (bảng lệnh có mục Theater); trên máy tính có mục riêng ở sidebar.
+- **Vào phòng là nghe được mọi người, mic tắt sẵn**; bấm nút mic để nói. Người đang nói có vòng sáng quanh nhãn tên. Rạp: cả rạp nghe như nhau. Quán net: nghe người ở gần, xa nhỏ dần tới hết khoảng 4,5 m. Quán cà phê: cùng bàn nghe trọn, bàn khác chỉ nghe rì rầm, người đứng trên sân khấu thì cả quán nghe. Nhãn tên người mình nghe không rõ mờ đi, nhìn là biết ai đang trong tầm nghe.
+- **Màn chiếu có hai nguồn**: link YouTube hoặc chia sẻ màn hình (không camera, nhân vật 3D thay mặt). Bảng màn chiếu luôn ghi ai đang chiếu ("An đang chiếu", "An đang chia sẻ màn hình") để phòng công khai biết ai vừa đổi; ai trong phòng cũng đổi được màn chung, màn máy riêng chỉ người ngồi máy đó.
+- **Nhân vật của tôi ở sảnh**: chọn một trong 8 màu áo, lưu ngay, cả phòng thấy đúng màu. Điện thoại xếp ô màu lưới 4 cột, ô 40px.
+- **Bóng thoại không đè nhau**: bóng nói sau tự đẩy lên trên bóng nói trước khi hai người đứng sát nhau.
+- **Mở cùng phòng ở tab khác**: tab mới giữ phòng, tab cũ báo "Bạn đã mở phòng này ở một tab khác" kèm nút "Dùng ở tab này".
+- **Đầu phòng trên điện thoại**: nút chỉ icon 40px; dòng phụ rút gọn ("Công khai · 3 người") để không bị cắt.
+- **Mỗi người xuất hiện ở một chỗ cố định theo id** quanh cửa vào, người vào cùng lúc không chồng lên nhau.

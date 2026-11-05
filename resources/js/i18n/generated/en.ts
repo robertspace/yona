@@ -12612,6 +12612,100 @@ const messages: Record<string, unknown> = {
             "SUBMIT_CREATE": "Create team"
         }
     },
+    "THEATER": {
+        "TITLE": "Yona Theater",
+        "MENU": "Theater",
+        "SUBTITLE": "Step into a space, meet people, watch and talk together like you are really there.",
+        "PEOPLE_HERE": "{count} people here",
+        "NOBODY_HERE": "Nobody yet, be the first",
+        "ENTER": "Enter",
+        "OPEN_PRIVATE": "Private room",
+        "OPEN_PRIVATE_FAILED": "Could not open a private room, try again later",
+        "CHARACTER": {
+            "TITLE": "My character",
+            "HINT": "Pick a hoodie color, everyone in the room sees it.",
+            "SAVE_FAILED": "Could not save the color, try again later",
+            "OUTFITS": {
+                "MINT": "Mint",
+                "PINK": "Pink",
+                "LAVENDER": "Lavender",
+                "SKY": "Sky blue",
+                "LEMON": "Lemon",
+                "PEACH": "Peach",
+                "CHERRY": "Cherry",
+                "CHARCOAL": "Charcoal"
+            }
+        },
+        "VENUES": {
+            "CINEMA": {
+                "NAME": "Cinema",
+                "DESCRIPTION": "One big shared screen, the whole room watches together. Pick a seat, dim the lights, clap at the end."
+            },
+            "NET_CAFE": {
+                "NAME": "Internet cafe",
+                "DESCRIPTION": "Everyone gets a computer, the wall TV plays for the room. Walk by to peek at a friend's screen."
+            },
+            "CAFE": {
+                "NAME": "Coffee shop",
+                "DESCRIPTION": "Tables for two to chat, and a small stage with a music screen for the whole shop."
+            }
+        },
+        "ROOM": {
+            "REPLACED": "You opened this room in another tab",
+            "USE_HERE": "Use it here",
+            "BACK": "Leave room",
+            "LOADING": "Getting your spot ready…",
+            "LOAD_FAILED": "This device could not build the room. The browser needs WebGL turned on.",
+            "HINT": "Tap the floor to walk, tap a seat to sit. Drag to turn, scroll or pinch to zoom.",
+            "PRIVATE_BADGE": "Private room",
+            "PRIVATE_SHORT": "Private",
+            "PUBLIC_SHORT": "Public",
+            "PEOPLE_SHORT": "{count} people",
+            "PUBLIC_BADGE": "Public room",
+            "COPY_INVITE": "Copy invite link",
+            "INVITE_COPIED": "Invite link copied",
+            "STAND_UP": "Stand up",
+            "SEAT_TAKEN": "Someone just took this seat",
+            "SAY_PLACEHOLDER": "Say something…",
+            "SEND": "Send",
+            "MUTE": "Mute",
+            "UNMUTE": "Unmute",
+            "MIC_ON": "Turn mic on",
+            "MIC_OFF": "Turn mic off",
+            "MIC_BLOCKED": "The browser has not allowed the microphone",
+            "VOICE_FAILED": "Could not join the room voice, you can still watch and chat",
+            "AUTOPLAY_BLOCKED": "The browser muted the video, tap to turn the sound on",
+            "IDLE_SCREEN": "Nothing playing. Paste a YouTube link from the Screen button.",
+            "EMOTES": {
+                "WAVE": "Wave",
+                "CLAP": "Clap",
+                "LAUGH": "Laugh",
+                "JUMP": "Jump",
+                "HEART": "Heart"
+            },
+            "SCREEN": {
+                "BUTTON": "Screen",
+                "TITLE": "Screen controls",
+                "TARGET_SHARED": "Shared screen",
+                "TARGET_MINE": "My computer",
+                "MINE_NEEDS_SEAT": "Sit at a computer to play on your own screen.",
+                "URL_PLACEHOLDER": "Paste a YouTube link",
+                "PLAY": "Play",
+                "PAUSE": "Pause",
+                "RESUME": "Resume",
+                "STOP": "Turn off",
+                "INVALID_URL": "This is not a YouTube video link",
+                "FAILED": "Could not control the screen, try again later",
+                "NOTHING": "The screen is empty",
+                "PLAYING_BY": "{name} is playing",
+                "PAUSED_BY": "{name} paused",
+                "SHARING_BY": "{name} is sharing their screen",
+                "SHARE": "Share screen",
+                "STOP_SHARE": "Stop sharing",
+                "SHARE_FAILED": "Could not share the screen"
+            }
+        }
+    },
     "THUMBNAIL": {
         "AUTHOR": {
             "NOT_AVAILABLE": "Author is not available"
