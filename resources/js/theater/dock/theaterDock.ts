@@ -28,15 +28,40 @@ let state: DockState = { entry: null, mode: 'full' };
 let outsideUrl: string | null = null;
 const listeners = new Set<() => void>();
 
+// Nhớ phòng đang ở theo từng tab: tải lại trang khi đang thu nhỏ thì vẫn ở trong phòng.
+const STORAGE_KEY = 'theater.dockedRoom';
+
 function update(next: DockState): void {
     state = next;
+    try {
+        if (next.entry) window.sessionStorage.setItem(STORAGE_KEY, next.entry.roomUrl);
+        else window.sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+        // Trình duyệt chặn lưu: tải lại trang thì rời phòng như trước.
+    }
     listeners.forEach(listener => listener());
+}
+
+function storedRoomUrl(): string | null {
+    try {
+        return window.sessionStorage.getItem(STORAGE_KEY);
+    } catch {
+        return null;
+    }
 }
 
 export const theaterDock = {
     // Vào trang phòng: cùng phòng đang thu nhỏ thì phóng to lại, giữ nguyên kết nối; phòng khác thì đổi phòng.
     open(entry: DockedRoom): void {
         update({ entry: state.entry?.room.id === entry.room.id ? state.entry : entry, mode: 'full' });
+    },
+    // Mở lại ở dạng thu nhỏ phòng đã ở trước khi tải lại trang (đang ở trang khác).
+    restoreMinimized(entry: DockedRoom): void {
+        if (!state.entry) update({ entry, mode: 'mini' });
+    },
+    storedRoomUrl,
+    forgetStoredRoom(): void {
+        if (!state.entry) update({ entry: null, mode: 'full' });
     },
     minimize(): void {
         if (state.entry) update({ ...state, mode: 'mini' });

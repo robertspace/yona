@@ -25,6 +25,9 @@ export class ScreenSurface {
     readonly cssObject: CSS3DObject;
     private readonly content: HTMLDivElement;
     private readonly idle: HTMLDivElement;
+    // Che trình phát khi video đã hết: giữ nguyên trình phát (và quyền phát tiếng trình duyệt đã cho) để
+    // video kế tiếp chạy trong cùng khung, không phải xin phát tiếng lại.
+    private readonly endedCover: HTMLDivElement;
     private player: YoutubePlayer | null = null;
     private playback: ScreenPlayback | null = null;
     private loadedVideoId: string | null = null;
@@ -72,7 +75,11 @@ export class ScreenSurface {
         this.idle.className = 'flex size-full items-center justify-center bg-[#0d0f1a] p-2 text-center text-white/70';
         this.idle.style.fontSize = `${Math.max(9, height * 5)}px`;
         this.idle.textContent = idleText;
-        element.append(this.content, this.idle);
+        this.endedCover = document.createElement('div');
+        this.endedCover.className = 'absolute inset-0';
+        this.endedCover.hidden = true;
+        element.classList.add('relative');
+        element.append(this.content, this.idle, this.endedCover);
 
         this.cssObject = new CSS3DObject(element);
         this.cssObject.position.copy(this.object.position);
@@ -117,7 +124,7 @@ export class ScreenSurface {
         if (!playback || playback.source !== 'youtube') return;
         this.rememberDuration();
         if (this.hasEnded(playback)) {
-            if (this.player) this.render();
+            if (this.player && this.endedCover.hidden) this.render();
             this.reportFinished(playback);
             return;
         }
@@ -150,6 +157,7 @@ export class ScreenSurface {
     private render(): void {
         const playback = this.playback;
         this.idle.hidden = playback !== null;
+        this.endedCover.hidden = true;
         this.content.hidden = playback === null;
         if (!playback) {
             this.stopPlayer();
@@ -165,9 +173,19 @@ export class ScreenSurface {
         if (!playback.videoId) return;
 
         const ended = this.hasEnded(playback);
-        if (this.mode === 'poster' || ended) {
+        if (this.mode === 'poster') {
             this.stopPlayer();
-            this.renderPoster(playback.videoId, ended ? this.endedText : '');
+            this.fillPoster(this.content, playback.videoId, '');
+            return;
+        }
+        if (ended) {
+            if (this.player) {
+                this.player.pause();
+                this.fillPoster(this.endedCover, playback.videoId, this.endedText);
+                this.endedCover.hidden = false;
+            } else {
+                this.fillPoster(this.content, playback.videoId, this.endedText);
+            }
             return;
         }
 
@@ -187,13 +205,13 @@ export class ScreenSurface {
     }
 
     // Ảnh bìa video: màn riêng ở xa, hoặc video đã chiếu xong (kèm dòng báo trên ảnh).
-    private renderPoster(videoId: string, caption: string): void {
+    private fillPoster(target: HTMLElement, videoId: string, caption: string): void {
         const poster = document.createElement('img');
         poster.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
         poster.className = 'size-full object-cover';
         poster.alt = '';
         if (!caption) {
-            this.content.replaceChildren(poster);
+            target.replaceChildren(poster);
             return;
         }
         const wrapper = document.createElement('div');
@@ -204,7 +222,7 @@ export class ScreenSurface {
         label.style.fontSize = `${Math.max(9, this.screen.height * 6)}px`;
         label.textContent = caption;
         wrapper.append(poster, label);
-        this.content.replaceChildren(wrapper);
+        target.replaceChildren(wrapper);
     }
 
     // Trình phát báo hết video sớm hơn mốc của phòng (lệch nhỏ): ghi lại độ dài để mọi lần vẽ sau coi là đã hết.

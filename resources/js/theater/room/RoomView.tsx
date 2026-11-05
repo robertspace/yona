@@ -111,6 +111,8 @@ export default function RoomView({ entry, mode }: RoomViewProps) {
                     title={venueName(venue.key)}
                     peopleCount={session.people.length}
                     microphone={session.voiceStatus === 'ready' ? { on: session.microphoneOn, toggle: session.toggleMicrophone } : null}
+                    soundBlocked={session.autoplayBlocked}
+                    onUnmute={session.unmute}
                     onExpand={expand}
                     onLeave={leaveRoom}
                 />
@@ -257,6 +259,8 @@ interface MiniBarProps {
     title: string;
     peopleCount: number;
     microphone: { on: boolean; toggle: () => void } | null;
+    soundBlocked: boolean;
+    onUnmute: () => void;
     onExpand: () => void;
     onLeave: () => void;
 }
@@ -264,7 +268,7 @@ interface MiniBarProps {
 const miniButton = 'flex size-9 items-center justify-center rounded-lg bg-[rgba(0,0,0,0.55)] text-white transition hover:bg-[rgba(0,0,0,0.75)]';
 
 // Cửa sổ thu nhỏ: bấm vào hình để quay lại phòng; tên phòng, mic và nút rời phòng nằm trên cùng.
-function MiniBar({ title, peopleCount, microphone, onExpand, onLeave }: MiniBarProps) {
+function MiniBar({ title, peopleCount, microphone, soundBlocked, onUnmute, onExpand, onLeave }: MiniBarProps) {
     return (
         <>
             <button type="button" onClick={onExpand} aria-label={t('THEATER.ROOM.EXPAND')} className="absolute inset-0" />
@@ -274,6 +278,11 @@ function MiniBar({ title, peopleCount, microphone, onExpand, onLeave }: MiniBarP
                     <p className="truncate text-xs text-white/75">{t('THEATER.ROOM.PEOPLE_SHORT', { count: peopleCount })}</p>
                 </div>
                 <div className="pointer-events-auto flex shrink-0 gap-1">
+                    {soundBlocked && (
+                        <button type="button" className={`${miniButton} bg-n-brand hover:bg-n-brand`} aria-label={t('THEATER.ROOM.AUTOPLAY_BLOCKED')} title={t('THEATER.ROOM.AUTOPLAY_BLOCKED')} onClick={onUnmute}>
+                            <span className="i-lucide-volume-x size-4" aria-hidden />
+                        </button>
+                    )}
                     {microphone && (
                         <button
                             type="button"

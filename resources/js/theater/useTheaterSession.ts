@@ -381,6 +381,16 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
         setAutoplayBlocked(false);
     }, []);
 
+    // Trình duyệt chặn phát tiếng (vừa tải lại trang, chưa bấm gì): lần bấm hoặc gõ phím đầu tiên ở bất
+    // kỳ đâu trong ứng dụng là bật lại tiếng, kể cả khi phòng đang thu nhỏ ở trang khác.
+    useEffect(() => {
+        if (!autoplayBlocked) return;
+        const events = ['pointerdown', 'keydown'] as const;
+        const resume = () => unmute();
+        events.forEach(name => document.addEventListener(name, resume, { capture: true, once: true }));
+        return () => events.forEach(name => document.removeEventListener(name, resume, { capture: true }));
+    }, [autoplayBlocked, unmute]);
+
     return {
         status,
         people,
