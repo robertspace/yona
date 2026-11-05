@@ -123,6 +123,11 @@ final readonly class ScreenPlayback
         return $this->with(queue: $rest);
     }
 
+    public function clearQueue(): self
+    {
+        return $this->with(queue: []);
+    }
+
     public function withTitle(?string $title): self
     {
         return new self($this->source, $this->videoId, $title, $this->startedAtMs, $this->pausedAtSeconds, $this->setByUserId, $this->queue);

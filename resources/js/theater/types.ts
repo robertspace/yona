@@ -112,7 +112,7 @@ export interface VenueSummary {
     occupancy: number;
 }
 
-export type ScreenAction = 'play' | 'queue' | 'share' | 'pause' | 'resume' | 'seek' | 'next' | 'jump' | 'remove' | 'stop';
+export type ScreenAction = 'play' | 'queue' | 'share' | 'pause' | 'resume' | 'seek' | 'next' | 'jump' | 'remove' | 'clear' | 'stop';
 
 // Vị trí và độ dài video đang chiếu trên một màn, đọc từ trình phát của máy mình.
 export interface ScreenProgress {

@@ -12729,6 +12729,7 @@ const messages: Record<string, unknown> = {
                 "QUEUE_EMPTY": "The queue is empty. Paste a link and tap Add to queue to line up videos.",
                 "PLAY_NOW": "Play now",
                 "REMOVE": "Remove from queue",
+                "CLEAR_QUEUE": "Clear all",
                 "PLAYLIST_FAILED": "Could not read this playlist, it may be private",
                 "SHARE_FAILED": "Could not share the screen"
             }

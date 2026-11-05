@@ -245,7 +245,12 @@ export default function ScreenPanel({ screens, playbacks, mySeatId, myId, canSha
 
                     {playback && (
                         <div className="flex flex-col gap-1">
-                            <p className="text-xs font-medium text-n-slate-11">{t('THEATER.ROOM.SCREEN.UP_NEXT', { count: queue.length })}</p>
+                            <div className="flex min-h-7 items-center justify-between gap-2">
+                                <p className="text-xs font-medium text-n-slate-11">{t('THEATER.ROOM.SCREEN.UP_NEXT', { count: queue.length })}</p>
+                                {queue.length > 0 && (
+                                    <Button xs slate link icon="i-lucide-list-x" label={t('THEATER.ROOM.SCREEN.CLEAR_QUEUE')} isLoading={busyAction === 'clear'} disabled={busy} onClick={() => run('clear')} />
+                                )}
+                            </div>
                             {queue.length === 0 ? (
                                 <p className="text-xs text-n-slate-10">{t('THEATER.ROOM.SCREEN.QUEUE_EMPTY')}</p>
                             ) : (

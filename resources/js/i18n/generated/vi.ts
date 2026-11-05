@@ -12730,6 +12730,7 @@ const messages: Record<string, unknown> = {
                 "QUEUE_EMPTY": "Hàng chờ trống. Dán link rồi bấm Thêm hàng chờ để xếp video chiếu tiếp.",
                 "PLAY_NOW": "Chiếu ngay",
                 "REMOVE": "Bỏ khỏi hàng chờ",
+                "CLEAR_QUEUE": "Xoá hết",
                 "PLAYLIST_FAILED": "Không đọc được playlist này, có thể nó đang để riêng tư"
             }
         }

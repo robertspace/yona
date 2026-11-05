@@ -20,7 +20,7 @@ use Illuminate\Validation\Rule;
 // Các thao tác máy chủ phải quyết trong một phòng: có mặt, giữ ghế, điều khiển màn chiếu.
 final class TheaterRoomsController extends Controller
 {
-    private const SCREEN_ACTIONS = ['play', 'queue', 'share', 'pause', 'resume', 'seek', 'next', 'jump', 'remove', 'stop'];
+    private const SCREEN_ACTIONS = ['play', 'queue', 'share', 'pause', 'resume', 'seek', 'next', 'jump', 'remove', 'clear', 'stop'];
 
     // Video dài nhất YouTube cho phép là 12 giờ.
     private const MAX_SEEK_SECONDS = 43200;
@@ -118,6 +118,7 @@ final class TheaterRoomsController extends Controller
             'next' => isset($validated['after']) && $current?->startedAtMs !== (int) $validated['after'] ? $current : $current?->advance($userId),
             'jump' => $current?->playFromQueue((int) $validated['index'], $userId),
             'remove' => $current?->removeFromQueue((int) $validated['index']),
+            'clear' => $current?->clearQueue(),
             'stop' => null,
         };
         if ($playback !== null && $playback->videoId !== null && $playback->title === null) {
