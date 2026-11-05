@@ -402,7 +402,7 @@ function CaptionControls({ tracks }: { tracks: CaptionTrack[] }) {
                     value={preference.languageCode ?? CAPTIONS_OFF}
                     onChange={event => update({ languageCode: event.target.value || null })}
                     disabled={tracks.length === 0}
-                    className="field-surface h-8 min-w-0 flex-1 rounded-lg px-2 text-sm text-n-slate-12 outline-none disabled:opacity-60"
+                    className="field-surface h-9 min-w-0 flex-1 rounded-lg py-0 ps-3 text-sm leading-normal text-n-slate-12 outline-none disabled:opacity-60"
                 >
                     <option value={CAPTIONS_OFF}>{t(tracks.length === 0 ? 'THEATER.ROOM.SCREEN.CAPTIONS_NONE' : 'THEATER.ROOM.SCREEN.CAPTIONS_OFF')}</option>
                     {tracks.map(track => (
