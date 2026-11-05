@@ -78,6 +78,16 @@ return [
             'JUMP' => 'Nhảy',
             'HEART' => 'Thả tim',
         ],
+        'BAR' => [
+            'MIC' => 'Mic',
+            'SOUND' => 'Âm thanh',
+            'VIEW' => 'Góc nhìn',
+            'INVITE' => 'Mời',
+            'INVITE_COPIED' => 'Đã chép',
+            'MINIMIZE' => 'Thu nhỏ',
+            'SIDEBAR' => 'Màn chiếu & chat',
+            'LEAVE' => 'Rời phòng',
+        ],
         'SIDEBAR' => [
             'SCREEN' => 'Màn chiếu',
             'CHAT' => 'Trò chuyện',

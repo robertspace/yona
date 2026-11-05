@@ -12689,6 +12689,16 @@ const messages: Record<string, unknown> = {
                 "JUMP": "Jump",
                 "HEART": "Heart"
             },
+            "BAR": {
+                "MIC": "Mic",
+                "SOUND": "Sound",
+                "VIEW": "View",
+                "INVITE": "Invite",
+                "INVITE_COPIED": "Copied",
+                "MINIMIZE": "Minimize",
+                "SIDEBAR": "Screen & chat",
+                "LEAVE": "Leave"
+            },
             "SIDEBAR": {
                 "SCREEN": "Screen",
                 "CHAT": "Chat",

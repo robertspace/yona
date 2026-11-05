@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+
 import Avatar from 'dashboard/components-next/avatar/Avatar';
 import { avatarSeed } from 'shared/avatar/avatarSeed';
 
@@ -41,6 +43,8 @@ const MAX_VISIBLE_FACES = 3;
 // bên phải là cửa sổ, thanh bên và thông tin phòng. Trên cùng để trống cho màn chiếu.
 export default function RoomControlBar(props: RoomControlBarProps) {
     const { isSmallScreen } = props;
+    const { rowRef, showLabels } = useLabelsWhenRoomy(!isSmallScreen);
+    const labelOf = (key: string) => (showLabels ? t(`THEATER.ROOM.BAR.${key}`) : undefined);
     const expression = (
         <div className="flex items-center gap-0.5">
             {EMOTES.map(emote => (
@@ -69,6 +73,7 @@ export default function RoomControlBar(props: RoomControlBarProps) {
                     aria-label={t(props.microphone.on ? 'THEATER.ROOM.MIC_OFF' : 'THEATER.ROOM.MIC_ON')}
                     title={t(props.microphone.on ? 'THEATER.ROOM.MIC_OFF' : 'THEATER.ROOM.MIC_ON')}
                     aria-pressed={props.microphone.on}
+                    label={labelOf('MIC')}
                     onClick={props.microphone.toggle}
                 />
             )}
@@ -76,12 +81,14 @@ export default function RoomControlBar(props: RoomControlBarProps) {
                 icon={props.muted ? 'i-lucide-volume-x' : 'i-lucide-volume-2'}
                 aria-label={t(props.muted ? 'THEATER.ROOM.UNMUTE' : 'THEATER.ROOM.MUTE')}
                 title={t(props.muted ? 'THEATER.ROOM.UNMUTE' : 'THEATER.ROOM.MUTE')}
+                label={labelOf('SOUND')}
                 onClick={props.onToggleMuted}
             />
             <HudButton
                 icon={props.viewMode === 'first' ? 'i-lucide-person-standing' : 'i-lucide-scan-eye'}
                 aria-label={t(props.viewMode === 'first' ? 'THEATER.ROOM.VIEW_THIRD' : 'THEATER.ROOM.VIEW_FIRST')}
                 title={t(props.viewMode === 'first' ? 'THEATER.ROOM.VIEW_THIRD' : 'THEATER.ROOM.VIEW_FIRST')}
+                label={labelOf('VIEW')}
                 onClick={props.onToggleView}
             />
         </>
@@ -94,10 +101,11 @@ export default function RoomControlBar(props: RoomControlBarProps) {
                     icon={props.invite.copied ? 'i-lucide-check' : 'i-lucide-link'}
                     aria-label={t(props.invite.copied ? 'THEATER.ROOM.INVITE_COPIED' : 'THEATER.ROOM.COPY_INVITE')}
                     title={t(props.invite.copied ? 'THEATER.ROOM.INVITE_COPIED' : 'THEATER.ROOM.COPY_INVITE')}
+                    label={labelOf(props.invite.copied ? 'INVITE_COPIED' : 'INVITE')}
                     onClick={props.invite.copy}
                 />
             )}
-            <HudButton icon="i-lucide-picture-in-picture-2" aria-label={t('THEATER.ROOM.MINIMIZE')} title={t('THEATER.ROOM.MINIMIZE')} onClick={props.onMinimize} />
+            <HudButton icon="i-lucide-picture-in-picture-2" aria-label={t('THEATER.ROOM.MINIMIZE')} title={t('THEATER.ROOM.MINIMIZE')} label={labelOf('MINIMIZE')} onClick={props.onMinimize} />
             <HudButton
                 icon={isSmallScreen ? 'i-lucide-list-video' : props.sidebarOpen ? 'i-lucide-panel-right-close' : 'i-lucide-panel-right-open'}
                 active={isSmallScreen && props.sidebarOpen}
@@ -105,6 +113,7 @@ export default function RoomControlBar(props: RoomControlBarProps) {
                 aria-label={t(props.sidebarOpen ? 'THEATER.ROOM.SIDEBAR.HIDE' : 'THEATER.ROOM.SIDEBAR.SHOW')}
                 title={t(props.sidebarOpen ? 'THEATER.ROOM.SIDEBAR.HIDE' : 'THEATER.ROOM.SIDEBAR.SHOW')}
                 aria-expanded={props.sidebarOpen}
+                label={labelOf('SIDEBAR')}
                 onClick={props.onToggleSidebar}
             />
         </>
@@ -124,7 +133,7 @@ export default function RoomControlBar(props: RoomControlBarProps) {
         </div>
     );
 
-    const leave = <HudButton icon="i-lucide-log-out" className="hover:text-n-ruby-11" aria-label={t('THEATER.ROOM.BACK')} title={t('THEATER.ROOM.BACK')} onClick={props.onLeave} />;
+    const leave = <HudButton icon="i-lucide-log-out" className="hover:text-n-ruby-11" aria-label={t('THEATER.ROOM.BACK')} title={t('THEATER.ROOM.BACK')} label={labelOf('LEAVE')} onClick={props.onLeave} />;
     const divider = <span className="mx-1 h-6 w-px shrink-0 bg-n-alpha-3" aria-hidden />;
 
     return (
@@ -140,19 +149,46 @@ export default function RoomControlBar(props: RoomControlBarProps) {
                     </div>
                 </div>
             ) : (
-                <div className="flex items-center gap-1">
+                <div ref={rowRef} className="flex items-center gap-1">
                     {expression}
                     {divider}
                     {devices}
                     <span className="min-w-4 flex-1" />
                     {windowControls}
                     {divider}
-                    <div className="min-w-0 max-w-64 ps-1">{roomChip}</div>
+                    <div className={`max-w-64 ps-1 ${showLabels ? 'shrink-0' : 'min-w-0'}`}>{roomChip}</div>
                     {leave}
                 </div>
             )}
         </div>
     );
+}
+
+// Nút có chữ khi thanh đủ rộng; chật (thanh bên mở trên màn nhỏ) thì chỉ còn icon, rê chuột vẫn có tên.
+// Nhớ bề rộng cần cho bản có chữ để không bật tắt qua lại khi đang co giãn.
+function useLabelsWhenRoomy(enabled: boolean) {
+    const rowRef = useRef<HTMLDivElement>(null);
+    const [showLabels, setShowLabels] = useState(true);
+    const labeledWidth = useRef(0);
+
+    useLayoutEffect(() => {
+        const row = rowRef.current;
+        if (!enabled || !row) return;
+        const fit = () => {
+            if (row.scrollWidth > row.clientWidth + 1) {
+                labeledWidth.current = Math.max(labeledWidth.current, row.scrollWidth);
+                setShowLabels(false);
+            } else if (row.clientWidth >= labeledWidth.current) {
+                setShowLabels(true);
+            }
+        };
+        const observer = new ResizeObserver(fit);
+        observer.observe(row);
+        fit();
+        return () => observer.disconnect();
+    });
+
+    return { rowRef, showLabels: enabled && showLabels };
 }
 
 // Ngồi vào ghế trống gần nhất hoặc đứng dậy; phím E làm cùng việc.
