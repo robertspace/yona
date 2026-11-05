@@ -29,7 +29,6 @@ function shell(layout: VenueLayout, palette: Palette): THREE.Group {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ color: palette.floor, roughness: 0.95 }));
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
-    floor.userData.walkable = true;
     group.add(floor);
 
     // Mặt trước để hở như mô hình sa bàn. Tường là mặt phẳng chỉ hiện từ phía trong phòng: máy quay
@@ -183,7 +182,6 @@ function cafe(layout: VenueLayout): THREE.Group {
     if (stage) {
         const platform = box(stage.width, stage.height, stage.depth, '#6b4a32');
         platform.position.set(stage.x, stage.height / 2, stage.z);
-        platform.userData.walkable = true;
         const rug = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.02, 32), new THREE.MeshStandardMaterial({ color: '#b5523b', roughness: 0.9 }));
         rug.position.set(stage.x, stage.height + 0.01, stage.z + 0.1);
         const micStand = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.3, 8), new THREE.MeshStandardMaterial({ color: '#222', metalness: 0.7 }));

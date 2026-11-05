@@ -82,6 +82,10 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
     const [sharing, setSharing] = useState(false);
     const [viewMode, setViewMode] = useState<ViewMode>('third');
     const [chat, setChat] = useState<ChatLine[]>([]);
+    const [nearbySeat, setNearbySeat] = useState<VenueSeat | null>(null);
+    const nearbySeatRef = useRef<VenueSeat | null>(null);
+    // Phím E gọi từ trong cảnh 3D (dựng một lần), nên đọc hàm ngồi/đứng mới nhất qua ref.
+    const toggleSeatRef = useRef<() => void>(() => undefined);
     const appendChat = useCallback((userId: number, text: string) => {
         setChat(lines => [...lines, { id: nextChatLineId++, userId, text, at: Date.now() }].slice(-MAX_CHAT_LINES));
     }, []);
@@ -171,26 +175,15 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
                 const sendMove = (x: number, z: number) => connectionRef.current?.send({ type: 'move', x, z });
                 const screenTexts = { idle: t('THEATER.ROOM.IDLE_SCREEN'), ended: t('THEATER.ROOM.SCREEN.ENDED') };
                 const stage = new TheaterStage(container, venue, library, me, screenTexts, () => Date.now() + clockOffsetRef.current, {
-                    onFloorClick: (x, z) => {
-                        const mine = stage.myAvatar;
-                        if (!mine) return;
-                        leaveMySeat();
-                        mine.walkTo(x, z);
-                        sendMove(x, z);
-                    },
                     onSteerStart: leaveMySeat,
                     onSteer: sendMove,
                     onSteerEnd: sendMove,
                     onViewModeChange: setViewMode,
-                    onSeatClick: (seat: VenueSeat) => {
-                        claimSeat(room.id, seat.id)
-                            .then(() => {
-                                stage.myAvatar?.walkToSeat(seat);
-                                setMySeatId(seat.id);
-                                connectionRef.current?.send({ type: 'sit', seatId: seat.id });
-                            })
-                            .catch(() => setNotice(t('THEATER.ROOM.SEAT_TAKEN')));
+                    onNearbySeatChange: seat => {
+                        nearbySeatRef.current = seat;
+                        setNearbySeat(seat);
                     },
+                    onSeatKey: () => toggleSeatRef.current(),
                     onAutoplayBlocked: () => setAutoplayBlocked(true),
                     // Mọi máy thấy video hết đều xin chuyển; máy chủ chỉ chuyển một lần nhờ mốc `after`.
                     onScreenFinished: (screenId, playback) => {
@@ -326,6 +319,25 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
         connectionRef.current?.send({ type: 'stand' });
     }, [room.id]);
 
+    // Ngồi vào ghế trống gần nhất (máy chủ giữ ghế trước, ai nhanh hơn thì được).
+    const sitDown = useCallback(() => {
+        const seat = nearbySeatRef.current;
+        if (!seat) return;
+        claimSeat(room.id, seat.id)
+            .then(() => {
+                stageRef.current?.myAvatar?.walkToSeat(seat);
+                setMySeatId(seat.id);
+                connectionRef.current?.send({ type: 'sit', seatId: seat.id });
+            })
+            .catch(() => setNotice(t('THEATER.ROOM.SEAT_TAKEN')));
+    }, [room.id]);
+
+    useEffect(() => {
+        toggleSeatRef.current = () => (mySeatId ? standUp() : sitDown());
+    }, [mySeatId, standUp, sitDown]);
+
+    const steer = useCallback((x: number, y: number) => stageRef.current?.setAnalogSteer(x, y), []);
+
     const emote = useCallback((name: EmoteName) => {
         stageRef.current?.myAvatar?.emote(name);
         connectionRef.current?.send({ type: 'emote', emote: name });
@@ -422,6 +434,9 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
         notice,
         clearNotice: () => setNotice(null),
         standUp,
+        sitDown,
+        nearbySeat,
+        steer,
         emote,
         say,
         chat,

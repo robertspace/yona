@@ -12,7 +12,7 @@ interface RoomControlBarProps {
     roomStatus: string;
     people: TheaterPerson[];
     isSmallScreen: boolean;
-    seated: boolean;
+    seat: SeatControl;
     microphone: { on: boolean; toggle: () => void } | null;
     viewMode: ViewMode;
     muted: boolean;
@@ -20,12 +20,18 @@ interface RoomControlBarProps {
     sidebarOpen: boolean;
     unreadChat: number;
     onEmote: (emote: EmoteName) => void;
-    onStandUp: () => void;
     onToggleView: () => void;
     onToggleMuted: () => void;
     onMinimize: () => void;
     onToggleSidebar: () => void;
     onLeave: () => void;
+}
+
+export interface SeatControl {
+    seated: boolean;
+    canSit: boolean;
+    sit: () => void;
+    stand: () => void;
 }
 
 const EMOTES: EmoteName[] = ['wave', 'clap', 'laugh', 'jump', 'heart'];
@@ -49,7 +55,8 @@ export default function RoomControlBar(props: RoomControlBarProps) {
                     {EMOTE_SYMBOL[emote]}
                 </button>
             ))}
-            {props.seated && <HudButton icon="i-lucide-arrow-up-from-line" label={isSmallScreen ? undefined : t('THEATER.ROOM.STAND_UP')} aria-label={t('THEATER.ROOM.STAND_UP')} title={t('THEATER.ROOM.STAND_UP')} onClick={props.onStandUp} />}
+            {/* Điện thoại có nút ngồi/đứng lớn cạnh cần điều khiển. */}
+            {!isSmallScreen && <SeatButton seat={props.seat} />}
         </div>
     );
 
@@ -145,5 +152,29 @@ export default function RoomControlBar(props: RoomControlBarProps) {
                 </div>
             )}
         </div>
+    );
+}
+
+// Ngồi vào ghế trống gần nhất hoặc đứng dậy; phím E làm cùng việc.
+export function SeatButton({ seat, large = false }: { seat: SeatControl; large?: boolean }) {
+    if (!seat.seated && !seat.canSit) return null;
+    const label = t(seat.seated ? 'THEATER.ROOM.STAND_UP' : 'THEATER.ROOM.SIT_DOWN');
+    const icon = seat.seated ? 'i-lucide-arrow-up-from-line' : 'i-lucide-armchair';
+    const onClick = seat.seated ? seat.stand : seat.sit;
+    if (large) {
+        return (
+            <button
+                type="button"
+                onClick={onClick}
+                aria-label={label}
+                className="pointer-events-auto flex size-16 flex-col items-center justify-center gap-0.5 rounded-full bg-n-brand text-white shadow-overlay transition active:scale-95"
+            >
+                <span className={`${icon} size-6`} aria-hidden />
+                <span className="text-[0.625rem] font-medium leading-none">{label}</span>
+            </button>
+        );
+    }
+    return (
+        <HudButton icon={icon} active={!seat.seated} className="ms-1" label={label} aria-label={label} title={`${label} (E)`} onClick={onClick} />
     );
 }

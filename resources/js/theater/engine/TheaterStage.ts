@@ -14,18 +14,19 @@ import { buildDecor } from './VenueDecor';
 export type ViewMode = 'third' | 'first';
 
 export interface StageCallbacks {
-    onFloorClick: (x: number, z: number) => void;
     // Đi bằng phím: bắt đầu đi (đang ngồi thì rời ghế), báo đích phía trước theo nhịp, thả phím thì báo chỗ dừng.
     onSteerStart: () => void;
     onSteer: (x: number, z: number) => void;
     onSteerEnd: (x: number, z: number) => void;
     onViewModeChange: (mode: ViewMode) => void;
-    onSeatClick: (seat: VenueSeat) => void;
+    // Ghế trống gần nhất trong tầm với khi đang đứng (null khi không có hoặc đang ngồi): nút Ngồi xuống ngồi vào ghế này.
+    onNearbySeatChange: (seat: VenueSeat | null) => void;
+    // Phím ngồi/đứng (E).
+    onSeatKey: () => void;
     onAutoplayBlocked: () => void;
     onScreenFinished: (screenId: string, playback: ScreenPlayback) => void;
 }
 
-const CLICK_SLOP_PIXELS = 6;
 const GOLDEN_ANGLE = 2.399963;
 const SPAWN_RADIUS = 0.9;
 const WALL_MARGIN = 0.45;
@@ -34,7 +35,8 @@ const SCREEN_MAINTENANCE_SECONDS = 1;
 const BUBBLE_LAYOUT_SECONDS = 0.25;
 const BUBBLE_GAP_PIXELS = 4;
 const DESKTOP_MIN_WIDTH = 768;
-const SEAT_HIT_SIZE = new THREE.Vector3(0.7, 1.1, 0.7);
+// Đứng cách ghế trống trong khoảng này thì ngồi được (nút Ngồi xuống hoặc phím E).
+const SIT_REACH = 1.6;
 const CAMERA_START_OFFSET = new THREE.Vector3(0, 3.1, 6.4);
 // Máy quay nhìn hơi về phía trước nhân vật để thấy được màn chiếu và lối đi.
 const CAMERA_LOOK_AHEAD = 2.6;
@@ -50,6 +52,9 @@ const MOVE_KEYS: Record<string, [number, number]> = {
     ArrowRight: [1, 0],
 };
 const VIEW_TOGGLE_KEY = 'KeyV';
+const SEAT_KEY = 'KeyE';
+// Cần điều khiển trên điện thoại kéo dưới mức này coi như đứng yên.
+const ANALOG_DEAD_ZONE = 0.2;
 // Báo vị trí cho người khác theo nhịp, kèm một đoạn phía trước để họ thấy mình đi liền mạch.
 const STEER_REPORT_SECONDS = 0.2;
 const STEER_LOOKAHEAD_SECONDS = 0.3;
@@ -71,17 +76,15 @@ export class TheaterStage {
     private readonly labelRenderer = new CSS2DRenderer();
     private readonly cssScene = new THREE.Scene();
     private readonly controls: OrbitControls;
-    private readonly raycaster = new THREE.Raycaster();
     private readonly clock = new THREE.Clock();
     private readonly avatars = new Map<number, Avatar>();
     private readonly screens = new Map<string, ScreenSurface>();
-    private readonly seatTargets: THREE.Mesh[] = [];
-    private readonly walkable: THREE.Object3D[] = [];
     private readonly seatHighlight: THREE.Mesh;
     private readonly resizeObserver: ResizeObserver;
     private readonly followed = new THREE.Vector3();
     private takenSeats = new Set<string>();
-    private pointerDown: { x: number; y: number } | null = null;
+    private analogSteer = new THREE.Vector2();
+    private nearbySeat: VenueSeat | null = null;
     private screenMaintenanceTimer = 0;
     private bubbleLayoutTimer = 0;
     private muted = false;
@@ -133,9 +136,6 @@ export class TheaterStage {
         const { decor, background } = buildDecor(layout);
         this.scene.background = background;
         this.scene.add(decor);
-        decor.traverse(node => {
-            if (node.userData.walkable) this.walkable.push(node);
-        });
 
         this.buildProps();
         this.buildSeats();
@@ -382,6 +382,7 @@ export class TheaterStage {
         const delta = Math.min(this.clock.getDelta(), 0.1);
         this.updateSteering(delta);
         this.avatars.forEach(avatar => avatar.update(delta));
+        this.updateNearbySeat();
         if (this.framedScreen) {
             this.aimAtFramedScreen();
         } else if (this.viewMode === 'first') {
@@ -437,6 +438,10 @@ export class TheaterStage {
             if (!event.repeat) this.setViewMode(this.viewMode === 'first' ? 'third' : 'first');
             return;
         }
+        if (event.code === SEAT_KEY) {
+            if (!event.repeat) this.callbacks.onSeatKey();
+            return;
+        }
         if (!MOVE_KEYS[event.code]) return;
         event.preventDefault();
         this.pressedKeys.add(event.code);
@@ -453,6 +458,10 @@ export class TheaterStage {
         });
         strafe = Math.sign(strafe);
         forward = Math.sign(forward);
+        if (strafe === 0 && forward === 0 && this.analogSteer.length() >= ANALOG_DEAD_ZONE) {
+            strafe = this.analogSteer.x;
+            forward = this.analogSteer.y;
+        }
         if (strafe === 0 && forward === 0) return null;
 
         const look =
@@ -553,22 +562,13 @@ export class TheaterStage {
     }
 
     private buildSeats(): void {
-        const hitGeometry = new THREE.BoxGeometry(SEAT_HIT_SIZE.x, SEAT_HIT_SIZE.y, SEAT_HIT_SIZE.z);
-        const hitMaterial = new THREE.MeshBasicMaterial({ visible: false });
         for (const seat of this.layout.seats) {
-            if (seat.model) {
-                const object = this.library.createProp(seat.model);
-                if (object) {
-                    object.position.set(seat.x, 0, seat.z);
-                    object.rotation.y = seat.facing;
-                    this.scene.add(object);
-                }
-            }
-            const target = new THREE.Mesh(hitGeometry, hitMaterial);
-            target.position.set(seat.x, SEAT_HIT_SIZE.y / 2, seat.z);
-            target.userData.seatId = seat.id;
-            this.seatTargets.push(target);
-            this.scene.add(target);
+            if (!seat.model) continue;
+            const object = this.library.createProp(seat.model);
+            if (!object) continue;
+            object.position.set(seat.x, 0, seat.z);
+            object.rotation.y = seat.facing;
+            this.scene.add(object);
         }
     }
 
@@ -603,12 +603,10 @@ export class TheaterStage {
             { passive: false },
         );
         canvas.addEventListener('pointerdown', event => {
-            this.pointerDown = { x: event.clientX, y: event.clientY };
             this.lookDrag = { x: event.clientX, y: event.clientY };
             if (event.pointerType === 'touch') this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
             if (this.touches.size === 2) {
                 // Hai ngón là chụm để phóng to, không phải bấm hay kéo nhìn.
-                this.pointerDown = null;
                 this.lookDrag = null;
                 this.pinchDistance = this.touchSpread();
             }
@@ -619,17 +617,11 @@ export class TheaterStage {
         };
         canvas.addEventListener('pointerup', releaseTouch);
         canvas.addEventListener('pointercancel', releaseTouch);
-        canvas.addEventListener('pointerup', event => {
-            const start = this.pointerDown;
-            this.pointerDown = null;
+        const endLook = () => {
             this.lookDrag = null;
-            if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_SLOP_PIXELS) return;
-            this.handleClick(event);
-        });
-        canvas.addEventListener('pointercancel', () => {
-            this.pointerDown = null;
-            this.lookDrag = null;
-        });
+        };
+        canvas.addEventListener('pointerup', endLook);
+        canvas.addEventListener('pointercancel', endLook);
         canvas.addEventListener('pointermove', event => {
             if (this.touches.has(event.pointerId)) this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
             if (this.pinchDistance !== null) {
@@ -646,11 +638,6 @@ export class TheaterStage {
                 this.lookPitch = THREE.MathUtils.clamp(this.lookPitch - (event.clientY - this.lookDrag.y) * sensitivity, -MAX_LOOK_PITCH, MAX_LOOK_PITCH);
                 this.lookDrag = { x: event.clientX, y: event.clientY };
             }
-            if (event.pointerType !== 'mouse') return;
-            const seat = this.seatUnderPointer(event);
-            this.seatHighlight.visible = seat !== null;
-            if (seat) this.seatHighlight.position.set(seat.x, 0.02, seat.z);
-            canvas.style.cursor = seat ? 'pointer' : '';
         });
     }
 
@@ -666,31 +653,31 @@ export class TheaterStage {
         this.camera.updateProjectionMatrix();
     }
 
-    private handleClick(event: PointerEvent): void {
-        const seat = this.seatUnderPointer(event);
-        if (seat) {
-            this.callbacks.onSeatClick(seat);
-            return;
-        }
-        const hit = this.raycast(event, this.walkable)[0];
-        if (hit) {
-            const { x, z } = this.clampToRoom(hit.point.x, hit.point.z);
-            this.callbacks.onFloorClick(x, z);
-        }
+    // Hướng từ cần điều khiển trên điện thoại: x sang ngang, y tiến lùi, độ dài 0..1.
+    setAnalogSteer(x: number, y: number): void {
+        this.analogSteer.set(x, y);
+        if (this.analogSteer.length() > 1) this.analogSteer.normalize();
     }
 
-    private seatUnderPointer(event: PointerEvent): VenueSeat | null {
-        const hit = this.raycast(event, this.seatTargets)[0];
-        const seatId = hit?.object.userData.seatId as string | undefined;
-        if (!seatId || this.takenSeats.has(seatId) || this.myAvatar?.seatId === seatId) return null;
-        return this.seat(seatId) ?? null;
-    }
-
-    private raycast(event: PointerEvent, targets: THREE.Object3D[]): THREE.Intersection[] {
-        const bounds = this.renderer.domElement.getBoundingClientRect();
-        const pointer = new THREE.Vector2(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -((event.clientY - bounds.top) / bounds.height) * 2 + 1);
-        this.raycaster.setFromCamera(pointer, this.camera);
-        return this.raycaster.intersectObjects(targets, false);
+    private updateNearbySeat(): void {
+        const mine = this.myAvatar;
+        let nearest: VenueSeat | null = null;
+        if (mine && !mine.seatId) {
+            let nearestDistance = SIT_REACH;
+            for (const seat of this.layout.seats) {
+                if (this.takenSeats.has(seat.id)) continue;
+                const distance = Math.hypot(seat.x - mine.position.x, seat.z - mine.position.z);
+                if (distance < nearestDistance) {
+                    nearest = seat;
+                    nearestDistance = distance;
+                }
+            }
+        }
+        this.seatHighlight.visible = nearest !== null;
+        if (nearest) this.seatHighlight.position.set(nearest.x, 0.02, nearest.z);
+        if (nearest?.id === this.nearbySeat?.id) return;
+        this.nearbySeat = nearest;
+        this.callbacks.onNearbySeatChange(nearest);
     }
 
     private resize(): void {

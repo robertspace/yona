@@ -12,7 +12,8 @@ import type { DockedRoom, DockMode } from '../dock/theaterDock';
 import ChatPanel from '../hud/ChatPanel';
 import ScreenPanel from '../hud/ScreenPanel';
 import { MAX_SAY_LENGTH, useTheaterSession } from '../useTheaterSession';
-import RoomControlBar from './RoomControlBar';
+import TouchJoystick from '../hud/TouchJoystick';
+import RoomControlBar, { SeatButton } from './RoomControlBar';
 import RoomSidebar from './RoomSidebar';
 import type { SidebarTab } from './RoomSidebar';
 import { useMiniWindowDrag } from './useMiniWindowDrag';
@@ -87,6 +88,7 @@ export default function RoomView({ entry, mode }: RoomViewProps) {
     }, [chatVisible, latestChatId]);
     const unreadChat = chatVisible ? 0 : session.chat.filter(line => line.id > lastSeenChatId && line.userId !== me.id).length;
     const stageEnd = sidebarOpen && !isMini ? STAGE_END_WITH_SIDEBAR : 'end-0';
+    const seatControl = { seated: session.mySeatId !== null, canSit: session.nearbySeat !== null, sit: session.sitDown, stand: session.standUp };
 
     const copyInvite = () => {
         if (!room.inviteUrl) return;
@@ -149,12 +151,19 @@ export default function RoomView({ entry, mode }: RoomViewProps) {
                             </div>
                         )}
 
+                        {isSmallScreen && !sidebarOpen && (
+                            <div className="absolute inset-x-0 bottom-[7.25rem] flex items-center justify-between px-4">
+                                <TouchJoystick onSteer={session.steer} />
+                                <SeatButton seat={seatControl} large />
+                            </div>
+                        )}
+
                         <RoomControlBar
                             roomName={venueName(venue.key)}
                             roomStatus={t(room.isPrivate ? 'THEATER.ROOM.PRIVATE_SHORT' : 'THEATER.ROOM.PUBLIC_SHORT')}
                             people={session.people}
                             isSmallScreen={isSmallScreen}
-                            seated={session.mySeatId !== null}
+                            seat={seatControl}
                             microphone={session.voiceStatus === 'ready' ? { on: session.microphoneOn, toggle: session.toggleMicrophone } : null}
                             viewMode={session.viewMode}
                             muted={session.muted}
@@ -162,7 +171,6 @@ export default function RoomView({ entry, mode }: RoomViewProps) {
                             sidebarOpen={sidebarOpen}
                             unreadChat={unreadChat}
                             onEmote={session.emote}
-                            onStandUp={session.standUp}
                             onToggleView={session.toggleViewMode}
                             onToggleMuted={session.toggleMuted}
                             onMinimize={minimize}
