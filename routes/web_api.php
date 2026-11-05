@@ -73,6 +73,7 @@ use App\Http\Controllers\WebApi\Settings\CustomStickerPacksController;
 use App\Http\Controllers\WebApi\Settings\PlatformStickerPacksController;
 use App\Http\Controllers\WebApi\TeamMembersController;
 use App\Http\Controllers\WebApi\TeamsController;
+use App\Http\Controllers\WebApi\TheaterRoomsController;
 use App\Http\Controllers\WebApi\UploadController;
 use App\Http\Controllers\WebApi\UsersController;
 use App\Http\Controllers\WebApi\WebhooksController;
@@ -115,6 +116,18 @@ Route::middleware('auth')->prefix('/api/v1')->group(function () {
     // F8 MFA + user sessions — END
 
     Route::get('/email_image', [EmailImagesController::class, 'show'])->middleware('throttle:240,1');
+
+    // Yona Theater: có mặt trong phòng, giữ ghế, điều khiển màn chiếu.
+    Route::prefix('/theater')->middleware('throttle:120,1')->group(function () {
+        Route::get('/venues', [TheaterRoomsController::class, 'venues']);
+        Route::post('/venues/{venueKey}/private_rooms', [TheaterRoomsController::class, 'openPrivateRoom'])->where('venueKey', '[a-z-]+');
+        Route::post('/rooms/{roomId}/heartbeat', [TheaterRoomsController::class, 'heartbeat']);
+        Route::post('/rooms/{roomId}/leave', [TheaterRoomsController::class, 'leave']);
+        Route::post('/rooms/{roomId}/media_ticket', [TheaterRoomsController::class, 'mediaTicket']);
+        Route::post('/rooms/{roomId}/seats/{seatId}', [TheaterRoomsController::class, 'claimSeat'])->where('seatId', '[A-Z0-9]{1,4}');
+        Route::delete('/rooms/{roomId}/seat', [TheaterRoomsController::class, 'releaseSeat']);
+        Route::put('/rooms/{roomId}/screens/{screenId}', [TheaterRoomsController::class, 'controlScreen'])->where('screenId', '[A-Za-z0-9-]{1,24}');
+    });
 });
 
 // Kho sticker nền tảng (kho chung) trong Cài đặt của dashboard: chỉ người có

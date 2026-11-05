@@ -43,6 +43,7 @@ use App\Http\Controllers\SuperAdmin\SessionsController as SuperAdminSessionsCont
 use App\Http\Controllers\SuperAdmin\SettingsController as SuperAdminSettingsController;
 use App\Http\Controllers\SuperAdmin\StickerPacksController as SuperAdminStickerPacksController;
 use App\Http\Controllers\SuperAdmin\UsersController as SuperAdminUsersController;
+use App\Http\Controllers\TheaterController;
 use App\Http\Middleware\EnsureUsername;
 use App\Http\Middleware\ExpireIdleSuperAdminSession;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -219,6 +220,11 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/profile/settings', fn (Account $account) => Inertia::render('dashboard/settings/profile/Index'))
             ->name('profile_settings');
+
+        // Yona Theater: sảnh chọn không gian, phòng công khai tự chia, phòng riêng theo mã mời.
+        Route::get('/theater', [TheaterController::class, 'index'])->name('theater');
+        Route::get('/theater/{venueKey}/{code?}', [TheaterController::class, 'show'])
+            ->where(['venueKey' => '[a-z-]+', 'code' => '[a-z0-9]{8}'])->name('theater.room');
 
         // Kho sticker: kho riêng cho mọi thành viên account, kho nền tảng chỉ người có quyền hệ thống.
         Route::get('/settings/custom-stickers', [CustomStickersSettingsController::class, 'show'])
