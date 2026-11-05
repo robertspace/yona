@@ -55,6 +55,9 @@ const STEER_REPORT_SECONDS = 0.2;
 const STEER_LOOKAHEAD_SECONDS = 0.3;
 const LOOK_SENSITIVITY = 0.005;
 const MAX_LOOK_PITCH = 1.2;
+// Góc nhìn thứ nhất phóng to bằng cách thu hẹp góc nhìn của máy quay (như ống nhòm), cuộn chuột hoặc chụm hai ngón.
+const MIN_FIRST_PERSON_FOV = 15;
+const WHEEL_ZOOM_RATE = 0.0015;
 const EYE_FORWARD = 0.08;
 const FRAMING_MARGIN = 1.04;
 
@@ -87,6 +90,9 @@ export class TheaterStage {
     private lookYaw = 0;
     private lookPitch = 0;
     private lookDrag: { x: number; y: number } | null = null;
+    private readonly baseFov: number;
+    private readonly touches = new Map<number, { x: number; y: number }>();
+    private pinchDistance: number | null = null;
     private readonly pressedKeys = new Set<string>();
     private steering = false;
     private inputEnabled = true;
@@ -111,6 +117,7 @@ export class TheaterStage {
     ) {
         const isDesktop = container.clientWidth >= DESKTOP_MIN_WIDTH;
         this.camera = new THREE.PerspectiveCamera(isDesktop ? 50 : 62, 1, 0.1, 80);
+        this.baseFov = this.camera.fov;
 
         // Lớp dưới: iframe màn chiếu (CSS3D). Giữa: cảnh WebGL, trong suốt đúng chỗ màn. Trên: nhãn tên.
         this.cssRenderer.domElement.className = 'absolute inset-0';
@@ -322,6 +329,7 @@ export class TheaterStage {
             this.lookPitch = 0;
             this.controls.enabled = false;
         } else {
+            this.setFov(this.baseFov);
             this.followed.set(mine.position.x, 0, mine.position.z);
             this.controls.target.copy(this.followed).add(this.savedOrbit.target);
             this.camera.position.copy(this.controls.target).add(this.savedOrbit.camera);
@@ -585,10 +593,32 @@ export class TheaterStage {
 
     private bindPointer(): void {
         const canvas = this.renderer.domElement;
+        canvas.addEventListener(
+            'wheel',
+            event => {
+                if (this.viewMode !== 'first' || !this.inputEnabled) return;
+                event.preventDefault();
+                this.setFov(this.camera.fov * Math.exp(event.deltaY * WHEEL_ZOOM_RATE));
+            },
+            { passive: false },
+        );
         canvas.addEventListener('pointerdown', event => {
             this.pointerDown = { x: event.clientX, y: event.clientY };
             this.lookDrag = { x: event.clientX, y: event.clientY };
+            if (event.pointerType === 'touch') this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (this.touches.size === 2) {
+                // Hai ngón là chụm để phóng to, không phải bấm hay kéo nhìn.
+                this.pointerDown = null;
+                this.lookDrag = null;
+                this.pinchDistance = this.touchSpread();
+            }
         });
+        const releaseTouch = (event: PointerEvent) => {
+            this.touches.delete(event.pointerId);
+            if (this.touches.size < 2) this.pinchDistance = null;
+        };
+        canvas.addEventListener('pointerup', releaseTouch);
+        canvas.addEventListener('pointercancel', releaseTouch);
         canvas.addEventListener('pointerup', event => {
             const start = this.pointerDown;
             this.pointerDown = null;
@@ -601,10 +631,19 @@ export class TheaterStage {
             this.lookDrag = null;
         });
         canvas.addEventListener('pointermove', event => {
+            if (this.touches.has(event.pointerId)) this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (this.pinchDistance !== null) {
+                const spread = this.touchSpread();
+                if (this.viewMode === 'first' && spread > 0) this.setFov(this.camera.fov * (this.pinchDistance / spread));
+                this.pinchDistance = spread;
+                return;
+            }
             if (this.viewMode === 'first' && this.lookDrag) {
                 // Kéo sang phải thì nhìn sang phải, kéo lên thì nhìn lên, như điều khiển góc nhìn trong game.
-                this.lookYaw -= (event.clientX - this.lookDrag.x) * LOOK_SENSITIVITY;
-                this.lookPitch = THREE.MathUtils.clamp(this.lookPitch - (event.clientY - this.lookDrag.y) * LOOK_SENSITIVITY, -MAX_LOOK_PITCH, MAX_LOOK_PITCH);
+                // Đang phóng to thì xoay chậm lại theo tỉ lệ để ngắm không bị vọt.
+                const sensitivity = LOOK_SENSITIVITY * (this.camera.fov / this.baseFov);
+                this.lookYaw -= (event.clientX - this.lookDrag.x) * sensitivity;
+                this.lookPitch = THREE.MathUtils.clamp(this.lookPitch - (event.clientY - this.lookDrag.y) * sensitivity, -MAX_LOOK_PITCH, MAX_LOOK_PITCH);
                 this.lookDrag = { x: event.clientX, y: event.clientY };
             }
             if (event.pointerType !== 'mouse') return;
@@ -613,6 +652,18 @@ export class TheaterStage {
             if (seat) this.seatHighlight.position.set(seat.x, 0.02, seat.z);
             canvas.style.cursor = seat ? 'pointer' : '';
         });
+    }
+
+    private touchSpread(): number {
+        const [first, second] = [...this.touches.values()];
+        return first && second ? Math.hypot(first.x - second.x, first.y - second.y) : 0;
+    }
+
+    private setFov(fov: number): void {
+        const next = THREE.MathUtils.clamp(fov, MIN_FIRST_PERSON_FOV, this.baseFov);
+        if (next === this.camera.fov) return;
+        this.camera.fov = next;
+        this.camera.updateProjectionMatrix();
     }
 
     private handleClick(event: PointerEvent): void {

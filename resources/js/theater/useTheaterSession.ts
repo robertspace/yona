@@ -26,10 +26,21 @@ import type {
 export type SessionStatus = 'loading' | 'ready' | 'failed' | 'replaced';
 export type VoiceStatus = 'unavailable' | 'connecting' | 'ready' | 'failed';
 
+// Lời nói trong phòng hiện thành bong bóng trên đầu nhân vật và lưu lại ở khung trò chuyện bên cạnh
+// trong lúc còn ở phòng; không lưu lên máy chủ.
+export interface ChatLine {
+    id: number;
+    userId: number;
+    text: string;
+    at: number;
+}
+const MAX_CHAT_LINES = 200;
+let nextChatLineId = 1;
+
 // Âm lượng từng người đổi theo vị trí; 4 lần mỗi giây là đủ mượt khi đi lại.
 const VOLUME_REFRESH_MS = 250;
 
-const MAX_SAY_LENGTH = 140;
+export const MAX_SAY_LENGTH = 140;
 
 interface SessionInput {
     room: TheaterRoomInfo;
@@ -70,6 +81,10 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
     const [microphoneOn, setMicrophoneOn] = useState(false);
     const [sharing, setSharing] = useState(false);
     const [viewMode, setViewMode] = useState<ViewMode>('third');
+    const [chat, setChat] = useState<ChatLine[]>([]);
+    const appendChat = useCallback((userId: number, text: string) => {
+        setChat(lines => [...lines, { id: nextChatLineId++, userId, text, at: Date.now() }].slice(-MAX_CHAT_LINES));
+    }, []);
     const interactiveRef = useRef(true);
 
     const updateSeat = useCallback((seatId: string, userId: number | null) => {
@@ -128,7 +143,11 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
             if (message.type === 'move') avatar.walkTo(message.x, message.z);
             else if (message.type === 'stand') avatar.standUp();
             else if (message.type === 'emote') avatar.emote(message.emote);
-            else if (message.type === 'say') avatar.say(message.text.slice(0, MAX_SAY_LENGTH));
+            else if (message.type === 'say') {
+                const text = message.text.slice(0, MAX_SAY_LENGTH);
+                avatar.say(text);
+                appendChat(fromId, text);
+            }
             else if (message.type === 'sit') {
                 const seat = stage.seat(message.seatId);
                 if (seat) avatar.walkToSeat(seat);
@@ -317,7 +336,8 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
         if (!message) return;
         stageRef.current?.myAvatar?.say(message);
         connectionRef.current?.send({ type: 'say', text: message });
-    }, []);
+        appendChat(me.id, message);
+    }, [appendChat, me.id]);
 
     const runScreenAction = useCallback(
         async (screenId: string, action: ScreenAction, command: ScreenCommand = {}) => {
@@ -404,6 +424,7 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
         standUp,
         emote,
         say,
+        chat,
         runScreenAction,
         toggleMuted,
         unmute,

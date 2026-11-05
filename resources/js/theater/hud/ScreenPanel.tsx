@@ -29,7 +29,7 @@ const SKIP_SECONDS = 10;
 
 type TargetChoice = 'shared' | 'mine';
 
-const thumbnailOf = (videoId: string) => `https://i.ytimg.com/vi/${videoId}/default.jpg`;
+const thumbnailOf = (videoId: string) => `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
 const titleOf = (video: { title: string | null }) => video.title ?? t('THEATER.ROOM.SCREEN.UNTITLED');
 
 function formatTime(totalSeconds: number): string {
@@ -55,8 +55,8 @@ function errorText(action: ScreenAction, reason: unknown): string {
     return t(reason instanceof ApiError && reason.status === UNPROCESSABLE ? 'THEATER.ROOM.SCREEN.INVALID_URL' : 'THEATER.ROOM.SCREEN.FAILED');
 }
 
-// Điều khiển màn chiếu như trình phát YouTube: dán link video/playlist để chiếu ngay hoặc xếp hàng chờ,
-// tua, tạm dừng, chuyển video; cả phòng thấy cùng một trạng thái.
+// Điều khiển màn chiếu như trình phát YouTube: dán link video/playlist là vào hàng chờ (màn trống thì chiếu
+// luôn), tua, tạm dừng, chuyển video, chọn nhiều video trong hàng chờ để ưu tiên hoặc bỏ; cả phòng thấy chung.
 export default function ScreenPanel({ screens, playbacks, mySeatId, myId, canShare, nameOf, progressOf, onAction }: ScreenPanelProps) {
     const sharedScreen = screens.find(screen => screen.kind === 'shared') ?? null;
     const myScreen = screens.find(screen => screen.kind === 'personal' && screen.seatId === mySeatId) ?? null;
@@ -89,24 +89,27 @@ export default function ScreenPanel({ screens, playbacks, mySeatId, myId, canSha
         return () => window.clearInterval(timer);
     }, [target, isVideo, playback, progressOf]);
 
-    const run = (action: ScreenAction, command?: ScreenCommand) => {
-        if (!target || targetUnavailable) return;
+    const run = (action: ScreenAction, command?: ScreenCommand): Promise<boolean> => {
+        if (!target || targetUnavailable) return Promise.resolve(false);
         setBusyAction(action);
         setError(null);
-        onAction(target.id, action, command)
-            .then(() => (action === 'play' || action === 'queue') && setUrl(''))
-            .catch(reason => setError(errorText(action, reason)))
+        return onAction(target.id, action, command)
+            .then(() => true)
+            .catch(reason => {
+                setError(errorText(action, reason));
+                return false;
+            })
             .finally(() => setBusyAction(null));
     };
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        if (url.trim()) run('play', { url: url.trim() });
+        if (url.trim()) void run('queue', { url: url.trim() }).then(done => done && setUrl(''));
     };
 
     const seekTo = (seconds: number) => {
         const duration = progress?.duration ?? Infinity;
-        run('seek', { seconds: Math.max(0, Math.min(seconds, duration - 1)) });
+        void run('seek', { seconds: Math.max(0, Math.min(seconds, duration - 1)) });
     };
 
     const commitScrub = () => {
@@ -124,14 +127,14 @@ export default function ScreenPanel({ screens, playbacks, mySeatId, myId, canSha
     const duration = progress?.duration ?? null;
     const isPaused = playback?.pausedAt !== null || ended;
     const queue: QueuedVideo[] = playback?.queue ?? [];
-    const iconButton = (icon: string, label: string, onClick: () => void, disabled = false) => (
-        <Button sm slate faded icon={icon} aria-label={label} title={label} onClick={onClick} disabled={busy || disabled} />
+    const sharingMine = playback?.source === 'share' && playback.setBy === myId;
+    const stopLabel = t(sharingMine ? 'THEATER.ROOM.SCREEN.STOP_SHARE' : 'THEATER.ROOM.SCREEN.STOP');
+    const controlButton = (icon: string, label: string, onClick: () => void, disabled = false) => (
+        <Button sm slate ghost icon={icon} aria-label={label} title={label} onClick={onClick} disabled={busy || disabled} />
     );
 
     return (
-        <div className="flex max-h-[calc(100dvh-15rem)] w-full md:max-h-[calc(100dvh-11rem)] flex-col gap-3 overflow-y-auto">
-            <h2 className="text-sm font-medium text-n-slate-12">{t('THEATER.ROOM.SCREEN.TITLE')}</h2>
-
+        <div className="flex flex-col gap-4">
             {targets.length > 1 && (
                 <div className="grid grid-cols-2 gap-1 rounded-lg bg-n-alpha-2 p-1">
                     {targets.map(option => (
@@ -139,7 +142,7 @@ export default function ScreenPanel({ screens, playbacks, mySeatId, myId, canSha
                             key={option.choice}
                             type="button"
                             onClick={() => setChoice(option.choice)}
-                            className={`h-9 rounded-md text-sm ${choice === option.choice ? 'bg-n-surface-raised text-n-slate-12 shadow-sm' : 'text-n-slate-11'}`}
+                            className={`h-8 rounded-md text-sm ${choice === option.choice ? 'bg-n-surface-raised text-n-slate-12 shadow-sm' : 'text-n-slate-11'}`}
                         >
                             {option.label}
                         </button>
@@ -151,48 +154,23 @@ export default function ScreenPanel({ screens, playbacks, mySeatId, myId, canSha
                 <p className="text-sm text-n-slate-11">{t('THEATER.ROOM.SCREEN.MINE_NEEDS_SEAT')}</p>
             ) : (
                 <>
-                    <form onSubmit={submit} className="flex flex-col gap-2">
-                        <input
-                            value={url}
-                            onChange={event => setUrl(event.target.value)}
-                            placeholder={t('THEATER.ROOM.SCREEN.URL_PLACEHOLDER')}
-                            inputMode="url"
-                            className="field-surface h-10 min-w-0 rounded-lg px-3 text-sm text-n-slate-12 outline-none"
-                        />
-                        <div className="grid grid-cols-2 gap-2">
-                            <Button type="submit" icon="i-lucide-play" label={t('THEATER.ROOM.SCREEN.PLAY')} isLoading={busyAction === 'play'} disabled={!url.trim() || busy} />
-                            <Button
-                                type="button"
-                                slate
-                                faded
-                                icon="i-lucide-list-plus"
-                                label={t('THEATER.ROOM.SCREEN.QUEUE')}
-                                isLoading={busyAction === 'queue'}
-                                disabled={!url.trim() || busy}
-                                onClick={() => run('queue', { url: url.trim() })}
-                            />
-                        </div>
-                    </form>
-
-                    {canShare && !(playback?.source === 'share' && playback.setBy === myId) && (
-                        <Button slate faded icon="i-lucide-screen-share" label={t('THEATER.ROOM.SCREEN.SHARE')} onClick={() => run('share')} disabled={busy} />
-                    )}
-
-                    <div className="flex flex-col gap-2 rounded-lg bg-n-alpha-2 p-2">
+                    <section className="flex flex-col gap-2">
                         <div className="flex items-center gap-3">
                             {isVideo && playback.videoId ? (
-                                <img src={thumbnailOf(playback.videoId)} alt="" className="h-10 w-16 shrink-0 rounded-md object-cover" />
+                                <img src={thumbnailOf(playback.videoId)} alt="" className="aspect-video w-24 shrink-0 rounded-md object-cover" />
                             ) : (
-                                <span className={`${playback ? 'i-lucide-monitor-up text-n-teal-11' : 'i-lucide-tv text-n-slate-10'} size-5 shrink-0`} aria-hidden />
+                                <span className="flex aspect-video w-24 shrink-0 items-center justify-center rounded-md bg-n-alpha-2">
+                                    <span className={`${playback ? 'i-lucide-monitor-up text-n-teal-11' : 'i-lucide-tv text-n-slate-10'} size-5`} aria-hidden />
+                                </span>
                             )}
                             <div className="min-w-0 flex-1">
-                                {isVideo && <p className="truncate text-sm font-medium text-n-slate-12">{titleOf(playback)}</p>}
+                                {isVideo && <p className="line-clamp-2 text-sm font-medium text-n-slate-12">{titleOf(playback)}</p>}
                                 <p className="truncate text-xs text-n-slate-11">{playbackLabel(playback, ended, nameOf)}</p>
                             </div>
                         </div>
 
                         {isVideo && (
-                            <div className="flex flex-col gap-1">
+                            <div className="flex flex-col">
                                 <input
                                     type="range"
                                     min={0}
@@ -204,7 +182,7 @@ export default function ScreenPanel({ screens, playbacks, mySeatId, myId, canSha
                                     onChange={event => setScrubbing(Number(event.target.value))}
                                     onPointerUp={commitScrub}
                                     onKeyUp={commitScrub}
-                                    className="h-5 w-full cursor-pointer accent-n-brand disabled:cursor-default"
+                                    className="h-5 w-full cursor-pointer accent-n-ruby-9 disabled:cursor-default"
                                 />
                                 <div className="flex justify-between text-xs tabular-nums text-n-slate-11">
                                     <span>{formatTime(position)}</span>
@@ -214,65 +192,195 @@ export default function ScreenPanel({ screens, playbacks, mySeatId, myId, canSha
                         )}
 
                         {playback && (
-                            <div className="flex items-center justify-center gap-1">
+                            <div className="flex items-center gap-1">
                                 {isVideo && (
                                     <>
-                                        {iconButton('i-lucide-rotate-ccw', t('THEATER.ROOM.SCREEN.BACK_10'), () => seekTo(position - SKIP_SECONDS), duration === null)}
-                                        {iconButton(
+                                        {controlButton('i-lucide-rotate-ccw', t('THEATER.ROOM.SCREEN.BACK_10'), () => seekTo(position - SKIP_SECONDS), duration === null)}
+                                        {controlButton(
                                             isPaused ? 'i-lucide-play' : 'i-lucide-pause',
                                             t(isPaused ? (ended ? 'THEATER.ROOM.SCREEN.REPLAY' : 'THEATER.ROOM.SCREEN.RESUME') : 'THEATER.ROOM.SCREEN.PAUSE'),
-                                            () => (ended ? run('seek', { seconds: 0 }) : run(isPaused ? 'resume' : 'pause')),
+                                            () => void (ended ? run('seek', { seconds: 0 }) : run(isPaused ? 'resume' : 'pause')),
                                         )}
-                                        {iconButton('i-lucide-rotate-cw', t('THEATER.ROOM.SCREEN.FORWARD_10'), () => seekTo(position + SKIP_SECONDS), duration === null || ended)}
+                                        {controlButton('i-lucide-rotate-cw', t('THEATER.ROOM.SCREEN.FORWARD_10'), () => seekTo(position + SKIP_SECONDS), duration === null || ended)}
                                     </>
                                 )}
-                                {iconButton('i-lucide-skip-forward', t('THEATER.ROOM.SCREEN.NEXT'), () => run('next'), queue.length === 0)}
-                                <Button
-                                    sm
-                                    ruby
-                                    faded
-                                    icon="i-lucide-power"
-                                    aria-label={t(playback.source === 'share' && playback.setBy === myId ? 'THEATER.ROOM.SCREEN.STOP_SHARE' : 'THEATER.ROOM.SCREEN.STOP')}
-                                    title={t(playback.source === 'share' && playback.setBy === myId ? 'THEATER.ROOM.SCREEN.STOP_SHARE' : 'THEATER.ROOM.SCREEN.STOP')}
-                                    onClick={() => run('stop')}
-                                    disabled={busy}
-                                />
+                                {controlButton('i-lucide-skip-forward', t('THEATER.ROOM.SCREEN.NEXT'), () => void run('next'), queue.length === 0)}
+                                <span className="flex-1" />
+                                <Button sm ruby ghost icon="i-lucide-power" aria-label={stopLabel} title={stopLabel} onClick={() => void run('stop')} disabled={busy} />
                             </div>
                         )}
-                    </div>
 
-                    {isVideo && <CaptionControls tracks={progress?.captionTracks ?? []} />}
+                        {isVideo && <CaptionControls tracks={progress?.captionTracks ?? []} />}
+                    </section>
 
-                    {playback && (
-                        <div className="flex flex-col gap-1">
-                            <div className="flex min-h-7 items-center justify-between gap-2">
-                                <p className="text-xs font-medium text-n-slate-11">{t('THEATER.ROOM.SCREEN.UP_NEXT', { count: queue.length })}</p>
-                                {queue.length > 0 && (
-                                    <Button xs slate link icon="i-lucide-list-x" label={t('THEATER.ROOM.SCREEN.CLEAR_QUEUE')} isLoading={busyAction === 'clear'} disabled={busy} onClick={() => run('clear')} />
-                                )}
-                            </div>
-                            {queue.length === 0 ? (
-                                <p className="text-xs text-n-slate-10">{t('THEATER.ROOM.SCREEN.QUEUE_EMPTY')}</p>
-                            ) : (
-                                <ol className="flex flex-col gap-1">
-                                    {queue.map((video, index) => (
-                                        <li key={`${index}-${video.videoId}`} className="flex items-center gap-2 rounded-lg p-1 hover:bg-n-alpha-2">
-                                            <span className="w-5 shrink-0 text-center text-xs tabular-nums text-n-slate-10">{index + 1}</span>
-                                            <img src={thumbnailOf(video.videoId)} alt="" className="h-8 w-12 shrink-0 rounded object-cover" />
-                                            <span className="min-w-0 flex-1 truncate text-sm text-n-slate-12">{titleOf(video)}</span>
-                                            {iconButton('i-lucide-play', t('THEATER.ROOM.SCREEN.PLAY_NOW'), () => run('jump', { index }))}
-                                            {iconButton('i-lucide-x', t('THEATER.ROOM.SCREEN.REMOVE'), () => run('remove', { index }))}
-                                        </li>
-                                    ))}
-                                </ol>
-                            )}
+                    <form onSubmit={submit} className="flex items-center gap-2">
+                        <div className="field-surface flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg ps-3 pe-1">
+                            <span className="i-lucide-link size-4 shrink-0 text-n-slate-10" aria-hidden />
+                            <input
+                                value={url}
+                                onChange={event => setUrl(event.target.value)}
+                                placeholder={t('THEATER.ROOM.SCREEN.URL_PLACEHOLDER')}
+                                aria-label={t('THEATER.ROOM.SCREEN.URL_PLACEHOLDER')}
+                                inputMode="url"
+                                className="h-full min-w-0 flex-1 bg-transparent text-sm text-n-slate-12 outline-none placeholder:text-n-slate-10"
+                            />
+                            <Button
+                                type="submit"
+                                sm
+                                icon="i-lucide-list-plus"
+                                aria-label={t('THEATER.ROOM.SCREEN.QUEUE')}
+                                title={t('THEATER.ROOM.SCREEN.QUEUE')}
+                                isLoading={busyAction === 'queue'}
+                                disabled={!url.trim() || busy}
+                            />
                         </div>
-                    )}
+                        {canShare && !sharingMine && (
+                            <Button
+                                slate
+                                faded
+                                icon="i-lucide-screen-share"
+                                className="size-10 shrink-0"
+                                aria-label={t('THEATER.ROOM.SCREEN.SHARE')}
+                                title={t('THEATER.ROOM.SCREEN.SHARE')}
+                                onClick={() => void run('share')}
+                                disabled={busy}
+                            />
+                        )}
+                    </form>
+
+                    {error && <p className="text-sm text-n-ruby-11">{error}</p>}
+
+                    {playback && <QueueList queue={queue} busyAction={busyAction} run={run} />}
                 </>
             )}
-
-            {error && <p className="text-sm text-n-ruby-11">{error}</p>}
         </div>
+    );
+}
+
+interface QueueListProps {
+    queue: QueuedVideo[];
+    busyAction: ScreenAction | null;
+    run: (action: ScreenAction, command?: ScreenCommand) => Promise<boolean>;
+}
+
+// Hàng chờ kiểu danh sách phát YouTube: mỗi dòng chiếu ngay / ưu tiên / bỏ; bật chế độ chọn để làm với
+// nhiều video một lúc (Shift + bấm chọn cả đoạn).
+function QueueList({ queue, busyAction, run }: QueueListProps) {
+    const [selecting, setSelecting] = useState(false);
+    const [selected, setSelected] = useState<Set<number>>(new Set());
+    const [anchor, setAnchor] = useState<number | null>(null);
+    const busy = busyAction !== null;
+
+    // Hàng chờ đổi (người khác thêm, video chuyển) thì vị trí cũ không còn đúng: bỏ chọn.
+    const queueKey = queue.map(video => video.videoId).join(',');
+    useEffect(() => {
+        setSelected(new Set());
+        setAnchor(null);
+    }, [queueKey]);
+    useEffect(() => {
+        if (queue.length === 0) setSelecting(false);
+    }, [queue.length]);
+
+    const toggle = (index: number, extendRange: boolean) => {
+        setSelected(current => {
+            const next = new Set(current);
+            if (extendRange && anchor !== null) {
+                const [from, to] = anchor < index ? [anchor, index] : [index, anchor];
+                for (let position = from; position <= to; position++) next.add(position);
+            } else if (next.has(index)) {
+                next.delete(index);
+            } else {
+                next.add(index);
+            }
+            return next;
+        });
+        setAnchor(index);
+    };
+
+    const allSelected = queue.length > 0 && selected.size === queue.length;
+    const indexes = [...selected].sort((first, second) => first - second);
+    const finishSelecting = () => {
+        setSelecting(false);
+        setSelected(new Set());
+    };
+    const applyToSelected = (action: 'prioritize' | 'remove') => void run(action, { indexes }).then(done => done && finishSelecting());
+    const rowButton = (icon: string, label: string, onClick: () => void) => (
+        <Button xs slate ghost icon={icon} aria-label={label} title={label} onClick={onClick} disabled={busy} />
+    );
+
+    return (
+        <section className="flex flex-col gap-1">
+            <div className="flex min-h-8 items-center gap-2">
+                {selecting ? (
+                    <>
+                        <input
+                            type="checkbox"
+                            checked={allSelected}
+                            onChange={() => setSelected(allSelected ? new Set() : new Set(queue.map((_, index) => index)))}
+                            aria-label={t('THEATER.ROOM.SCREEN.SELECT_ALL')}
+                            title={t('THEATER.ROOM.SCREEN.SELECT_ALL')}
+                            className="size-4 shrink-0 accent-n-brand"
+                        />
+                        <p className="min-w-0 flex-1 truncate text-sm text-n-slate-12">{t('THEATER.ROOM.SCREEN.SELECTED', { count: selected.size })}</p>
+                        <Button xs slate faded icon="i-lucide-arrow-up-to-line" label={t('THEATER.ROOM.SCREEN.PRIORITIZE')} disabled={busy || selected.size === 0} isLoading={busyAction === 'prioritize'} onClick={() => applyToSelected('prioritize')} />
+                        <Button xs ruby faded icon="i-lucide-trash-2" aria-label={t('THEATER.ROOM.SCREEN.REMOVE_SELECTED')} title={t('THEATER.ROOM.SCREEN.REMOVE_SELECTED')} disabled={busy || selected.size === 0} isLoading={busyAction === 'remove'} onClick={() => applyToSelected('remove')} />
+                        <Button xs slate ghost label={t('THEATER.ROOM.SCREEN.DONE')} onClick={finishSelecting} />
+                    </>
+                ) : (
+                    <>
+                        <p className="min-w-0 flex-1 text-sm font-medium text-n-slate-12">
+                            {t('THEATER.ROOM.SCREEN.UP_NEXT_TITLE')}
+                            <span className="ms-1.5 text-n-slate-10 tabular-nums">{queue.length}</span>
+                        </p>
+                        {queue.length > 0 && (
+                            <>
+                                <Button xs slate ghost icon="i-lucide-list-checks" label={t('THEATER.ROOM.SCREEN.SELECT')} onClick={() => setSelecting(true)} />
+                                <Button xs slate ghost icon="i-lucide-list-x" label={t('THEATER.ROOM.SCREEN.CLEAR_QUEUE')} isLoading={busyAction === 'clear'} disabled={busy} onClick={() => void run('clear')} />
+                            </>
+                        )}
+                    </>
+                )}
+            </div>
+
+            {queue.length === 0 ? (
+                <p className="rounded-lg bg-n-alpha-1 px-3 py-4 text-center text-xs text-n-slate-10">{t('THEATER.ROOM.SCREEN.QUEUE_EMPTY')}</p>
+            ) : (
+                <ol className="-mx-2 flex flex-col">
+                    {queue.map((video, index) => {
+                        const isChecked = selected.has(index);
+                        return (
+                            <li
+                                key={`${index}-${video.videoId}`}
+                                className={`group flex items-center gap-2 rounded-lg px-2 py-1.5 ${isChecked ? 'bg-n-alpha-3' : 'hover:bg-n-alpha-2'} ${selecting ? 'cursor-pointer' : ''}`}
+                                onClick={selecting ? event => toggle(index, event.shiftKey) : undefined}
+                            >
+                                {selecting ? (
+                                    <input
+                                        type="checkbox"
+                                        checked={isChecked}
+                                        readOnly
+                                        tabIndex={-1}
+                                        aria-label={titleOf(video)}
+                                        className="pointer-events-none size-4 w-5 shrink-0 accent-n-brand"
+                                    />
+                                ) : (
+                                    <span className="w-5 shrink-0 text-center text-xs tabular-nums text-n-slate-10">{index + 1}</span>
+                                )}
+                                <img src={thumbnailOf(video.videoId)} alt="" className="aspect-video w-16 shrink-0 rounded object-cover" />
+                                <span className="line-clamp-2 min-w-0 flex-1 text-sm text-n-slate-12">{titleOf(video)}</span>
+                                {!selecting && (
+                                    <span className="flex shrink-0 items-center md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                                        {rowButton('i-lucide-play', t('THEATER.ROOM.SCREEN.PLAY_NOW'), () => void run('jump', { index }))}
+                                        {index > 0 && rowButton('i-lucide-arrow-up-to-line', t('THEATER.ROOM.SCREEN.PLAY_NEXT'), () => void run('prioritize', { indexes: [index] }))}
+                                        {rowButton('i-lucide-x', t('THEATER.ROOM.SCREEN.REMOVE'), () => void run('remove', { indexes: [index] }))}
+                                    </span>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ol>
+            )}
+        </section>
     );
 }
 
@@ -286,7 +394,7 @@ function CaptionControls({ tracks }: { tracks: CaptionTrack[] }) {
     const update = (next: Partial<typeof preference>) => setCaptionPreference({ ...preference, ...next });
 
     return (
-        <div className="flex flex-col gap-2 rounded-lg bg-n-alpha-2 p-2">
+        <div className="flex flex-col gap-2">
             <label className="flex items-center gap-2 text-sm text-n-slate-12">
                 <span className="i-lucide-captions size-4 shrink-0 text-n-slate-11" aria-hidden />
                 <span className="shrink-0">{t('THEATER.ROOM.SCREEN.CAPTIONS')}</span>
@@ -294,7 +402,7 @@ function CaptionControls({ tracks }: { tracks: CaptionTrack[] }) {
                     value={preference.languageCode ?? CAPTIONS_OFF}
                     onChange={event => update({ languageCode: event.target.value || null })}
                     disabled={tracks.length === 0}
-                    className="field-surface h-9 min-w-0 flex-1 rounded-lg px-2 text-sm text-n-slate-12 outline-none disabled:opacity-60"
+                    className="field-surface h-8 min-w-0 flex-1 rounded-lg px-2 text-sm text-n-slate-12 outline-none disabled:opacity-60"
                 >
                     <option value={CAPTIONS_OFF}>{t(tracks.length === 0 ? 'THEATER.ROOM.SCREEN.CAPTIONS_NONE' : 'THEATER.ROOM.SCREEN.CAPTIONS_OFF')}</option>
                     {tracks.map(track => (

@@ -115,12 +115,21 @@ final readonly class ScreenPlayback
         return self::start($video, $userId, $rest);
     }
 
-    public function removeFromQueue(int $index): self
+    /** @param  list<int>  $indexes */
+    public function removeFromQueue(array $indexes): self
     {
-        $rest = $this->queue;
-        array_splice($rest, $index, 1);
+        [, $rest] = $this->partitionQueue($indexes);
 
         return $this->with(queue: $rest);
+    }
+
+    // Đưa các video đã chọn lên đầu hàng chờ, giữ thứ tự giữa chúng: chiếu ngay sau video hiện tại.
+    /** @param  list<int>  $indexes */
+    public function prioritize(array $indexes): self
+    {
+        [$picked, $rest] = $this->partitionQueue($indexes);
+
+        return $this->with(queue: [...$picked, ...$rest]);
     }
 
     public function clearQueue(): self
@@ -158,6 +167,26 @@ final readonly class ScreenPlayback
     private static function capped(array $queue): array
     {
         return array_slice(array_values($queue), 0, self::MAX_QUEUE);
+    }
+
+    /**
+     * @param  list<int>  $indexes
+     * @return array{0: list<array{videoId: string, title: ?string}>, 1: list<array{videoId: string, title: ?string}>}
+     */
+    private function partitionQueue(array $indexes): array
+    {
+        $chosen = array_flip($indexes);
+        $picked = [];
+        $rest = [];
+        foreach ($this->queue as $index => $video) {
+            if (isset($chosen[$index])) {
+                $picked[] = $video;
+            } else {
+                $rest[] = $video;
+            }
+        }
+
+        return [$picked, $rest];
     }
 
     private function with(?int $startedAt = null, float|false|null $pausedAt = false, ?int $userId = null, ?array $queue = null): self

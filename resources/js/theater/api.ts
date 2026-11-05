@@ -28,6 +28,7 @@ export interface ScreenCommand {
     videoIds?: string[];
     seconds?: number;
     index?: number;
+    indexes?: number[];
     after?: number;
 }
 

@@ -20,7 +20,7 @@ use Illuminate\Validation\Rule;
 // Các thao tác máy chủ phải quyết trong một phòng: có mặt, giữ ghế, điều khiển màn chiếu.
 final class TheaterRoomsController extends Controller
 {
-    private const SCREEN_ACTIONS = ['play', 'queue', 'share', 'pause', 'resume', 'seek', 'next', 'jump', 'remove', 'clear', 'stop'];
+    private const SCREEN_ACTIONS = ['play', 'queue', 'share', 'pause', 'resume', 'seek', 'next', 'jump', 'remove', 'prioritize', 'clear', 'stop'];
 
     // Video dài nhất YouTube cho phép là 12 giờ.
     private const MAX_SEEK_SECONDS = 43200;
@@ -102,7 +102,9 @@ final class TheaterRoomsController extends Controller
             'videoIds' => ['nullable', 'array', 'min:1', 'max:'.ScreenPlayback::MAX_QUEUE],
             'videoIds.*' => ['string', 'regex:/^[A-Za-z0-9_-]{11}$/'],
             'seconds' => ['required_if:action,seek', 'nullable', 'numeric', 'min:0', 'max:'.self::MAX_SEEK_SECONDS],
-            'index' => ['required_if:action,jump,remove', 'nullable', 'integer', 'min:0'],
+            'index' => ['required_if:action,jump', 'nullable', 'integer', 'min:0'],
+            'indexes' => ['required_if:action,remove,prioritize', 'nullable', 'array', 'min:1', 'max:'.ScreenPlayback::MAX_QUEUE],
+            'indexes.*' => ['integer', 'min:0'],
             // Chuyển video khi hết: chỉ chuyển nếu màn vẫn đang ở video đó, để nhiều máy cùng báo hết chỉ chuyển một lần.
             'after' => ['nullable', 'integer'],
         ]);
@@ -117,7 +119,8 @@ final class TheaterRoomsController extends Controller
             'seek' => $current?->seekTo((float) $validated['seconds'], $userId),
             'next' => isset($validated['after']) && $current?->startedAtMs !== (int) $validated['after'] ? $current : $current?->advance($userId),
             'jump' => $current?->playFromQueue((int) $validated['index'], $userId),
-            'remove' => $current?->removeFromQueue((int) $validated['index']),
+            'remove' => $current?->removeFromQueue(array_map('intval', $validated['indexes'])),
+            'prioritize' => $current?->prioritize(array_map('intval', $validated['indexes'])),
             'clear' => $current?->clearQueue(),
             'stop' => null,
         };
