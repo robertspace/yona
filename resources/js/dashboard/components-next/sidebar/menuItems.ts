@@ -238,6 +238,13 @@ export function buildMenuItems(
                 },
             ],
         },
+        {
+            name: 'Theater',
+            label: t('THEATER.MENU'),
+            icon: 'i-lucide-clapperboard',
+            to: scoped('theater'),
+            activeOn: [scoped('theater')],
+        },
         // reports.routes.js meta.permissions ['administrator', 'report_manage'] —
         // report_manage là custom role (EE) nên chỉ administrator; agent ẩn cả nhóm.
         {

@@ -1,0 +1,442 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { CSS3DRenderer } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
+
+import type { AvatarPlacement, ScreenPlayback, TheaterPerson, VenueLayout, VenueSeat } from '../types';
+import { audibility } from './audibility';
+import type { Listener } from './audibility';
+import { Avatar } from './Avatar';
+import type { ModelLibrary } from './ModelLibrary';
+import { ScreenSurface } from './ScreenSurface';
+import { buildDecor } from './VenueDecor';
+
+export interface StageCallbacks {
+    onFloorClick: (x: number, z: number) => void;
+    onSeatClick: (seat: VenueSeat) => void;
+    onAutoplayBlocked: () => void;
+}
+
+const CLICK_SLOP_PIXELS = 6;
+const GOLDEN_ANGLE = 2.399963;
+const SPAWN_RADIUS = 0.9;
+const WALL_MARGIN = 0.45;
+const PERSONAL_SCREEN_LIVE_DISTANCE = 2.6;
+const SCREEN_MAINTENANCE_SECONDS = 1;
+const BUBBLE_LAYOUT_SECONDS = 0.25;
+const BUBBLE_GAP_PIXELS = 4;
+const DESKTOP_MIN_WIDTH = 768;
+const SEAT_HIT_SIZE = new THREE.Vector3(0.7, 1.1, 0.7);
+const CAMERA_START_OFFSET = new THREE.Vector3(0, 3.1, 6.4);
+// Máy quay nhìn hơi về phía trước nhân vật để thấy được màn chiếu và lối đi.
+const CAMERA_LOOK_AHEAD = 2.6;
+
+// Dựng và chạy một phòng 3D: cảnh, nhân vật, màn chiếu, máy quay bám theo nhân vật của mình,
+// bấm sàn để đi, bấm ghế để ngồi. Không biết gì về mạng: trang phòng nối nó với realtime.
+export class TheaterStage {
+    private readonly scene = new THREE.Scene();
+    private readonly camera: THREE.PerspectiveCamera;
+    private readonly renderer: THREE.WebGLRenderer;
+    private readonly cssRenderer = new CSS3DRenderer();
+    private readonly labelRenderer = new CSS2DRenderer();
+    private readonly cssScene = new THREE.Scene();
+    private readonly controls: OrbitControls;
+    private readonly raycaster = new THREE.Raycaster();
+    private readonly clock = new THREE.Clock();
+    private readonly avatars = new Map<number, Avatar>();
+    private readonly screens = new Map<string, ScreenSurface>();
+    private readonly seatTargets: THREE.Mesh[] = [];
+    private readonly walkable: THREE.Object3D[] = [];
+    private readonly seatHighlight: THREE.Mesh;
+    private readonly resizeObserver: ResizeObserver;
+    private readonly followed = new THREE.Vector3();
+    private takenSeats = new Set<string>();
+    private pointerDown: { x: number; y: number } | null = null;
+    private screenMaintenanceTimer = 0;
+    private bubbleLayoutTimer = 0;
+    private muted = false;
+    private shareTrackOf: (userId: number) => MediaStreamTrack | null = () => null;
+
+    constructor(
+        private readonly container: HTMLElement,
+        private readonly layout: VenueLayout,
+        private readonly library: ModelLibrary,
+        private readonly me: TheaterPerson,
+        idleScreenText: string,
+        private readonly serverClock: () => number,
+        private readonly callbacks: StageCallbacks,
+    ) {
+        const isDesktop = container.clientWidth >= DESKTOP_MIN_WIDTH;
+        this.camera = new THREE.PerspectiveCamera(isDesktop ? 50 : 62, 1, 0.1, 80);
+
+        // Lớp dưới: iframe màn chiếu (CSS3D). Giữa: cảnh WebGL, trong suốt đúng chỗ màn. Trên: nhãn tên.
+        this.cssRenderer.domElement.className = 'absolute inset-0';
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.shadowMap.enabled = isDesktop;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        this.renderer.domElement.className = 'absolute inset-0 touch-none';
+        this.labelRenderer.domElement.className = 'pointer-events-none absolute inset-0';
+        container.append(this.cssRenderer.domElement, this.renderer.domElement, this.labelRenderer.domElement);
+
+        const { decor, background } = buildDecor(layout);
+        this.scene.background = background;
+        this.scene.add(decor);
+        decor.traverse(node => {
+            if (node.userData.walkable) this.walkable.push(node);
+        });
+
+        this.buildProps();
+        this.buildSeats();
+        this.buildScreens(idleScreenText);
+
+        this.seatHighlight = new THREE.Mesh(
+            new THREE.RingGeometry(0.32, 0.4, 32),
+            new THREE.MeshBasicMaterial({ color: '#2781F6', transparent: true, opacity: 0.9, depthWrite: false }),
+        );
+        this.seatHighlight.rotation.x = -Math.PI / 2;
+        this.seatHighlight.position.y = 0.02;
+        this.seatHighlight.visible = false;
+        this.scene.add(this.seatHighlight);
+
+        this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+        this.controls.enablePan = false;
+        this.controls.enableDamping = true;
+        this.controls.minDistance = 2.5;
+        this.controls.maxDistance = 16;
+        this.controls.minPolarAngle = 0.3;
+        this.controls.maxPolarAngle = 1.4;
+
+        this.bindPointer();
+        this.resizeObserver = new ResizeObserver(() => this.resize());
+        this.resizeObserver.observe(container);
+        this.resize();
+    }
+
+    get myAvatar(): Avatar | undefined {
+        return this.avatars.get(this.me.id);
+    }
+
+    start(): void {
+        const mine = this.myAvatar;
+        if (mine) this.aimCameraAt(mine.position);
+        this.renderer.setAnimationLoop(() => this.tick());
+    }
+
+    addAvatar(person: TheaterPerson, placement?: AvatarPlacement | null): Avatar {
+        this.avatars.get(person.id)?.dispose();
+        const avatar = new Avatar(person, this.library, person.id === this.me.id, (x, z) => this.floorHeightAt(x, z));
+        const spawn = placement ?? this.spawnPlacement(person.id);
+        avatar.placeAt(spawn.x, spawn.z, spawn.facing);
+        const seat = spawn.seatId ? this.seat(spawn.seatId) : null;
+        if (seat) avatar.sitImmediately(seat);
+        this.avatars.set(person.id, avatar);
+        this.scene.add(avatar.root);
+        return avatar;
+    }
+
+    avatar(personId: number): Avatar | undefined {
+        return this.avatars.get(personId);
+    }
+
+    removeAvatar(personId: number): void {
+        this.avatars.get(personId)?.dispose();
+        this.avatars.delete(personId);
+    }
+
+    seat(seatId: string): VenueSeat | undefined {
+        return this.layout.seats.find(seat => seat.id === seatId);
+    }
+
+    setTakenSeats(seatHolders: Record<string, number>): void {
+        this.takenSeats = new Set(Object.entries(seatHolders).filter(([, holder]) => holder !== this.me.id).map(([seatId]) => seatId));
+    }
+
+    setScreenPlayback(screenId: string, playback: ScreenPlayback | null): void {
+        this.screens.get(screenId)?.setPlayback(playback);
+    }
+
+    // Nguồn luồng hình cho màn đang chiếu màn hình chia sẻ (thoại của phòng cung cấp).
+    setShareTrackSource(shareTrackOf: (userId: number) => MediaStreamTrack | null): void {
+        this.shareTrackOf = shareTrackOf;
+        this.screens.forEach(surface => surface.refreshShare());
+    }
+
+    screenStates(): Record<string, ScreenPlayback> {
+        const states: Record<string, ScreenPlayback> = {};
+        this.screens.forEach((surface, screenId) => {
+            if (surface.state) states[screenId] = surface.state;
+        });
+        return states;
+    }
+
+    isSharing(personId: number): boolean {
+        return [...this.screens.values()].some(surface => surface.sharerId === personId);
+    }
+
+    refreshShares(): void {
+        this.screens.forEach(surface => surface.refreshShare());
+    }
+
+    setSpeakingUsers(speakingUserIds: Set<number>): void {
+        this.avatars.forEach((avatar, personId) => avatar.setSpeaking(speakingUserIds.has(personId)));
+    }
+
+    // Âm lượng mình nghe được tiếng nói của một người, theo quy tắc nghe của phòng.
+    voiceVolumeOf(personId: number): number {
+        const listener = this.listenerOf(this.me.id);
+        const speaker = this.listenerOf(personId);
+        if (this.muted || !listener || !speaker) return this.muted ? 0 : 1;
+        return audibility(this.layout.audio, listener, speaker);
+    }
+
+    // Cập nhật độ rõ trên nhãn tên từng người theo quy tắc nghe (chỉ khi phòng có thoại).
+    refreshHearing(): void {
+        this.avatars.forEach((avatar, personId) => {
+            if (personId !== this.me.id) avatar.setHearing(this.voiceVolumeOf(personId));
+        });
+    }
+
+    // Tiếng của màn hình chia sẻ: màn chung cả phòng nghe; màn máy riêng chỉ người ngồi máy đó nghe.
+    shareAudioVolumeOf(sharerId: number): number {
+        if (this.muted) return 0;
+        let volume = 0;
+        this.screens.forEach(surface => {
+            if (surface.sharerId !== sharerId) return;
+            if (surface.screen.kind === 'shared' || this.myAvatar?.seatId === surface.screen.seatId) volume = 1;
+        });
+        return volume;
+    }
+
+    setMuted(muted: boolean): void {
+        this.muted = muted;
+        this.screens.forEach(surface => surface.applyMuted());
+    }
+
+    dispose(): void {
+        this.renderer.setAnimationLoop(null);
+        this.resizeObserver.disconnect();
+        this.controls.dispose();
+        this.avatars.forEach(avatar => avatar.dispose());
+        this.screens.forEach(surface => surface.dispose());
+        this.renderer.dispose();
+        this.container.replaceChildren();
+    }
+
+    // Vị trí xuất hiện: quanh điểm vào cửa, rải theo id để người vào cùng lúc không chồng lên nhau
+    // và mỗi người luôn xuất hiện ở cùng một chỗ quen thuộc.
+    spawnPlacement(personId: number): AvatarPlacement {
+        const angle = (personId * GOLDEN_ANGLE) % (Math.PI * 2);
+        const radius = SPAWN_RADIUS * (0.35 + ((personId * 7919) % 100) / 154);
+        return { x: this.layout.spawn.x + Math.cos(angle) * radius, z: this.layout.spawn.z + Math.sin(angle) * radius * 0.6, facing: Math.PI, seatId: null };
+    }
+
+    floorHeightAt(x: number, z: number): number {
+        const stage = this.layout.audio.stage;
+        if (stage && Math.abs(x - stage.x) <= stage.width / 2 && Math.abs(z - stage.z) <= stage.depth / 2) return stage.height;
+        return 0;
+    }
+
+    private listenerOf(personId: number): Listener | null {
+        const avatar = this.avatars.get(personId);
+        if (!avatar) return null;
+        return { x: avatar.position.x, z: avatar.position.z, seat: avatar.currentSeat };
+    }
+
+    clampToRoom(x: number, z: number): { x: number; z: number } {
+        const halfWidth = this.layout.width / 2 - WALL_MARGIN;
+        const halfDepth = this.layout.depth / 2 - WALL_MARGIN;
+        return { x: THREE.MathUtils.clamp(x, -halfWidth, halfWidth), z: THREE.MathUtils.clamp(z, -halfDepth, halfDepth) };
+    }
+
+    private tick(): void {
+        const delta = Math.min(this.clock.getDelta(), 0.1);
+        this.avatars.forEach(avatar => avatar.update(delta));
+        this.followMyAvatar();
+        this.controls.update();
+
+        this.screenMaintenanceTimer -= delta;
+        if (this.screenMaintenanceTimer <= 0) {
+            this.screenMaintenanceTimer = SCREEN_MAINTENANCE_SECONDS;
+            this.maintainScreens();
+        }
+
+        this.renderer.render(this.scene, this.camera);
+        this.cssRenderer.render(this.cssScene, this.camera);
+        this.labelRenderer.render(this.scene, this.camera);
+
+        this.bubbleLayoutTimer -= delta;
+        if (this.bubbleLayoutTimer <= 0) {
+            this.bubbleLayoutTimer = BUBBLE_LAYOUT_SECONDS;
+            this.stackBubbles();
+        }
+    }
+
+    // Người ngồi cạnh nhau nói cùng lúc thì bóng thoại trùng chỗ: bóng nói sau được đẩy lên trên bóng
+    // nói trước để đọc được cả hai.
+    private stackBubbles(): void {
+        const speaking = [...this.avatars.values()]
+            .map(avatar => ({ avatar, rect: avatar.bubbleRect() }))
+            .filter((entry): entry is { avatar: Avatar; rect: DOMRect } => entry.rect !== null)
+            .sort((first, second) => first.avatar.bubbleShownAt - second.avatar.bubbleShownAt);
+        const placed: DOMRect[] = [];
+        for (const { avatar, rect } of speaking) {
+            let lift = 0;
+            for (const other of placed) {
+                const overlapsX = rect.left < other.right && rect.right > other.left;
+                const overlapsY = rect.top - lift < other.bottom && rect.bottom - lift > other.top;
+                if (overlapsX && overlapsY) lift = rect.bottom - other.top + BUBBLE_GAP_PIXELS;
+            }
+            avatar.setBubbleLift(lift);
+            placed.push(new DOMRect(rect.x, rect.y - lift, rect.width, rect.height));
+        }
+        this.avatars.forEach(avatar => {
+            if (!avatar.bubbleRect()) avatar.setBubbleLift(0);
+        });
+    }
+
+    // Máy quay đi theo nhân vật của mình; người dùng vẫn xoay/zoom quanh nhân vật bằng kéo, cuộn, chụm.
+    private followMyAvatar(): void {
+        const mine = this.myAvatar;
+        if (!mine) return;
+        const offset = mine.position.clone().sub(this.followed);
+        offset.y = 0;
+        if (offset.lengthSq() === 0) return;
+        this.camera.position.add(offset);
+        this.controls.target.add(offset);
+        this.followed.add(offset);
+    }
+
+    private aimCameraAt(position: THREE.Vector3): void {
+        this.followed.set(position.x, 0, position.z);
+        this.controls.target.set(position.x, 1.1, position.z - CAMERA_LOOK_AHEAD);
+        this.camera.position.copy(this.controls.target).add(CAMERA_START_OFFSET);
+        this.controls.update();
+    }
+
+    private maintainScreens(): void {
+        const mine = this.myAvatar;
+        this.screens.forEach(surface => {
+            if (surface.screen.kind === 'personal' && mine) {
+                const near = mine.position.distanceTo(surface.object.position) < PERSONAL_SCREEN_LIVE_DISTANCE;
+                surface.setMode(mine.seatId === surface.screen.seatId || near ? 'live' : 'poster');
+                surface.applyMuted();
+            }
+            surface.correctDrift();
+        });
+    }
+
+    // Màn riêng của người khác luôn câm (chỉ xem lén); màn chung và màn của mình theo nút tắt tiếng.
+    private isScreenMuted(screenId: string): boolean {
+        const layoutScreen = this.layout.screens.find(candidate => candidate.id === screenId);
+        if (layoutScreen?.kind === 'personal') return this.muted || this.myAvatar?.seatId !== layoutScreen.seatId;
+        return this.muted;
+    }
+
+    private buildProps(): void {
+        for (const prop of this.layout.props) {
+            const object = this.library.createProp(prop.model);
+            if (!object) continue;
+            object.position.set(prop.x, 0, prop.z);
+            object.rotation.y = prop.rotation;
+            object.scale.multiplyScalar(prop.scale);
+            this.scene.add(object);
+        }
+    }
+
+    private buildSeats(): void {
+        const hitGeometry = new THREE.BoxGeometry(SEAT_HIT_SIZE.x, SEAT_HIT_SIZE.y, SEAT_HIT_SIZE.z);
+        const hitMaterial = new THREE.MeshBasicMaterial({ visible: false });
+        for (const seat of this.layout.seats) {
+            if (seat.model) {
+                const object = this.library.createProp(seat.model);
+                if (object) {
+                    object.position.set(seat.x, 0, seat.z);
+                    object.rotation.y = seat.facing;
+                    this.scene.add(object);
+                }
+            }
+            const target = new THREE.Mesh(hitGeometry, hitMaterial);
+            target.position.set(seat.x, SEAT_HIT_SIZE.y / 2, seat.z);
+            target.userData.seatId = seat.id;
+            this.seatTargets.push(target);
+            this.scene.add(target);
+        }
+    }
+
+    private buildScreens(idleText: string): void {
+        for (const screen of this.layout.screens) {
+            // Màn máy tính lúc chưa chiếu chỉ là nền tối, lời nhắc dán link chỉ hợp với màn chung lớn.
+            const surface = new ScreenSurface(
+                screen,
+                screen.kind === 'shared' ? idleText : '',
+                this.serverClock,
+                () => this.isScreenMuted(screen.id),
+                this.callbacks.onAutoplayBlocked,
+                userId => this.shareTrackOf(userId),
+            );
+            this.screens.set(screen.id, surface);
+            this.scene.add(surface.object);
+            this.cssScene.add(surface.cssObject);
+        }
+    }
+
+    private bindPointer(): void {
+        const canvas = this.renderer.domElement;
+        canvas.addEventListener('pointerdown', event => {
+            this.pointerDown = { x: event.clientX, y: event.clientY };
+        });
+        canvas.addEventListener('pointerup', event => {
+            const start = this.pointerDown;
+            this.pointerDown = null;
+            if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_SLOP_PIXELS) return;
+            this.handleClick(event);
+        });
+        canvas.addEventListener('pointermove', event => {
+            if (event.pointerType !== 'mouse') return;
+            const seat = this.seatUnderPointer(event);
+            this.seatHighlight.visible = seat !== null;
+            if (seat) this.seatHighlight.position.set(seat.x, 0.02, seat.z);
+            canvas.style.cursor = seat ? 'pointer' : '';
+        });
+    }
+
+    private handleClick(event: PointerEvent): void {
+        const seat = this.seatUnderPointer(event);
+        if (seat) {
+            this.callbacks.onSeatClick(seat);
+            return;
+        }
+        const hit = this.raycast(event, this.walkable)[0];
+        if (hit) {
+            const { x, z } = this.clampToRoom(hit.point.x, hit.point.z);
+            this.callbacks.onFloorClick(x, z);
+        }
+    }
+
+    private seatUnderPointer(event: PointerEvent): VenueSeat | null {
+        const hit = this.raycast(event, this.seatTargets)[0];
+        const seatId = hit?.object.userData.seatId as string | undefined;
+        if (!seatId || this.takenSeats.has(seatId) || this.myAvatar?.seatId === seatId) return null;
+        return this.seat(seatId) ?? null;
+    }
+
+    private raycast(event: PointerEvent, targets: THREE.Object3D[]): THREE.Intersection[] {
+        const bounds = this.renderer.domElement.getBoundingClientRect();
+        const pointer = new THREE.Vector2(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -((event.clientY - bounds.top) / bounds.height) * 2 + 1);
+        this.raycaster.setFromCamera(pointer, this.camera);
+        return this.raycaster.intersectObjects(targets, false);
+    }
+
+    private resize(): void {
+        const width = this.container.clientWidth;
+        const height = this.container.clientHeight;
+        if (width === 0 || height === 0) return;
+        this.camera.aspect = width / height;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(width, height);
+        this.cssRenderer.setSize(width, height);
+        this.labelRenderer.setSize(width, height);
+    }
+}
