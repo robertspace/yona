@@ -3,13 +3,17 @@ import type { UISettings } from 'dashboard/composables/useUISettings';
 // Vị trí hộp báo tin mới trong trang, lưu theo người dùng ở ui_settings.
 export const MESSAGE_TOAST_POSITION_KEY = 'message_toast_position';
 
-export const MESSAGE_TOAST_POSITIONS = ['top-right', 'bottom-right', 'bottom-left', 'top-left'] as const;
+const MESSAGE_TOAST_CORNERS = ['top-right', 'bottom-right', 'bottom-left', 'top-left'] as const;
 
+// "off" tắt hẳn hộp báo trong trang; thông báo đẩy của hệ điều hành không đổi.
+export const MESSAGE_TOAST_POSITIONS = [...MESSAGE_TOAST_CORNERS, 'off'] as const;
+
+type MessageToastCorner = (typeof MESSAGE_TOAST_CORNERS)[number];
 export type MessageToastPosition = (typeof MESSAGE_TOAST_POSITIONS)[number];
 
 const DEFAULT_POSITION: MessageToastPosition = 'top-right';
 
-export const MESSAGE_TOAST_POSITION_CLASSES: Record<MessageToastPosition, string> = {
+export const MESSAGE_TOAST_POSITION_CLASSES: Record<MessageToastCorner, string> = {
     'top-right': 'top-4 end-4 flex-col',
     'bottom-right': 'bottom-4 end-4 flex-col-reverse',
     'bottom-left': 'bottom-4 start-4 flex-col-reverse',

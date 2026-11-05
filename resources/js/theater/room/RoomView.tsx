@@ -17,6 +17,7 @@ import HudButton from '../hud/HudButton';
 import ScreenPanel from '../hud/ScreenPanel';
 import type { EmoteName } from '../types';
 import { useTheaterSession } from '../useTheaterSession';
+import { useMiniWindowDrag } from './useMiniWindowDrag';
 import type { SessionStatus } from '../useTheaterSession';
 import { venueName } from '../venueText';
 
@@ -55,6 +56,7 @@ export default function RoomView({ entry, mode }: RoomViewProps) {
     const [draft, setDraft] = useState('');
     const [hintVisible, setHintVisible] = useState(true);
     const [copied, setCopied] = useState(false);
+    const miniDrag = useMiniWindowDrag();
 
     const { setInteractive } = session;
     useEffect(() => setInteractive(!isMini), [isMini, setInteractive]);
@@ -100,9 +102,11 @@ export default function RoomView({ entry, mode }: RoomViewProps) {
         <div
             className={
                 isMini
-                    ? 'fixed bottom-20 end-3 z-40 aspect-video w-[min(20rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl bg-[#07070c] text-n-slate-12 shadow-overlay md:bottom-4 md:end-4'
+                    ? `fixed z-40 aspect-video w-[min(20rem,calc(100vw-1.5rem))] touch-none select-none overflow-hidden rounded-xl bg-[#07070c] text-n-slate-12 shadow-overlay ${miniDrag.cornerClass} ${miniDrag.isDragging ? 'cursor-grabbing' : 'cursor-grab'}`
                     : 'fixed inset-0 z-40 overflow-hidden bg-[#07070c] text-n-slate-12'
             }
+            style={isMini ? miniDrag.style : undefined}
+            {...(isMini ? miniDrag.handlers : {})}
         >
             <div ref={containerRef} className={`absolute inset-0 isolate ${isMini ? 'pointer-events-none' : ''}`} />
 
@@ -271,7 +275,7 @@ const miniButton = 'flex size-9 items-center justify-center rounded-lg bg-[rgba(
 function MiniBar({ title, peopleCount, microphone, soundBlocked, onUnmute, onExpand, onLeave }: MiniBarProps) {
     return (
         <>
-            <button type="button" onClick={onExpand} aria-label={t('THEATER.ROOM.EXPAND')} className="absolute inset-0" />
+            <button type="button" onClick={onExpand} aria-label={t('THEATER.ROOM.EXPAND')} className="absolute inset-0 cursor-[inherit]" />
             <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 bg-gradient-to-b from-[rgba(0,0,0,0.6)] to-transparent p-2">
                 <div className="min-w-0 text-white">
                     <p className="truncate text-sm font-medium">{title}</p>

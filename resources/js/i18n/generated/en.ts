@@ -11381,7 +11381,8 @@ const messages: Record<string, unknown> = {
                     "TOP_RIGHT": "Top right",
                     "BOTTOM_RIGHT": "Bottom right",
                     "BOTTOM_LEFT": "Bottom left",
-                    "TOP_LEFT": "Top left"
+                    "TOP_LEFT": "Top left",
+                    "OFF": "Turn off in-page pop-ups"
                 },
                 "BROWSER_PERMISSION": "Enable push notifications for your browser so you’re able to receive them",
                 "PUSH_ENABLE_FAILED": "Could not turn on push notifications in this browser. Please try again later.",

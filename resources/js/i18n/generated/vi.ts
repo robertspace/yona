@@ -11381,7 +11381,8 @@ const messages: Record<string, unknown> = {
                     "TOP_RIGHT": "Góc trên bên phải",
                     "BOTTOM_RIGHT": "Góc dưới bên phải",
                     "BOTTOM_LEFT": "Góc dưới bên trái",
-                    "TOP_LEFT": "Góc trên bên trái"
+                    "TOP_LEFT": "Góc trên bên trái",
+                    "OFF": "Tắt hộp báo trong trang"
                 },
                 "BROWSER_PERMISSION": "Hãy cho phép trình duyệt hiện thông báo đẩy để bạn nhận được chúng",
                 "PUSH_ENABLE_FAILED": "Không bật được thông báo đẩy trên trình duyệt này. Vui lòng thử lại sau.",

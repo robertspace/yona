@@ -68,7 +68,7 @@ export default function NewMessageToasts() {
 
     useRealtimeEvent<NotificationRealtimePayload>('notification.created', async payload => {
         const { notification } = payload;
-        if (!accountId || payload.account_id !== accountId || !isFullNotification(notification)) return;
+        if (position === 'off' || !accountId || payload.account_id !== accountId || !isFullNotification(notification)) return;
         if (document.visibilityState !== 'visible') return;
 
         const url = notificationTargetUrl(accountId, notification);
@@ -83,7 +83,7 @@ export default function NewMessageToasts() {
         setToasts([{ notification, url }, ...toasts.filter(toast => !isSameSubject(toast, notification))].slice(0, MAX_VISIBLE_TOASTS));
     });
 
-    if (!visibleToasts.length) return null;
+    if (position === 'off' || !visibleToasts.length) return null;
 
     return createPortal(
         <section
