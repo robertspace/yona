@@ -42,6 +42,8 @@ function update(next: DockState): void {
     listeners.forEach(listener => listener());
 }
 
+let ejected = false;
+
 function storedRoomUrl(): string | null {
     try {
         return window.sessionStorage.getItem(STORAGE_KEY);
@@ -68,6 +70,15 @@ export const theaterDock = {
     },
     close(): void {
         update({ entry: null, mode: 'full' });
+    },
+    // Siêu nhảy văng khỏi phòng: sảnh đọc một lần để báo cho người vừa bị văng ra.
+    markEjected(): void {
+        ejected = true;
+    },
+    takeEjected(): boolean {
+        const wasEjected = ejected;
+        ejected = false;
+        return wasEjected;
     },
     current(): DockState {
         return state;

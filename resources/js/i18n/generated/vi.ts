@@ -12651,6 +12651,8 @@ const messages: Record<string, unknown> = {
                 "DESCRIPTION": "Ngồi bàn hai người trò chuyện, góc sân khấu có màn chiếu nhạc cho cả quán."
             }
         },
+        "EJECTED": "Nhảy mạnh quá, bạn văng khỏi phòng rồi! Chọn phòng để vào lại.",
+        "DISMISS": "Đóng",
         "ROOM": {
             "REPLACED": "Bạn đã mở phòng này ở một tab khác",
             "USE_HERE": "Dùng ở tab này",

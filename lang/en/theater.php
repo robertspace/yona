@@ -38,6 +38,8 @@ return [
             'DESCRIPTION' => 'Tables for two to chat, and a small stage with a music screen for the whole shop.',
         ],
     ],
+    'EJECTED' => 'That jump was too strong, you flew right out of the room! Pick a room to jump back in.',
+    'DISMISS' => 'Dismiss',
     'ROOM' => [
         'REPLACED' => 'You opened this room in another tab',
         'USE_HERE' => 'Use it here',

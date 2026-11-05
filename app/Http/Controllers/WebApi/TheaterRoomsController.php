@@ -124,8 +124,10 @@ final class TheaterRoomsController extends Controller
             'clear' => $current?->clearQueue(),
             'stop' => null,
         };
-        if ($playback !== null && $playback->videoId !== null && $playback->title === null) {
-            $playback = $playback->withTitle($this->titles->of([$playback->videoId])[$playback->videoId] ?? null);
+        // Điền tên còn thiếu cho video đang chiếu và cả hàng chờ (tên đã nhớ thì không tra lại).
+        $untitled = $playback?->untitledVideoIds() ?? [];
+        if ($untitled !== []) {
+            $playback = $playback->withTitles($this->titles->of($untitled));
         }
 
         if ($playback?->toArray() !== $current?->toArray()) {
@@ -139,9 +141,8 @@ final class TheaterRoomsController extends Controller
     private function requestedVideos(array $validated): array
     {
         $videoIds = $validated['videoIds'] ?? [YoutubeVideoId::from((string) ($validated['url'] ?? '')) ?? abort(422)];
-        $titles = $this->titles->of($videoIds);
 
-        return array_map(fn (string $videoId) => ['videoId' => $videoId, 'title' => $titles[$videoId] ?? null], array_values($videoIds));
+        return array_map(fn (string $videoId) => ['videoId' => $videoId, 'title' => null], array_values($videoIds));
     }
 
     // Chiếu ngay video đầu; các video còn lại (playlist) đứng đầu hàng chờ, trước hàng chờ cũ.

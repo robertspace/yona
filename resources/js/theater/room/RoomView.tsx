@@ -27,6 +27,7 @@ interface RoomViewProps {
 }
 
 const NOTICE_MS = 3000;
+const EJECT_AFTER_SUPER_JUMP_MS = 1800;
 const HINT_MS = 7000;
 // Máy tính: thanh bên cố định cạnh cảnh 3D, cảnh co lại nhường chỗ. Điện thoại: thanh bên là tấm trượt phủ lên cảnh.
 const STAGE_END_WITH_SIDEBAR = 'end-0 md:end-[22rem] xl:end-[25rem]';
@@ -67,6 +68,19 @@ export default function RoomView({ entry, mode }: RoomViewProps) {
         router.visit(entry.lobbyUrl);
     };
     const minimize = () => router.visit(theaterDock.returnUrl() ?? entry.homeUrl);
+
+    // Siêu nhảy: bay vọt khỏi khung hình, màn hình nứt, rồi văng hẳn ra sảnh.
+    const { screenCrackAt } = session;
+    useEffect(() => {
+        if (screenCrackAt === null) return;
+        const timer = window.setTimeout(() => {
+            theaterDock.markEjected();
+            leaveRoom();
+        }, EJECT_AFTER_SUPER_JUMP_MS);
+        return () => window.clearTimeout(timer);
+        // Chỉ hẹn giờ theo cú siêu nhảy; rời phòng dùng đường dẫn sảnh cố định của phòng.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [screenCrackAt]);
     const expand = () => router.visit(entry.roomUrl);
     const { notice, clearNotice } = session;
 

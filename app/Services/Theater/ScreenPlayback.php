@@ -137,9 +137,24 @@ final readonly class ScreenPlayback
         return $this->with(queue: []);
     }
 
-    public function withTitle(?string $title): self
+    /** @return list<string> mã các video (đang chiếu và trong hàng chờ) chưa có tên */
+    public function untitledVideoIds(): array
     {
-        return new self($this->source, $this->videoId, $title, $this->startedAtMs, $this->pausedAtSeconds, $this->setByUserId, $this->queue);
+        $ids = array_map(fn (array $video) => $video['videoId'], array_filter($this->queue, fn (array $video) => $video['title'] === null));
+        if ($this->videoId !== null && $this->title === null) {
+            array_unshift($ids, $this->videoId);
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /** @param  array<string, ?string>  $titles  tên theo mã video; chỉ điền chỗ còn trống */
+    public function withTitles(array $titles): self
+    {
+        $queue = array_map(fn (array $video) => $video['title'] === null ? ['videoId' => $video['videoId'], 'title' => $titles[$video['videoId']] ?? null] : $video, $this->queue);
+        $title = $this->title ?? ($this->videoId !== null ? $titles[$this->videoId] ?? null : null);
+
+        return new self($this->source, $this->videoId, $title, $this->startedAtMs, $this->pausedAtSeconds, $this->setByUserId, $queue);
     }
 
     public function toArray(): array

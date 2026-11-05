@@ -9,6 +9,7 @@ import type { DashboardPageProps } from 'dashboard/types';
 
 import { t } from '../i18n';
 import { fetchVenueSummaries, openPrivateRoom } from './api';
+import { theaterDock } from './dock/theaterDock';
 import { CharacterPreview } from './engine/CharacterPreview';
 import { DEFAULT_OUTFIT, OUTFITS } from './engine/outfits';
 import type { TheaterPerson, VenueSummary } from './types';
@@ -92,6 +93,7 @@ export default function TheaterLobby() {
     const [venues, setVenues] = useState(initialVenues);
     const [openingKey, setOpeningKey] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [ejected, setEjected] = useState(() => theaterDock.takeEjected());
 
     useEffect(() => {
         const timer = window.setInterval(() => {
@@ -121,6 +123,16 @@ export default function TheaterLobby() {
                         <h1 className="text-xl font-medium text-n-slate-12">{t('THEATER.TITLE')}</h1>
                         <p className="text-sm text-n-slate-11">{t('THEATER.SUBTITLE')}</p>
                     </header>
+
+                    {ejected && (
+                        <div role="status" className="flex items-center gap-3 rounded-xl bg-n-amber-3 px-4 py-3 text-sm text-n-amber-12 outline outline-1 outline-n-amber-6">
+                            <span className="i-lucide-rocket size-5 shrink-0" aria-hidden />
+                            <p className="mb-0 min-w-0 flex-1">{t('THEATER.EJECTED')}</p>
+                            <button type="button" aria-label={t('THEATER.DISMISS')} title={t('THEATER.DISMISS')} onClick={() => setEjected(false)} className="grid size-8 shrink-0 place-content-center rounded-md hover:bg-n-alpha-2">
+                                <span className="i-lucide-x size-4" aria-hidden />
+                            </button>
+                        </div>
+                    )}
 
                     <MyCharacter initialOutfit={me.outfit} />
 
