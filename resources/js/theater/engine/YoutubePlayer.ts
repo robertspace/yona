@@ -1,6 +1,9 @@
 // Bọc YouTube IFrame Player API: nạp script một lần, tạo trình phát không có nút điều khiển
 // (cả phòng điều khiển qua máy chủ), báo khi trình duyệt chặn tự phát có tiếng.
 
+import { captionPreference, onCaptionPreferenceChange } from './captions';
+import type { CaptionPreference, CaptionTrack } from './captions';
+
 interface YoutubeApiPlayer {
     loadVideoById(options: { videoId: string; startSeconds: number }): void;
     playVideo(): void;
@@ -12,6 +15,9 @@ interface YoutubeApiPlayer {
     mute(): void;
     unMute(): void;
     isMuted(): boolean;
+    loadModule(module: string): void;
+    getOption(module: string, option: string): unknown;
+    setOption(module: string, option: string, value: unknown): void;
     destroy(): void;
 }
 
@@ -28,7 +34,7 @@ interface YoutubeNamespace {
             width: string;
             height: string;
             playerVars: Record<string, number | string>;
-            events: { onReady: () => void; onStateChange: (event: { data: number }) => void };
+            events: { onReady: () => void; onStateChange: (event: { data: number }) => void; onApiChange?: () => void };
         },
     ) => YoutubeApiPlayer;
 }
@@ -41,6 +47,7 @@ declare global {
 }
 
 const API_SCRIPT = 'https://www.youtube.com/iframe_api';
+const CAPTIONS_MODULE = 'captions';
 const STATE_ENDED = 0;
 const STATE_PLAYING = 1;
 const AUTOPLAY_CHECK_MS = 2500;
@@ -103,6 +110,7 @@ export class YoutubePlayer {
     private ready = false;
     private wantsMuted: boolean;
     private destroyed = false;
+    private readonly stopCaptionSync = onCaptionPreferenceChange(preference => this.applyCaptions(preference));
 
     constructor(
         private readonly host: HTMLElement,
@@ -139,10 +147,13 @@ export class YoutubePlayer {
                     this.player?.seekTo(startAt(), true);
                     if (paused) this.player?.pauseVideo();
                     else this.ensurePlaying();
+                    this.player?.loadModule(CAPTIONS_MODULE);
                 },
                 onStateChange: event => {
                     if (event.data === STATE_ENDED) this.onEnded();
                 },
+                // Mô-đun phụ đề nạp xong (và mỗi lần đổi video): áp lại lựa chọn phụ đề của người xem.
+                onApiChange: () => this.applyCaptions(captionPreference()),
             },
         });
     }
@@ -180,11 +191,29 @@ export class YoutubePlayer {
         else this.player.unMute();
     }
 
+    // Các ngôn ngữ phụ đề video đang chiếu có (kể cả phụ đề tự tạo).
+    captionTracks(): CaptionTrack[] {
+        if (!this.ready || !this.player) return [];
+        const tracks = this.player.getOption(CAPTIONS_MODULE, 'tracklist');
+        if (!Array.isArray(tracks)) return [];
+        return tracks
+            .filter((track): track is { languageCode: string; displayName: string } => typeof track?.languageCode === 'string')
+            .map(track => ({ languageCode: track.languageCode, displayName: String(track.displayName ?? track.languageCode) }));
+    }
+
     destroy(): void {
+        this.stopCaptionSync();
         this.destroyed = true;
         this.player?.destroy();
         this.player = null;
         this.host.replaceChildren();
+    }
+
+    private applyCaptions(preference: CaptionPreference): void {
+        if (!this.ready || !this.player) return;
+        const available = this.captionTracks().some(track => track.languageCode === preference.languageCode);
+        this.player.setOption(CAPTIONS_MODULE, 'track', preference.languageCode && available ? { languageCode: preference.languageCode } : {});
+        this.player.setOption(CAPTIONS_MODULE, 'fontSize', preference.fontSize);
     }
 
     // Trình duyệt có thể chặn tự phát có tiếng: tắt tiếng để vẫn chạy hình, báo để HUD mời bật tiếng.

@@ -242,6 +242,7 @@ export const colors = {
       canvas: 'rgb(var(--surface-canvas) / <alpha-value>)',
       panel: 'rgb(var(--surface-panel) / <alpha-value>)',
       raised: 'rgb(var(--surface-raised) / <alpha-value>)',
+      floating: 'rgb(var(--surface-floating) / <alpha-value>)',
       hover: 'rgba(var(--surface-hover))',
       selected: 'rgba(var(--surface-selected))',
       field: 'rgba(var(--surface-field))',

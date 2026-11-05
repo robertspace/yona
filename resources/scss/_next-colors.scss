@@ -145,6 +145,8 @@
     --surface-canvas: 248 250 253;
     --surface-panel: 255 255 255;
     --surface-raised: 255 255 255;
+    // Nút, thanh nổi trên hình tối (cảnh 3D, video): luôn tách rõ khỏi nền ở cả hai chế độ.
+    --surface-floating: 255 255 255;
     --surface-hover: 15, 23, 42, 0.05;
     --surface-selected: 39, 129, 246, 0.1;
     --surface-field: 15, 23, 42, 0.05;

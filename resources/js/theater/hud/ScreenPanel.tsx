@@ -6,6 +6,8 @@ import { ApiError } from 'dashboard/helper/apiClient';
 
 import { t } from '../../i18n';
 import type { ScreenCommand } from '../api';
+import { CAPTION_FONT_SIZES, captionPreference, onCaptionPreferenceChange, setCaptionPreference } from '../engine/captions';
+import type { CaptionTrack } from '../engine/captions';
 import { PlaylistUnavailableError } from '../useTheaterSession';
 import type { QueuedVideo, ScreenAction, ScreenPlayback, ScreenProgress, VenueScreen } from '../types';
 
@@ -239,6 +241,8 @@ export default function ScreenPanel({ screens, playbacks, mySeatId, myId, canSha
                         )}
                     </div>
 
+                    {isVideo && <CaptionControls tracks={progress?.captionTracks ?? []} />}
+
                     {playback && (
                         <div className="flex flex-col gap-1">
                             <p className="text-xs font-medium text-n-slate-11">{t('THEATER.ROOM.SCREEN.UP_NEXT', { count: queue.length })}</p>
@@ -263,6 +267,54 @@ export default function ScreenPanel({ screens, playbacks, mySeatId, myId, canSha
             )}
 
             {error && <p className="text-sm text-n-ruby-11">{error}</p>}
+        </div>
+    );
+}
+
+const CAPTION_SIZE_LABELS: Record<number, string> = { [-1]: 'SMALL', 0: 'MEDIUM', 1: 'LARGE', 2: 'HUGE' };
+const CAPTIONS_OFF = '';
+
+// Phụ đề riêng của người xem: chọn ngôn ngữ video có sẵn (kể cả phụ đề tự tạo) và cỡ chữ.
+function CaptionControls({ tracks }: { tracks: CaptionTrack[] }) {
+    const [preference, setPreference] = useState(captionPreference);
+    useEffect(() => onCaptionPreferenceChange(setPreference), []);
+    const update = (next: Partial<typeof preference>) => setCaptionPreference({ ...preference, ...next });
+
+    return (
+        <div className="flex flex-col gap-2 rounded-lg bg-n-alpha-2 p-2">
+            <label className="flex items-center gap-2 text-sm text-n-slate-12">
+                <span className="i-lucide-captions size-4 shrink-0 text-n-slate-11" aria-hidden />
+                <span className="shrink-0">{t('THEATER.ROOM.SCREEN.CAPTIONS')}</span>
+                <select
+                    value={preference.languageCode ?? CAPTIONS_OFF}
+                    onChange={event => update({ languageCode: event.target.value || null })}
+                    disabled={tracks.length === 0}
+                    className="field-surface h-9 min-w-0 flex-1 rounded-lg px-2 text-sm text-n-slate-12 outline-none disabled:opacity-60"
+                >
+                    <option value={CAPTIONS_OFF}>{t(tracks.length === 0 ? 'THEATER.ROOM.SCREEN.CAPTIONS_NONE' : 'THEATER.ROOM.SCREEN.CAPTIONS_OFF')}</option>
+                    {tracks.map(track => (
+                        <option key={track.languageCode} value={track.languageCode}>
+                            {track.displayName}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            {preference.languageCode && tracks.length > 0 && (
+                <div className="grid grid-cols-4 gap-1 rounded-lg bg-n-alpha-2 p-1" role="radiogroup" aria-label={t('THEATER.ROOM.SCREEN.CAPTION_SIZE')}>
+                    {CAPTION_FONT_SIZES.map(size => (
+                        <button
+                            key={size}
+                            type="button"
+                            role="radio"
+                            aria-checked={preference.fontSize === size}
+                            onClick={() => update({ fontSize: size })}
+                            className={`h-8 rounded-md text-xs ${preference.fontSize === size ? 'bg-n-surface-raised text-n-slate-12 shadow-sm' : 'text-n-slate-11'}`}
+                        >
+                            {t(`THEATER.ROOM.SCREEN.CAPTION_SIZES.${CAPTION_SIZE_LABELS[size]}`)}
+                        </button>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }

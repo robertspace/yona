@@ -41,7 +41,7 @@ const STATUS_ICON: Record<Exclude<SessionStatus, 'ready'>, string> = {
     replaced: 'i-lucide-app-window',
 };
 
-const hudSurface = 'rounded-xl bg-n-surface-raised/90 shadow-overlay backdrop-blur';
+const hudSurface = 'rounded-xl bg-n-surface-floating/90 shadow-overlay backdrop-blur';
 
 // Phòng đang ở: toàn màn hình ở trang phòng, thu nhỏ thành cửa sổ góc màn hình khi đi trang khác.
 export default function RoomView({ entry, mode }: RoomViewProps) {
@@ -104,7 +104,7 @@ export default function RoomView({ entry, mode }: RoomViewProps) {
                     : 'fixed inset-0 z-40 overflow-hidden bg-[#07070c] text-n-slate-12'
             }
         >
-            <div ref={containerRef} className={`absolute inset-0 ${isMini ? 'pointer-events-none' : ''}`} />
+            <div ref={containerRef} className={`absolute inset-0 isolate ${isMini ? 'pointer-events-none' : ''}`} />
 
             {isMini && (
                 <MiniBar
@@ -189,7 +189,7 @@ export default function RoomView({ entry, mode }: RoomViewProps) {
                     </header>
 
                     {screenPanelOpen && (
-                        <div className={`absolute end-3 top-16 w-[min(22rem,calc(100vw-1.5rem))] p-4 md:end-4 ${hudSurface}`}>
+                        <div className={`absolute end-3 top-[4.75rem] w-[min(22rem,calc(100vw-1.5rem))] md:top-16 p-4 md:end-4 ${hudSurface}`}>
                             <ScreenPanel
                                 screens={venue.screens}
                                 playbacks={session.screens}

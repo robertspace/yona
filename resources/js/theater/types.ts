@@ -1,3 +1,5 @@
+import type { CaptionTrack } from './engine/captions';
+
 // Dạng dữ liệu máy chủ gửi cho Yona Theater; mặt bằng khai báo ở lớp Venue phía PHP.
 
 export type ScreenKind = 'shared' | 'personal';
@@ -117,6 +119,7 @@ export interface ScreenProgress {
     current: number;
     duration: number | null;
     ended: boolean;
+    captionTracks: CaptionTrack[];
 }
 
 export type EmoteName = 'wave' | 'clap' | 'laugh' | 'jump' | 'heart';

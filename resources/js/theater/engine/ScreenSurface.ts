@@ -137,7 +137,7 @@ export class ScreenSurface {
         const duration = this.durations.get(playback.videoId) ?? null;
         const position = this.positionOf(playback);
         const ended = this.hasEnded(playback);
-        return { current: ended && duration !== null ? duration : position, duration, ended };
+        return { current: ended && duration !== null ? duration : position, duration, ended, captionTracks: this.player?.captionTracks() ?? [] };
     }
 
     dispose(): void {
