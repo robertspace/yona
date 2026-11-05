@@ -79,6 +79,9 @@ export class ScreenSurface {
         this.endedCover.className = 'absolute inset-0';
         this.endedCover.hidden = true;
         element.classList.add('relative');
+        // Khung YouTube nằm dưới cảnh 3D, không bao giờ cần bấm vào: chặn nó giữ focus của trang,
+        // nếu không phím WASD rơi vào khung video và nhân vật đứng khựng.
+        element.inert = true;
         element.append(this.content, this.idle, this.endedCover);
 
         this.cssObject = new CSS3DObject(element);

@@ -77,6 +77,7 @@ export async function expandPlaylist(listId: string): Promise<string[]> {
     const youtube = await loadYoutubeApi();
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;width:1px;height:1px;left:-10px;top:-10px;opacity:0;pointer-events:none';
+    host.inert = true;
     const mount = document.createElement('div');
     host.appendChild(mount);
     document.body.appendChild(host);

@@ -37,6 +37,8 @@ export default function ChatPanel({ lines, people, maxLength, onSay }: ChatPanel
         onSay(draft);
         setDraft('');
         stickToBottom.current = true;
+        // Gửi xong trả phím về cảnh như chat trong game, để WASD đi tiếp chứ không gõ vào ô.
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     };
 
     return (
@@ -70,6 +72,7 @@ export default function ChatPanel({ lines, people, maxLength, onSay }: ChatPanel
                 <input
                     value={draft}
                     onChange={event => setDraft(event.target.value)}
+                    onKeyDown={event => event.key === 'Escape' && event.currentTarget.blur()}
                     maxLength={maxLength}
                     placeholder={t('THEATER.ROOM.SAY_PLACEHOLDER')}
                     aria-label={t('THEATER.ROOM.SAY_PLACEHOLDER')}

@@ -37,9 +37,9 @@ const BUBBLE_GAP_PIXELS = 4;
 const DESKTOP_MIN_WIDTH = 768;
 // Đứng cách ghế trống trong khoảng này thì ngồi được (nút Ngồi xuống hoặc phím E).
 const SIT_REACH = 1.6;
-const CAMERA_START_OFFSET = new THREE.Vector3(0, 3.1, 6.4);
-// Máy quay nhìn hơi về phía trước nhân vật để thấy được màn chiếu và lối đi.
-const CAMERA_LOOK_AHEAD = 2.6;
+// Máy quay xoay quanh chính nhân vật của mình (ngang ngực) nên xoay hay đi thì nhân vật luôn ở giữa khung hình.
+const CAMERA_TARGET_HEIGHT = 0.9;
+const CAMERA_START_OFFSET = new THREE.Vector3(0, 2.4, 5.8);
 // Phím đi theo vị trí phím (không theo bố cục bàn phím): [sang ngang, tiến lùi].
 const MOVE_KEYS: Record<string, [number, number]> = {
     KeyW: [0, 1],
@@ -443,6 +443,8 @@ export class TheaterStage {
             return;
         }
         if (!MOVE_KEYS[event.code]) return;
+        // Thanh tua đang chọn thì mũi tên để tua, chỉ WASD đi.
+        if (event.code.startsWith('Arrow') && event.target instanceof HTMLInputElement) return;
         event.preventDefault();
         this.pressedKeys.add(event.code);
     }
@@ -526,7 +528,7 @@ export class TheaterStage {
 
     private aimCameraAt(position: THREE.Vector3): void {
         this.followed.set(position.x, 0, position.z);
-        this.controls.target.set(position.x, 1.1, position.z - CAMERA_LOOK_AHEAD);
+        this.controls.target.set(position.x, CAMERA_TARGET_HEIGHT, position.z);
         this.camera.position.copy(this.controls.target).add(CAMERA_START_OFFSET);
         this.controls.update();
     }
@@ -603,6 +605,8 @@ export class TheaterStage {
             { passive: false },
         );
         canvas.addEventListener('pointerdown', event => {
+            // Bấm vào cảnh là quay lại điều khiển nhân vật: rời ô đang gõ (Safari không tự làm khi bấm canvas).
+            if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur();
             this.lookDrag = { x: event.clientX, y: event.clientY };
             if (event.pointerType === 'touch') this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
             if (this.touches.size === 2) {
@@ -692,7 +696,11 @@ export class TheaterStage {
     }
 }
 
+// Ô nhận chữ (gõ link, chat, ô chọn) giữ phím cho nó; nút, thanh tua, ô tích thì phím vẫn điều khiển nhân vật.
+const NON_TEXT_INPUT_TYPES = new Set(['button', 'checkbox', 'radio', 'range', 'reset', 'submit', 'color', 'file', 'image']);
+
 function isTypingTarget(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) return false;
-    return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+    if (target instanceof HTMLInputElement) return !NON_TEXT_INPUT_TYPES.has(target.type);
+    return target.isContentEditable || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT';
 }

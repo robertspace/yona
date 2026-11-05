@@ -104,7 +104,14 @@ export default function ScreenPanel({ screens, playbacks, mySeatId, myId, canSha
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        if (url.trim()) void run('queue', { url: url.trim() }).then(done => done && setUrl(''));
+        if (!url.trim()) return;
+        const field = event.currentTarget.querySelector('input');
+        void run('queue', { url: url.trim() }).then(done => {
+            if (!done) return;
+            setUrl('');
+            // Thêm xong trả phím về cảnh để đi tiếp bằng WASD.
+            field?.blur();
+        });
     };
 
     const seekTo = (seconds: number) => {
@@ -219,6 +226,7 @@ export default function ScreenPanel({ screens, playbacks, mySeatId, myId, canSha
                             <input
                                 value={url}
                                 onChange={event => setUrl(event.target.value)}
+                                onKeyDown={event => event.key === 'Escape' && event.currentTarget.blur()}
                                 placeholder={t('THEATER.ROOM.SCREEN.URL_PLACEHOLDER')}
                                 aria-label={t('THEATER.ROOM.SCREEN.URL_PLACEHOLDER')}
                                 inputMode="url"
