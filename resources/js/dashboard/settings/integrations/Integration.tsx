@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 
 import { t } from '../../../i18n';
 import { useAlert } from 'dashboard/composables/useAlert';
@@ -79,26 +79,17 @@ export default function Integration({
             <div className="flex justify-center items-center mb-0">
                 {integrationEnabled ? (
                     integrationAction === 'disconnect' ? (
-                        // Bản gốc bọc nút này trong router-link cùng route hiện tại (no-op điều
-                        // hướng) — preventDefault ở đây giữ đúng hành vi mà không kích hoạt
-                        // Inertia visit reload lại trang đang mở dialog xoá.
-                        <Link href={configureUrl} onClick={event => event.preventDefault()}>
-                            <Button
-                                label={actionButtonText || t('INTEGRATION_SETTINGS.WEBHOOK.DELETE.BUTTON_TEXT')}
-                                faded
-                                ruby
-                                onClick={openDeletePopup}
-                            />
-                        </Link>
+                        <Button
+                            label={actionButtonText || t('INTEGRATION_SETTINGS.WEBHOOK.DELETE.BUTTON_TEXT')}
+                            faded
+                            ruby
+                            onClick={openDeletePopup}
+                        />
                     ) : (
-                        <Link href={configureUrl}>
-                            <Button faded blue label={t('INTEGRATION_SETTINGS.WEBHOOK.CONFIGURE')} />
-                        </Link>
+                        <Button href={configureUrl} faded blue label={t('INTEGRATION_SETTINGS.WEBHOOK.CONFIGURE')} />
                     )
                 ) : (
-                    <a href={integrationAction}>
-                        <Button faded blue label={t('INTEGRATION_SETTINGS.CONNECT.BUTTON_TEXT')} />
-                    </a>
+                    <Button href={integrationAction} faded blue label={t('INTEGRATION_SETTINGS.CONNECT.BUTTON_TEXT')} />
                 )}
             </div>
             <Dialog

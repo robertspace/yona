@@ -109,9 +109,7 @@ export default function InboxesIndex() {
             </div>
             <div className="flex gap-3 justify-end">
                 {isAdmin ? (
-                    <a href={accountScopedUrl(accountId, `settings/inboxes/${inbox.id}`)}>
-                        <Button title={t('INBOX_MGMT.SETTINGS')} icon={ICONS.settings} slate sm />
-                    </a>
+                    <Button href={accountScopedUrl(accountId, `settings/inboxes/${inbox.id}`)} title={t('INBOX_MGMT.SETTINGS')} icon={ICONS.settings} slate sm />
                 ) : null}
                 {isAdmin ? (
                     <Button
@@ -152,9 +150,7 @@ export default function InboxesIndex() {
                             }
                             actions={
                                 isAdmin ? (
-                                    <a href={accountScopedUrl(accountId, 'settings/inboxes/new')}>
-                                        <Button label={t('SETTINGS.INBOXES.NEW_INBOX')} size="sm" />
-                                    </a>
+                                    <Button href={accountScopedUrl(accountId, 'settings/inboxes/new')} label={t('SETTINGS.INBOXES.NEW_INBOX')} size="sm" />
                                 ) : null
                             }
                         />

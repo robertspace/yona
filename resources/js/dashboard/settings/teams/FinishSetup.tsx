@@ -37,9 +37,7 @@ export default function FinishSetup({ flow, team }: FinishSetupProps) {
                             message={t('TEAMS_SETTINGS.FINISH.MESSAGE')}
                         >
                             <div className="w-full text-center">
-                                <a href={accountScopedUrl(accountId, 'settings/teams/list')}>
-                                    <Button teal label={t('TEAMS_SETTINGS.FINISH.BUTTON_TEXT')} />
-                                </a>
+                                <Button href={accountScopedUrl(accountId, 'settings/teams/list')} teal label={t('TEAMS_SETTINGS.FINISH.BUTTON_TEXT')} />
                             </div>
                         </EmptyState>
                     </div>

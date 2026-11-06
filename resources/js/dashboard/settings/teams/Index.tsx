@@ -89,9 +89,7 @@ export default function TeamsIndex() {
             </div>
             <div className="flex justify-end gap-3">
                 {isAdmin ? (
-                    <a href={accountScopedUrl(accountId, `settings/teams/${team.id}/edit`)}>
-                        <Button title={t('TEAMS_SETTINGS.LIST.EDIT_TEAM')} icon={ICONS.settings} slate sm />
-                    </a>
+                    <Button href={accountScopedUrl(accountId, `settings/teams/${team.id}/edit`)} title={t('TEAMS_SETTINGS.LIST.EDIT_TEAM')} icon={ICONS.settings} slate sm />
                 ) : null}
                 {isAdmin ? (
                     <Button
@@ -134,9 +132,7 @@ export default function TeamsIndex() {
                             }
                             actions={
                                 isAdmin ? (
-                                    <a href={accountScopedUrl(accountId, 'settings/teams/new')}>
-                                        <Button label={t('TEAMS_SETTINGS.NEW_TEAM')} size="sm" />
-                                    </a>
+                                    <Button href={accountScopedUrl(accountId, 'settings/teams/new')} label={t('TEAMS_SETTINGS.NEW_TEAM')} size="sm" />
                                 ) : null
                             }
                         />

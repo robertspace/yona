@@ -3,6 +3,7 @@ import { usePage } from '@inertiajs/react';
 
 import { t } from '../../../i18n';
 import { getJson } from 'dashboard/helper/apiClient';
+import { accountScopedUrl } from 'dashboard/helper/URLHelper';
 import Dashboard from '../../Dashboard';
 import SettingsContent from '../SettingsContent';
 import SettingIntroBanner from 'dashboard/components/widgets/SettingIntroBanner';
@@ -63,6 +64,7 @@ export default function InboxShow({ inboxId, tab = null, senderEmailAddress, tim
         });
     }, [accountId, inboxId, requestedTab]);
 
+    const inboxListUrl = accountScopedUrl(accountId, 'settings/inboxes/list');
     const hasWidgetSettings = inboxSupports(inbox, 'settings_web_widget');
     // Hộp thư có địa chỉ thư thì tiêu đề hiện kèm địa chỉ đó.
     const inboxHeaderTitle = inbox?.email ? `${inbox.name} (${inbox.email})` : (inbox?.name ?? '');
@@ -86,7 +88,7 @@ export default function InboxShow({ inboxId, tab = null, senderEmailAddress, tim
     if (!inbox) {
         return (
             <Dashboard>
-                <SettingsContent headerTitle={t('INBOX_MGMT.HEADER')} showBackButton>
+                <SettingsContent headerTitle={t('INBOX_MGMT.HEADER')} showBackButton backFallbackUrl={inboxListUrl}>
                     <div className="flex items-center justify-center h-full w-full">
                         <Loader size={28} className="text-n-blue-9" />
                     </div>
@@ -97,7 +99,7 @@ export default function InboxShow({ inboxId, tab = null, senderEmailAddress, tim
 
     return (
         <Dashboard>
-            <SettingsContent headerTitle={t('INBOX_MGMT.HEADER')} showBackButton>
+            <SettingsContent headerTitle={t('INBOX_MGMT.HEADER')} showBackButton backFallbackUrl={inboxListUrl}>
                 <div className="grid grid-rows-[auto_1fr] grid-cols-[minmax(0,1fr)] h-full flex-grow flex-shrink pr-0 pl-0 w-full min-w-0 settings">
                     <SettingIntroBanner headerTitle={inboxHeaderTitle}>
                         <Tabs

@@ -7,6 +7,7 @@ interface SettingsHeaderProps {
     headerTitle?: string;
     showBackButton?: boolean;
     backUrl?: string;
+    backFallbackUrl?: string;
     backButtonLabel?: string;
     children?: ReactNode;
 }
@@ -15,6 +16,7 @@ export default function SettingsHeader({
     headerTitle = '',
     showBackButton = false,
     backUrl = '',
+    backFallbackUrl = '',
     backButtonLabel = '',
     children,
 }: SettingsHeaderProps) {
@@ -25,6 +27,7 @@ export default function SettingsHeader({
                     <BackButton
                         buttonLabel={backButtonLabel}
                         backUrl={backUrl}
+                        fallbackUrl={backFallbackUrl}
                         className="ltr:mr-4 rtl:ml-4"
                     />
                 ) : null}

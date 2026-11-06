@@ -9,6 +9,7 @@ interface SettingsContentProps {
     headerTitle?: string;
     showBackButton?: boolean;
     backUrl?: string;
+    backFallbackUrl?: string;
     children: ReactNode;
 }
 
@@ -25,6 +26,7 @@ export default function SettingsContent({
     headerTitle = '',
     showBackButton = false,
     backUrl = '',
+    backFallbackUrl = '',
     children,
 }: SettingsContentProps) {
     const showSettingsHeader = Boolean(headerTitle) || showBackButton;
@@ -46,6 +48,7 @@ export default function SettingsContent({
                     headerTitle={headerTitle}
                     showBackButton={showBackButton}
                     backUrl={backUrl}
+                    backFallbackUrl={backFallbackUrl}
                 />
             ) : null}
             {content}

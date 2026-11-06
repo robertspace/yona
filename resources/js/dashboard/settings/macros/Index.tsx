@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { picoSearch } from '@ext/pico-search';
 
 import Button from 'dashboard/components-next/button/Button';
@@ -78,9 +78,7 @@ export default function MacrosIndex() {
                                 ) : null
                             }
                             actions={
-                                <Link href={accountScopedUrl(accountId, 'settings/macros/new')}>
-                                    <Button size="sm" label={t('MACROS.HEADER_BTN_TXT')} />
-                                </Link>
+                                <Button href={accountScopedUrl(accountId, 'settings/macros/new')} size="sm" label={t('MACROS.HEADER_BTN_TXT')} />
                             }
                         />
                     }

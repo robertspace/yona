@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { Link } from '@inertiajs/react';
 
 import Loader from 'shared/components/loader/Loader';
 import Icon from 'dashboard/components-next/icon/Icon';
@@ -41,7 +42,14 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     start?: boolean;
     center?: boolean;
     end?: boolean;
+    // Có href thì nút là một liên kết thật: không lồng <button> trong <a>, vì trình duyệt coi
+    // nút là đích của cú bấm và bỏ qua điều hướng của thẻ <a> bao ngoài.
+    href?: string;
 }
+
+const LINK_HOVER_CLASSES = 'hover:brightness-95 dark:hover:brightness-125 active:scale-[0.97]';
+
+const isExternalHref = (href: string) => /^[a-z][a-z\d+.-]*:/i.test(href);
 
 const STYLE_CONFIG = {
     colors: {
@@ -150,6 +158,7 @@ export default function Button({
     end,
     className,
     children,
+    href,
     ...attrs
 }: ButtonProps) {
     const computedVariant: ButtonVariant =
@@ -185,11 +194,31 @@ export default function Button({
         .filter(Boolean)
         .join(' ');
 
-    return (
-        <button className={classes} {...attrs}>
+    const content = (
+        <>
             {icon && !isLoading ? <Icon icon={icon} className="flex-shrink-0" /> : null}
             {isLoading ? <Loader size={20} /> : null}
             {children ?? (label !== '' ? <span className="min-w-0 truncate">{label}</span> : null)}
+        </>
+    );
+
+    if (href !== undefined) {
+        // <a> không có :enabled nên các lớp hover:enabled: không khớp; liên kết dùng hiệu ứng riêng.
+        const linkAttrs = { className: `${classes} ${LINK_HOVER_CLASSES}`, title: attrs.title, 'aria-label': attrs['aria-label'] };
+        return isExternalHref(href) ? (
+            <a href={href} {...linkAttrs}>
+                {content}
+            </a>
+        ) : (
+            <Link href={href} {...linkAttrs}>
+                {content}
+            </Link>
+        );
+    }
+
+    return (
+        <button className={classes} {...attrs}>
+            {content}
         </button>
     );
 }

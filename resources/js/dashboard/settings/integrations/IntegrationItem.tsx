@@ -1,4 +1,3 @@
-import { Link } from '@inertiajs/react';
 import { ICONS } from 'dashboard/icons';
 
 import { t } from '../../../i18n';
@@ -39,9 +38,7 @@ export default function IntegrationItem({
             <div className="flex flex-col m-0 flex-1">
                 <div className="font-medium mb-2 text-n-slate-12 flex justify-between items-center">
                     <span className="text-heading-3 text-n-slate-12">{name}</span>
-                    <Link href={frontendURL(`accounts/${accountId}/settings/integrations/${id}`)}>
-                        <Button label={t('INTEGRATION_APPS.CONFIGURE')} icon={ICONS.settings} link xs />
-                    </Link>
+                    <Button href={frontendURL(`accounts/${accountId}/settings/integrations/${id}`)} label={t('INTEGRATION_APPS.CONFIGURE')} icon={ICONS.settings} link xs />
                 </div>
                 <p className="text-n-slate-11 text-body-main">{replaceInstallationName(description)}</p>
             </div>

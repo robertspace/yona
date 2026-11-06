@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 
 import Button from 'dashboard/components-next/button/Button';
 import Loader from 'shared/components/loader/Loader';
@@ -50,9 +50,7 @@ export default function MacroList({ conversationId }: { conversationId: number }
         return (
             <div className="p-3">
                 <p className="flex flex-col items-center justify-center h-full">{t('MACROS.LIST.404')}</p>
-                <Link href={accountScopedUrl(accountId, 'settings/macros')}>
-                    <Button faded xs icon="i-lucide-plus" className="mt-1" label={t('MACROS.HEADER_BTN_TXT')} />
-                </Link>
+                <Button href={accountScopedUrl(accountId, 'settings/macros')} faded xs icon="i-lucide-plus" className="mt-1" label={t('MACROS.HEADER_BTN_TXT')} />
             </div>
         );
     }

@@ -180,12 +180,8 @@ export default function FinishSetup({ inboxId }: FinishSetupProps) {
                                     />
                                 ) : null}
                                 <div className="flex gap-2 justify-center mt-4">
-                                    <a href={accountScopedUrl(accountId, `settings/inboxes/${inboxId}`)}>
-                                        <Button outline slate label={t('INBOX_MGMT.FINISH.MORE_SETTINGS')} />
-                                    </a>
-                                    <a href={accountScopedUrl(accountId, `inbox/${inboxId}`)}>
-                                        <Button solid teal label={t('INBOX_MGMT.FINISH.BUTTON_TEXT')} />
-                                    </a>
+                                    <Button href={accountScopedUrl(accountId, `settings/inboxes/${inboxId}`)} outline slate label={t('INBOX_MGMT.FINISH.MORE_SETTINGS')} />
+                                    <Button href={accountScopedUrl(accountId, `inbox/${inboxId}`)} solid teal label={t('INBOX_MGMT.FINISH.BUTTON_TEXT')} />
                                 </div>
                             </div>
                         </EmptyState>
