@@ -93,6 +93,8 @@ type Slot struct {
 	disconnectTimer     *time.Timer
 	fullReconnects      []time.Time
 	encryptionResetUsed bool
+	undecryptableAt     []time.Time
+	undecryptableReset  time.Time
 	sessionDirty        bool
 	selfName            string
 	selfAvatarURL       string
@@ -661,9 +663,49 @@ func (slot *Slot) handleEncryptedEvent(generation uint64, event any) bool {
 	case *events.CallOffer, *events.CallOfferNotice, *events.CallAccept, *events.CallReject, *events.CallTerminate:
 		return slot.handleCallEvent(typed)
 	case *events.UndecryptableMessage:
-		slot.log.Warn().Str("event", "e2ee_undecryptable").Str("source_id", encryptedSourceID(typed.Info.ID)).Send()
+		slot.handleUndecryptable(generation, typed)
 	}
 	return true
+}
+
+// Messages this device keeps failing to decrypt mean its encryption keys no longer match what the account's
+// contacts encrypt to; retries cannot recover that. Registering a fresh encrypted device makes their apps fetch
+// new keys, so later messages arrive again. Done at most once per cooldown so a broken account cannot loop.
+const (
+	undecryptableWindow   = 10 * time.Minute
+	undecryptableLimit    = 3
+	undecryptableCooldown = 6 * time.Hour
+)
+
+func (slot *Slot) handleUndecryptable(generation uint64, event *events.UndecryptableMessage) {
+	slot.log.Warn().Str("event", "e2ee_undecryptable").Str("source_id", encryptedSourceID(event.Info.ID)).Send()
+	if event.IsUnavailable {
+		return
+	}
+	now := time.Now()
+	slot.mu.Lock()
+	recent := slot.undecryptableAt[:0]
+	for _, at := range slot.undecryptableAt {
+		if now.Sub(at) < undecryptableWindow {
+			recent = append(recent, at)
+		}
+	}
+	slot.undecryptableAt = append(recent, now)
+	reset := len(slot.undecryptableAt) >= undecryptableLimit && now.Sub(slot.undecryptableReset) > undecryptableCooldown
+	if reset {
+		slot.undecryptableReset = now
+		slot.undecryptableAt = nil
+	}
+	slot.mu.Unlock()
+	if !reset {
+		return
+	}
+	slot.log.Warn().Str("event", "e2ee_reset_after_undecryptable").Int("failures", undecryptableLimit).Send()
+	go func() {
+		slot.dropEncryptedClient()
+		slot.resetEncryptionDevice(slot.ctx)
+		slot.connectEncrypted(generation)
+	}()
 }
 
 func (slot *Slot) handleEncryptionLoggedOut(event *events.LoggedOut) {
