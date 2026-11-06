@@ -130,6 +130,7 @@ return [
             'BACK_10' => 'Back 10 seconds',
             'FORWARD_10' => 'Forward 10 seconds',
             'SEEK' => 'Seek',
+            'LIVE' => 'Live · everyone watches at the live edge',
             'REPLAY' => 'Replay',
             'ENDED' => 'Finished playing',
             'UNTITLED' => 'YouTube video',

@@ -119,6 +119,7 @@ export interface ScreenProgress {
     current: number;
     duration: number | null;
     ended: boolean;
+    live: boolean;
     captionTracks: CaptionTrack[];
 }
 

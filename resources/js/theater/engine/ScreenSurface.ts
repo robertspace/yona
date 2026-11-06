@@ -15,6 +15,8 @@ const DRIFT_TOLERANCE_SECONDS = 2;
 const DRIFT_COOLDOWN_MS = 5000;
 // Còn chừng này giây là coi như đã hết, để không tua vào khúc cuối rồi kết thúc ngay.
 const END_MARGIN_SECONDS = 0.5;
+// Buổi live: chậm hơn điểm live quá ngần này thì kéo lên điểm live, để cả phòng xem cùng một khoảnh khắc.
+const LIVE_EDGE_TOLERANCE_SECONDS = 15;
 // Viền màn theo kích thước màn: màn rạp viền dày, màn máy tính viền mảnh.
 const FRAME_BORDER_RATIO = 0.02;
 
@@ -33,6 +35,9 @@ export class ScreenSurface {
     private loadedVideoId: string | null = null;
     private mode: ScreenMode;
     private readonly durations = new Map<string, number>();
+    // Video là buổi phát trực tiếp: không có mốc giây chung, mỗi máy bám điểm live của YouTube.
+    private readonly liveVideoIds = new Set<string>();
+    private readonly endedLiveVideoIds = new Set<string>();
     private lastSeekAt = 0;
     private finishedReportedFor: number | null = null;
 
@@ -135,6 +140,11 @@ export class ScreenSurface {
         if (performance.now() - this.lastSeekAt < DRIFT_COOLDOWN_MS) return;
         const current = this.player.currentTime();
         if (current === null) return;
+        if (this.isLive(playback)) {
+            const liveEdge = this.player.duration();
+            if (liveEdge !== null && liveEdge - current > LIVE_EDGE_TOLERANCE_SECONDS) this.seekPlayer(liveEdge);
+            return;
+        }
         const expected = this.expectedSeconds(playback);
         if (Math.abs(current - expected) > DRIFT_TOLERANCE_SECONDS) this.seekPlayer(expected);
     }
@@ -144,10 +154,12 @@ export class ScreenSurface {
         const playback = this.playback;
         if (!playback || playback.source !== 'youtube' || !playback.videoId) return null;
         this.rememberDuration();
+        const captionTracks = this.player?.captionTracks() ?? [];
+        const ended = this.hasEnded(playback);
+        if (this.isLive(playback)) return { current: 0, duration: null, ended, live: true, captionTracks };
         const duration = this.durations.get(playback.videoId) ?? null;
         const position = this.positionOf(playback);
-        const ended = this.hasEnded(playback);
-        return { current: ended && duration !== null ? duration : position, duration, ended, captionTracks: this.player?.captionTracks() ?? [] };
+        return { current: ended && duration !== null ? duration : position, duration, ended, live: false, captionTracks };
     }
 
     dispose(): void {
@@ -202,7 +214,11 @@ export class ScreenSurface {
             void this.player.load(playback.videoId, () => this.positionOf(playback), paused);
             return;
         }
-        this.seekPlayer(this.positionOf(playback));
+        if (this.isLive(playback)) {
+            if (!paused) this.seekPlayer(this.player.duration() ?? 0);
+        } else {
+            this.seekPlayer(this.positionOf(playback));
+        }
         if (paused) this.player.pause();
         else this.player.play();
     }
@@ -232,6 +248,12 @@ export class ScreenSurface {
     private onPlayerEnded(): void {
         const playback = this.playback;
         if (!playback?.videoId) return;
+        if (this.isLive(playback)) {
+            this.endedLiveVideoIds.add(playback.videoId);
+            this.render();
+            this.reportFinished(playback);
+            return;
+        }
         const position = this.positionOf(playback);
         this.durations.set(playback.videoId, Math.min(this.durations.get(playback.videoId) ?? position, position));
         this.render();
@@ -244,13 +266,27 @@ export class ScreenSurface {
         this.onFinished(playback);
     }
 
+    // Độ dài trình phát báo cho buổi live là thời gian buổi live đã chạy, không phải độ dài video: không ghi lại.
     private rememberDuration(): void {
         const videoId = this.playback?.videoId;
-        const duration = this.player?.duration() ?? null;
-        if (videoId && duration !== null && this.loadedVideoId === videoId && !this.durations.has(videoId)) this.durations.set(videoId, duration);
+        if (!videoId || !this.player || this.loadedVideoId !== videoId) return;
+        if (this.player.isLive()) {
+            if (this.liveVideoIds.has(videoId)) return;
+            this.liveVideoIds.add(videoId);
+            this.durations.delete(videoId);
+            if (this.playback?.pausedAt === null) this.seekPlayer(this.player.duration() ?? 0);
+            return;
+        }
+        const duration = this.player.duration();
+        if (duration !== null && !this.liveVideoIds.has(videoId) && !this.durations.has(videoId)) this.durations.set(videoId, duration);
+    }
+
+    private isLive(playback: ScreenPlayback): boolean {
+        return playback.videoId !== null && this.liveVideoIds.has(playback.videoId);
     }
 
     private hasEnded(playback: ScreenPlayback): boolean {
+        if (this.isLive(playback)) return this.endedLiveVideoIds.has(playback.videoId as string);
         const duration = playback.videoId ? this.durations.get(playback.videoId) : undefined;
         return duration !== undefined && this.positionOf(playback) >= duration - END_MARGIN_SECONDS;
     }

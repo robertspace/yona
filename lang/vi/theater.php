@@ -133,6 +133,7 @@ return [
             'BACK_10' => 'Lùi 10 giây',
             'FORWARD_10' => 'Tới 10 giây',
             'SEEK' => 'Tua video',
+            'LIVE' => 'Trực tiếp · cả phòng xem ở điểm live',
             'REPLAY' => 'Chiếu lại',
             'ENDED' => 'Đã chiếu xong',
             'UNTITLED' => 'Video YouTube',

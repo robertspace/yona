@@ -11,6 +11,7 @@ interface YoutubeApiPlayer {
     seekTo(seconds: number, allowSeekAhead: boolean): void;
     getCurrentTime(): number;
     getDuration(): number;
+    getVideoData?(): { isLive?: boolean } | undefined;
     getPlayerState(): number;
     mute(): void;
     unMute(): void;
@@ -145,7 +146,7 @@ export class YoutubePlayer {
                 onReady: () => {
                     this.ready = true;
                     if (this.wantsMuted) this.player?.mute();
-                    this.player?.seekTo(startAt(), true);
+                    this.player?.seekTo(this.isLive() ? this.player.getDuration() : startAt(), true);
                     if (paused) this.player?.pauseVideo();
                     else this.ensurePlaying();
                     this.player?.loadModule(CAPTIONS_MODULE);
@@ -175,6 +176,16 @@ export class YoutubePlayer {
     duration(): number | null {
         const duration = this.ready && this.player ? this.player.getDuration() : 0;
         return duration > 0 ? duration : null;
+    }
+
+    // Buổi phát trực tiếp (kể cả công chiếu đang diễn ra): không có độ dài cố định, cả phòng cùng xem ở điểm live.
+    isLive(): boolean {
+        return this.ready && this.player?.getVideoData?.()?.isLive === true;
+    }
+
+    // Vị trí điểm live của buổi phát trực tiếp: với live, độ dài trình phát báo chính là điểm mới nhất.
+    seekToLiveEdge(): void {
+        if (this.ready && this.player) this.player.seekTo(this.player.getDuration(), true);
     }
 
     isPlaying(): boolean {

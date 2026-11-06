@@ -76,6 +76,7 @@ export default function ScreenPanel({ screens, playbacks, mySeatId, myId, canSha
     const targetUnavailable = choice === 'mine' && myScreen === null;
     const isVideo = playback?.source === 'youtube';
     const ended = progress?.ended ?? false;
+    const live = progress?.live ?? false;
     const busy = busyAction !== null;
 
     useEffect(() => {
@@ -176,7 +177,14 @@ export default function ScreenPanel({ screens, playbacks, mySeatId, myId, canSha
                             </div>
                         </div>
 
-                        {isVideo && (
+                        {isVideo && live && (
+                            <p className="flex items-center gap-1.5 text-xs font-medium text-n-ruby-11">
+                                <span className="size-2 rounded-full bg-n-ruby-9" aria-hidden />
+                                {t('THEATER.ROOM.SCREEN.LIVE')}
+                            </p>
+                        )}
+
+                        {isVideo && !live && (
                             <div className="flex flex-col">
                                 <input
                                     type="range"
@@ -202,13 +210,13 @@ export default function ScreenPanel({ screens, playbacks, mySeatId, myId, canSha
                             <div className="flex items-center gap-1">
                                 {isVideo && (
                                     <>
-                                        {controlButton('i-lucide-rotate-ccw', t('THEATER.ROOM.SCREEN.BACK_10'), () => seekTo(position - SKIP_SECONDS), duration === null)}
+                                        {controlButton('i-lucide-rotate-ccw', t('THEATER.ROOM.SCREEN.BACK_10'), () => seekTo(position - SKIP_SECONDS), duration === null || live)}
                                         {controlButton(
                                             isPaused ? 'i-lucide-play' : 'i-lucide-pause',
                                             t(isPaused ? (ended ? 'THEATER.ROOM.SCREEN.REPLAY' : 'THEATER.ROOM.SCREEN.RESUME') : 'THEATER.ROOM.SCREEN.PAUSE'),
                                             () => void (ended ? run('seek', { seconds: 0 }) : run(isPaused ? 'resume' : 'pause')),
                                         )}
-                                        {controlButton('i-lucide-rotate-cw', t('THEATER.ROOM.SCREEN.FORWARD_10'), () => seekTo(position + SKIP_SECONDS), duration === null || ended)}
+                                        {controlButton('i-lucide-rotate-cw', t('THEATER.ROOM.SCREEN.FORWARD_10'), () => seekTo(position + SKIP_SECONDS), duration === null || ended || live)}
                                     </>
                                 )}
                                 {controlButton('i-lucide-skip-forward', t('THEATER.ROOM.SCREEN.NEXT'), () => void run('next'), queue.length === 0)}
