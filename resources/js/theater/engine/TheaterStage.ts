@@ -7,10 +7,12 @@ import type { AvatarPlacement, ScreenPlayback, ScreenProgress, TheaterPerson, Ve
 import { audibility } from './audibility';
 import type { Listener } from './audibility';
 import { Avatar, WALK_SPEED } from './Avatar';
+import type { JumpEffectKind } from './Avatar';
 import type { ModelLibrary } from './ModelLibrary';
 import { ScreenSurface } from './ScreenSurface';
 import { buildDecor } from './VenueDecor';
 import { JumpEffects } from './JumpEffects';
+import { JumpSounds } from './JumpSounds';
 import { SUPER_JUMP_POWER } from './Avatar';
 
 export type ViewMode = 'third' | 'first';
@@ -100,6 +102,7 @@ export class TheaterStage {
     private chargeStartedAt: number | null = null;
     private bufferedJump: number | null = null;
     private readonly jumpEffects: JumpEffects;
+    private readonly jumpSounds = new JumpSounds();
     private screenMaintenanceTimer = 0;
     private bubbleLayoutTimer = 0;
     private muted = false;
@@ -207,7 +210,10 @@ export class TheaterStage {
         const avatar = new Avatar(person, this.library, person.id === this.me.id, (x, z) => this.floorHeightAt(x, z));
         const spawn = placement ?? this.spawnPlacement(person.id);
         avatar.placeAt(spawn.x, spawn.z, spawn.facing);
-        avatar.onJumpEffect = (_kind, size) => this.jumpEffects.puff(avatar.position, size);
+        avatar.onJumpEffect = (kind, size) => {
+            this.jumpEffects.puff(avatar.position, size);
+            this.playJumpSound(kind, size, person.id === this.me.id);
+        };
         const seat = spawn.seatId ? this.seat(spawn.seatId) : null;
         if (seat) avatar.sitImmediately(seat);
         this.avatars.set(person.id, avatar);
@@ -374,6 +380,7 @@ export class TheaterStage {
         this.controls.dispose();
         this.avatars.forEach(avatar => avatar.dispose());
         this.jumpEffects.dispose();
+        this.jumpSounds.dispose();
         this.screens.forEach(surface => surface.dispose());
         this.renderer.dispose();
         this.container.replaceChildren();
@@ -731,6 +738,13 @@ export class TheaterStage {
         if (!mine) return;
         mine.jump(power);
         this.callbacks.onJump(power);
+    }
+
+    // Cú nhảy thường chỉ người nhảy nghe; siêu nhảy đâm vỡ màn hình thì cả phòng cùng nghe.
+    private playJumpSound(kind: JumpEffectKind, size: number, isMine: boolean): void {
+        if (this.muted) return;
+        if (kind === 'launch') this.jumpSounds.shatter();
+        else if (kind === 'takeoff' && isMine) this.jumpSounds.hop(size);
     }
 
     private cancelJumpCharge(): void {

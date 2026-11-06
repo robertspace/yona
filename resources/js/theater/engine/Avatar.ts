@@ -48,6 +48,8 @@ const MIN_JUMP_HEIGHT = 0.6;
 const MAX_JUMP_HEIGHT = 4.5;
 // Vận sức quá mức (sức 2) là siêu nhảy: vọt khỏi phòng rồi rơi lại.
 export const SUPER_JUMP_POWER = 2;
+// Bật lên thường, siêu nhảy vọt khỏi phòng, hoặc đáp xuống sàn.
+export type JumpEffectKind = 'takeoff' | 'launch' | 'land';
 const SUPER_JUMP_HEIGHT = 30;
 // Lúc vận sức nhân vật nhún xuống (dẹt và bè ra) cho thấy sức đang tăng.
 const CROUCH_SQUASH = 0.28;
@@ -77,7 +79,7 @@ export class Avatar {
     private jumpVelocity = 0;
     private jumpPeak = 0;
     // Sân khấu gắn vào để vẽ bụi lúc bật lên / đáp xuống; size 1 là cú nhảy thường.
-    onJumpEffect: ((kind: 'takeoff' | 'land', size: number) => void) | null = null;
+    onJumpEffect: ((kind: JumpEffectKind, size: number) => void) | null = null;
 
     constructor(
         readonly person: TheaterPerson,
@@ -264,7 +266,7 @@ export class Avatar {
         const height = power >= SUPER_JUMP_POWER ? SUPER_JUMP_HEIGHT : THREE.MathUtils.lerp(MIN_JUMP_HEIGHT, MAX_JUMP_HEIGHT, THREE.MathUtils.clamp(power, 0, 1));
         this.jumpVelocity = Math.sqrt(2 * GRAVITY * height);
         this.jumpPeak = height;
-        this.onJumpEffect?.('takeoff', 0.6 + height / MAX_JUMP_HEIGHT);
+        this.onJumpEffect?.(power >= SUPER_JUMP_POWER ? 'launch' : 'takeoff', 0.6 + height / MAX_JUMP_HEIGHT);
     }
 
     update(deltaSeconds: number): void {
