@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Attachment;
+use App\Models\Concerns\Avatarable;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
@@ -123,8 +124,19 @@ class MoveAttachmentsToObjectStorage extends Command
             'disk' => (string) $this->option('to'),
             'path' => $newPath,
         ]);
+        $this->announceMovedAvatar($attachment);
 
         Storage::disk('local')->append(self::MANIFEST_PATH, implode(self::MANIFEST_SEPARATOR, $movedLocalPaths));
+    }
+
+    // Ảnh đại diện đổi URL khi đổi chỗ: chủ ảnh báo đổi ảnh để nơi đang trỏ link cũ tới nó cập nhật.
+    private function announceMovedAvatar(Attachment $attachment): void
+    {
+        $owner = $attachment->attachable;
+
+        if ($owner !== null && in_array(Avatarable::class, class_uses_recursive($owner), true) && $owner->avatar()->whereKey($attachment->id)->exists()) {
+            $owner->announceAvatarChanged();
+        }
     }
 
     private function copy(Filesystem $source, Filesystem $target, string $from, string $to): void

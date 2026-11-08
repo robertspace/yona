@@ -121,6 +121,12 @@ trait Avatarable
             $this->touch();
         }
 
+        $this->announceAvatarChanged();
+    }
+
+    // Ảnh đổi chỗ hoặc đổi nội dung: nơi khác đang giữ link tới ảnh này (liên hệ ở hộp thư người khác) cập nhật theo.
+    public function announceAvatarChanged(): void
+    {
         $this->fireModelEvent(self::AVATAR_CHANGED_EVENT, false);
     }
 }
