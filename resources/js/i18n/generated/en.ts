@@ -3967,6 +3967,10 @@ const messages: Record<string, unknown> = {
         "UNMUTE_CONTACT": "Unblock",
         "MUTED_SUCCESS": "This person is blocked. You will not be notified of any future conversations.",
         "UNMUTED_SUCCESS": "This person is unblocked.",
+        "MUTE_NOTIFICATIONS": {
+            "MUTE": "Mute conversation",
+            "UNMUTE": "Unmute conversation"
+        },
         "SEND_TRANSCRIPT": "Send Transcript",
         "EDIT_LABEL": "Edit",
         "SIDEBAR_SECTIONS": {

@@ -63,6 +63,10 @@ return [
     'UNMUTE_CONTACT' => 'Bỏ chặn',
     'MUTED_SUCCESS' => 'Đã chặn người này. Bạn sẽ không nhận thông báo về các hội thoại sau này.',
     'UNMUTED_SUCCESS' => 'Đã bỏ chặn người này.',
+    'MUTE_NOTIFICATIONS' => [
+        'MUTE' => 'Tắt thông báo hội thoại',
+        'UNMUTE' => 'Bật lại thông báo hội thoại',
+    ],
     'SEND_TRANSCRIPT' => 'Gửi bản ghi',
     'EDIT_LABEL' => 'Chỉnh sửa',
     'SIDEBAR_SECTIONS' => [

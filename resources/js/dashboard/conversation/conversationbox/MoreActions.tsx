@@ -13,10 +13,19 @@ import { emitter } from 'shared/helpers/emitter';
 import { t } from '../../../i18n';
 import { useConversation } from '../ConversationContext';
 import { ICONS } from 'dashboard/icons';
+import { useConversationNotifications } from 'dashboard/notifications/channelNotifications';
+import { minutesFromNow } from 'dashboard/notifications/doNotDisturb';
 import { isReminderSet } from '../reminders/conversationReminders';
 import RemindLaterDialog from '../reminders/RemindLaterDialog';
 import ChatWallpaperDialog from '../wallpaper/ChatWallpaperDialog';
 import ResolveAction from './ResolveAction';
+
+const NOTIFICATION_MUTE_DURATIONS = [
+    { action: 'mute_notifications_1h', labelKey: 'SIDEBAR.CHANNEL_MENU.MUTE_FOR_1_HOUR', minutes: 60 },
+    { action: 'mute_notifications_4h', labelKey: 'SIDEBAR.CHANNEL_MENU.MUTE_FOR_4_HOURS', minutes: 240 },
+    { action: 'mute_notifications_8h', labelKey: 'SIDEBAR.CHANNEL_MENU.MUTE_FOR_8_HOURS', minutes: 480 },
+    { action: 'mute_notifications_forever', labelKey: 'SIDEBAR.CHANNEL_MENU.MUTE_UNTIL_UNMUTED', minutes: null },
+] as const;
 
 // Port từ widgets/conversation/MoreActions.vue: ResolveAction + menu ⋮ (mute/unmute
 // theo currentChat.muted, send transcript) + EmailTranscriptModal; cùng nhận lệnh
@@ -36,12 +45,17 @@ export default function MoreActions({ isCompact = false, showResolveAction = tru
     const [showActionsDropdown, setShowActionsDropdown] = useState(false);
     const [showWallpaperDialog, setShowWallpaperDialog] = useState(false);
     const [showRemindLaterDialog, setShowRemindLaterDialog] = useState(false);
+    const [isPickingMuteDuration, setIsPickingMuteDuration] = useState(false);
+    const conversationNotifications = useConversationNotifications();
     const actionsRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         if (!showActionsDropdown) return undefined;
         const handleClickAway = (event: globalThis.MouseEvent) => {
-            if (!actionsRef.current?.contains(event.target as Node)) setShowActionsDropdown(false);
+            if (!actionsRef.current?.contains(event.target as Node)) {
+                setShowActionsDropdown(false);
+                setIsPickingMuteDuration(false);
+            }
         };
         document.addEventListener('mousedown', handleClickAway);
         return () => document.removeEventListener('mousedown', handleClickAway);
@@ -72,6 +86,16 @@ export default function MoreActions({ isCompact = false, showResolveAction = tru
 
     if (!selectedConversation) return null;
 
+    const notificationMuteState = conversationNotifications.muteStateOf(selectedConversation.account_id, selectedConversation.id);
+    const isNotificationMuted = notificationMuteState.kind === 'muted';
+
+    const muteDurationMenuItems = NOTIFICATION_MUTE_DURATIONS.map(duration => ({
+        icon: duration.minutes === null ? 'i-lucide-infinity' : 'i-lucide-clock',
+        label: t(duration.labelKey),
+        action: duration.action,
+        value: duration.action,
+    }));
+
     const actionMenuItems = [
         ...(onSearch
             ? [{ icon: 'i-lucide-search', label: t('CONVERSATION.SEARCH_IN_CONVERSATION.OPEN'), action: 'search', value: 'search' }]
@@ -82,6 +106,14 @@ export default function MoreActions({ isCompact = false, showResolveAction = tru
             action: 'remind_later',
             value: 'remind_later',
         },
+        isNotificationMuted
+            ? {
+                  icon: 'i-lucide-bell-ring',
+                  label: t('CONTACT_PANEL.MUTE_NOTIFICATIONS.UNMUTE'),
+                  action: 'unmute_notifications',
+                  value: 'unmute_notifications',
+              }
+            : { icon: 'i-lucide-bell-off', label: t('CONTACT_PANEL.MUTE_NOTIFICATIONS.MUTE'), action: 'mute_notifications', value: 'mute_notifications' },
         !selectedConversation.muted
             ? { icon: 'i-lucide-volume-off', label: t('CONTACT_PANEL.MUTE_CONTACT'), action: 'mute', value: 'mute' }
             : { icon: 'i-lucide-volume-1', label: t('CONTACT_PANEL.UNMUTE_CONTACT'), action: 'unmute', value: 'unmute' },
@@ -95,8 +127,22 @@ export default function MoreActions({ isCompact = false, showResolveAction = tru
     ];
 
     const handleActionClick = ({ action }: { action: string }) => {
+        if (action === 'mute_notifications') {
+            setIsPickingMuteDuration(true);
+            return;
+        }
         setShowActionsDropdown(false);
-        if (action === 'search') {
+        setIsPickingMuteDuration(false);
+        const muteDuration = NOTIFICATION_MUTE_DURATIONS.find(duration => duration.action === action);
+        if (muteDuration) {
+            conversationNotifications.muteUntil(
+                selectedConversation.account_id,
+                selectedConversation.id,
+                muteDuration.minutes === null ? null : minutesFromNow(muteDuration.minutes),
+            );
+        } else if (action === 'unmute_notifications') {
+            conversationNotifications.unmute(selectedConversation.account_id, selectedConversation.id);
+        } else if (action === 'search') {
             onSearch?.();
         } else if (action === 'mute') {
             mute();
@@ -122,11 +168,14 @@ export default function MoreActions({ isCompact = false, showResolveAction = tru
                     slate
                     icon="i-lucide-ellipsis-vertical"
                     className={`rounded-md group-hover:bg-n-alpha-2 ${triggerClassName}`}
-                    onClick={() => setShowActionsDropdown(open => !open)}
+                    onClick={() => {
+                        setShowActionsDropdown(open => !open);
+                        setIsPickingMuteDuration(false);
+                    }}
                 />
                 {showActionsDropdown ? (
                     <DropdownMenu
-                        menuItems={actionMenuItems}
+                        menuItems={isPickingMuteDuration ? muteDurationMenuItems : actionMenuItems}
                         className="mt-1 ltr:right-0 rtl:left-0 top-full"
                         onAction={handleActionClick}
                     />

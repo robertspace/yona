@@ -35,7 +35,7 @@ class NotificationBuilder
             return null;
         }
 
-        if (! ChannelNotifications::allows($this->user, (int) $this->primaryActor->inbox_id, $this->notificationType, $this->secondaryActor)) {
+        if (! ChannelNotifications::allows($this->user, $this->primaryActor, $this->notificationType, $this->secondaryActor)) {
             return null;
         }
 
