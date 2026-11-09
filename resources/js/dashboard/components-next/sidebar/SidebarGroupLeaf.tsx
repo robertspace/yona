@@ -3,7 +3,6 @@ import type { MouseEvent, ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
 
 import ContextMenu from 'dashboard/components/ui/ContextMenu';
-import MenuItem from 'dashboard/components/widgets/conversation/contextMenu/MenuItem';
 import { t } from '../../../i18n';
 import Icon from 'dashboard/components-next/icon/Icon';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon';
@@ -15,11 +14,118 @@ const TREE_CONNECTOR =
     "child-item before:content-[''] before:absolute before:start-0 before:w-0.5 before:h-full before:bg-n-slate-4 first:before:rounded-t last:before:h-1/5 last:after:content-[''] last:after:absolute last:after:start-0 last:after:bottom-[calc(50%_-_2px)] last:after:h-3 last:after:w-2.5 last:after:border-b-2 last:after:border-s-2 last:after:rounded-es last:after:border-n-slate-4";
 
 // Hành động trên một mục: mở bằng chuột phải hoặc nút ba chấm (luôn hiện trên màn cảm ứng).
+// Có `children` thì là mục mở menu con; `checked` đánh dấu lựa chọn đang dùng trong một nhóm chọn một.
 export interface SidebarLeafAction {
     key: string;
     icon: string;
     label: string;
-    onSelect: () => void;
+    hint?: string;
+    checked?: boolean;
+    onSelect?: () => void;
+    children?: SidebarLeafAction[];
+}
+
+// Màn hẹp không đủ chỗ mở menu con sang bên: mở ngay bên dưới mục cha.
+const SIDE_SUBMENU_MIN_WIDTH = 640;
+const SUBMENU_WIDTH = 224;
+
+function LeafActionMenu({ actions, onDone }: { actions: SidebarLeafAction[]; onDone: () => void }) {
+    const [openKey, setOpenKey] = useState<string | null>(null);
+    const [opensLeft, setOpensLeft] = useState(false);
+    const isNarrow = window.innerWidth < SIDE_SUBMENU_MIN_WIDTH;
+
+    const open = (key: string, row: HTMLElement) => {
+        setOpensLeft(row.getBoundingClientRect().right + SUBMENU_WIDTH > window.innerWidth);
+        setOpenKey(key);
+    };
+
+    return (
+        <div role="menu" className="p-1 rounded-md overlay-surface min-w-52 max-w-[calc(100vw-2rem)]">
+            {actions.map(action => {
+                if (!action.children) {
+                    return (
+                        <div key={action.key} onMouseEnter={() => setOpenKey(null)}>
+                            <LeafActionItem action={action} onDone={onDone} />
+                        </div>
+                    );
+                }
+                const isOpen = openKey === action.key;
+                return (
+                    <div
+                        key={action.key}
+                        className="relative"
+                        onMouseEnter={event => !isNarrow && open(action.key, event.currentTarget)}
+                    >
+                        <div
+                            role="menuitem"
+                            aria-haspopup="menu"
+                            aria-expanded={isOpen}
+                            className={`text-n-slate-12 min-h-7 flex items-center gap-2 p-1 rounded-md cursor-pointer hover:bg-n-brand hover:text-white ${isOpen ? 'bg-n-slate-3' : ''}`}
+                            onClick={event => {
+                                event.stopPropagation();
+                                if (isOpen) setOpenKey(null);
+                                else open(action.key, event.currentTarget.parentElement as HTMLElement);
+                            }}
+                        >
+                            <span className={`${action.icon} size-3.5 flex-shrink-0`} aria-hidden="true" />
+                            <span className="flex-1 min-w-0 text-xs">
+                                <span className="block truncate">{action.label}</span>
+                                {action.hint ? <span className="block truncate text-xxs opacity-70">{action.hint}</span> : null}
+                            </span>
+                            <span
+                                className={`i-lucide-chevron-right size-3.5 flex-shrink-0 ${isNarrow && isOpen ? 'rotate-90' : ''}`}
+                                aria-hidden="true"
+                            />
+                        </div>
+                        {isOpen ? (
+                            <div
+                                role="menu"
+                                style={isNarrow ? undefined : { width: SUBMENU_WIDTH }}
+                                className={
+                                    isNarrow
+                                        ? 'ms-4 mt-0.5 border-s border-n-weak ps-1'
+                                        : `absolute top-0 p-1 rounded-md overlay-surface ${opensLeft ? 'end-full me-1' : 'start-full ms-1'}`
+                                }
+                            >
+                                {action.children.map(child => (
+                                    <LeafActionItem key={child.key} action={child} onDone={onDone} />
+                                ))}
+                            </div>
+                        ) : null}
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+function LeafActionItem({ action, onDone }: { action: SidebarLeafAction; onDone: () => void }) {
+    return (
+        <div
+            role={action.checked === undefined ? 'menuitem' : 'menuitemradio'}
+            aria-checked={action.checked}
+            className="text-n-slate-12 min-h-7 flex items-center gap-2 p-1 rounded-md cursor-pointer hover:bg-n-brand hover:text-white"
+            onClick={event => {
+                event.stopPropagation();
+                onDone();
+                action.onSelect?.();
+            }}
+        >
+            <span className={`${action.icon} size-3.5 flex-shrink-0`} aria-hidden="true" />
+            <span className="flex-1 min-w-0 text-xs">
+                <span className="block truncate">{action.label}</span>
+                {action.hint ? <span className="block truncate text-xxs opacity-70">{action.hint}</span> : null}
+            </span>
+            {action.checked === undefined ? null : (
+                <span
+                    className={`grid place-content-center size-3.5 rounded-full border flex-shrink-0 ${action.checked ? 'border-n-brand bg-n-brand' : 'border-n-slate-8'}`}
+                    aria-hidden="true"
+                >
+                    {action.checked ? <span className="size-1.5 rounded-full bg-white" /> : null}
+                </span>
+            )}
+        </div>
+    );
 }
 
 interface SidebarGroupLeafProps {
@@ -44,18 +150,21 @@ export function SidebarChannelLeafContent({
     label,
     badgeCount = 0,
     inbox,
+    silenced = false,
 }: {
     label: string;
     badgeCount?: number;
     inbox: ChannelIconInbox & { reauthorization_required?: boolean };
+    silenced?: boolean;
 }) {
     return (
         <>
-            <span className="size-4 grid place-content-center rounded-full">
+            <span className={`size-4 grid place-content-center rounded-full ${silenced ? 'opacity-50' : ''}`}>
                 <ChannelIcon inbox={inbox} className="size-4" />
             </span>
-            <div className="flex-1 truncate min-w-0 text-sm">{label}</div>
-            <SidebarUnreadBadge count={badgeCount} />
+            <div className={`flex-1 truncate min-w-0 text-sm ${silenced ? 'opacity-50' : ''}`}>{label}</div>
+            {silenced ? <Icon icon="i-lucide-bell-off" className="size-3.5 shrink-0 text-n-slate-10" /> : null}
+            <SidebarUnreadBadge count={badgeCount} muted={silenced} />
             {inbox.reauthorization_required ? (
                 <span
                     title={t('SIDEBAR.REAUTHORIZE')}
@@ -142,20 +251,7 @@ export default function SidebarGroupLeaf({
             ) : null}
             {menuPosition ? (
                 <ContextMenu x={menuPosition.x} y={menuPosition.y} onClose={() => setMenuPosition(null)}>
-                    <div role="menu" className="p-1 rounded-md overlay-surface">
-                        {actions.map(action => (
-                            <MenuItem
-                                key={action.key}
-                                label={action.label}
-                                icon={action.icon}
-                                className="w-max max-w-[calc(100vw-2rem)]"
-                                onClick={() => {
-                                    setMenuPosition(null);
-                                    action.onSelect();
-                                }}
-                            />
-                        ))}
-                    </div>
+                    <LeafActionMenu actions={actions} onDone={() => setMenuPosition(null)} />
                 </ContextMenu>
             ) : null}
         </li>

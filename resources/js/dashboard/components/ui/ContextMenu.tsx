@@ -34,19 +34,25 @@ export default function ContextMenu({ x, y, onClose, children }: ContextMenuProp
     const menuRef = useRef<HTMLDivElement>(null);
     const [position, setPosition] = useState({ left: x, top: y });
 
+    // Đo lại khi menu đổi cỡ (mở menu con ngay bên dưới) để menu không tràn khỏi màn hình.
     useLayoutEffect(() => {
         const menu = menuRef.current;
         if (!menu) return;
-        setPosition(
-            calculateContextMenuPosition(
-                x,
-                y,
-                menu.offsetWidth,
-                menu.offsetHeight,
-                window.innerWidth,
-                window.innerHeight,
-            ),
-        );
+        const place = () =>
+            setPosition(
+                calculateContextMenuPosition(
+                    x,
+                    y,
+                    menu.offsetWidth,
+                    menu.offsetHeight,
+                    window.innerWidth,
+                    window.innerHeight,
+                ),
+            );
+        place();
+        const resizeObserver = new ResizeObserver(place);
+        resizeObserver.observe(menu);
+        return () => resizeObserver.disconnect();
     }, [x, y]);
 
     useEffect(() => {

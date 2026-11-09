@@ -6,7 +6,13 @@ import type { ReactNode } from 'react';
 import { accountScopedUrl, conversationListPageURL } from 'dashboard/helper/URLHelper';
 import { useAlert } from 'dashboard/composables/useAlert';
 import { markInboxesRead } from 'dashboard/notifications/markInboxesRead';
+import { minutesFromNow } from 'dashboard/notifications/doNotDisturb';
+import { clockOf } from 'dashboard/notifications/components/DoNotDisturbControl';
+import { channelLevelOf, channelMuteStateAt } from 'dashboard/notifications/channelNotifications';
+import type { ChannelMuteState, ChannelNotificationLevel, useChannelNotifications } from 'dashboard/notifications/channelNotifications';
+import { inboxSupports } from 'shared/composables/useInboxCapabilities';
 import { SidebarChannelLeafContent } from './SidebarGroupLeaf';
+import type { SidebarLeafAction } from './SidebarGroupLeaf';
 import type { SidebarMenuItem } from './provider';
 import { EMPTY_UNREAD_COUNTS } from './useConversationUnreadCounts';
 import type { SidebarUnreadCounts } from './useConversationUnreadCounts';
@@ -20,6 +26,7 @@ export interface SidebarInbox {
     // Kênh mất phiên xác thực (Zalo mất phiên…) — cảnh báo cạnh tên kênh.
     reauthorization_required?: boolean;
     platform?: ChannelPlatform | null;
+    capabilities?: readonly string[];
 }
 
 // Team của user (teams/getMyTeams) cho nhóm Teams.
@@ -82,6 +89,81 @@ function withoutTeamItems<T extends { name: string; children?: T[] }>(items: T[]
 export interface SidebarChannelControls {
     headerAction?: ReactNode;
     replacement?: ReactNode;
+    notifications?: ReturnType<typeof useChannelNotifications>;
+}
+
+const MUTE_DURATIONS = [
+    { key: '1h', labelKey: 'SIDEBAR.CHANNEL_MENU.MUTE_FOR_1_HOUR', minutes: 60 },
+    { key: '4h', labelKey: 'SIDEBAR.CHANNEL_MENU.MUTE_FOR_4_HOURS', minutes: 240 },
+    { key: '8h', labelKey: 'SIDEBAR.CHANNEL_MENU.MUTE_FOR_8_HOURS', minutes: 480 },
+    { key: 'until-unmuted', labelKey: 'SIDEBAR.CHANNEL_MENU.MUTE_UNTIL_UNMUTED', minutes: null },
+] as const;
+
+const NOTIFICATION_LEVELS: { level: ChannelNotificationLevel; icon: string; labelKey: string; needsGroups?: boolean }[] = [
+    { level: 'all', icon: 'i-lucide-bell', labelKey: 'SIDEBAR.CHANNEL_MENU.LEVEL_ALL' },
+    { level: 'mentions', icon: 'i-lucide-at-sign', labelKey: 'SIDEBAR.CHANNEL_MENU.LEVEL_MENTIONS', needsGroups: true },
+    { level: 'none', icon: 'i-lucide-bell-off', labelKey: 'SIDEBAR.CHANNEL_MENU.LEVEL_NONE' },
+];
+
+// Kênh đang tắt tiếng hoặc không báo gì: mờ đi trên sidebar.
+function isChannelSilenced(inbox: SidebarInbox, notifications: SidebarChannelControls['notifications']): boolean {
+    if (!notifications) return false;
+    const setting = notifications.settings[String(inbox.id)];
+    return channelMuteStateAt(setting, notifications.now).kind === 'muted' || channelLevelOf(setting) === 'none';
+}
+
+export function channelMuteSummary(state: ChannelMuteState): string {
+    if (state.kind === 'off') return '';
+    if (state.until === null) return t('SIDEBAR.CHANNEL_MENU.MUTED');
+    const isToday = state.until.toDateString() === new Date().toDateString();
+    const time = isToday ? clockOf(state.until) : `${clockOf(state.until)} ${state.until.toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' })}`;
+    return t('SIDEBAR.CHANNEL_MENU.MUTED_UNTIL', { time });
+}
+
+// Tắt tiếng và mức thông báo của một kênh; mục "chỉ khi được nhắc tên" chỉ có ở kênh có nhóm.
+function channelNotificationActions(inbox: SidebarInbox, notifications: SidebarChannelControls['notifications']): SidebarLeafAction[] {
+    if (!notifications) return [];
+    const setting = notifications.settings[String(inbox.id)];
+    const muteState = channelMuteStateAt(setting, notifications.now);
+    const level = channelLevelOf(setting);
+    const muteAction: SidebarLeafAction =
+        muteState.kind === 'muted'
+            ? {
+                  key: 'unmute',
+                  icon: 'i-lucide-bell-ring',
+                  label: t('SIDEBAR.CHANNEL_MENU.UNMUTE'),
+                  hint: channelMuteSummary(muteState),
+                  onSelect: () => notifications.unmute(inbox.id),
+              }
+            : {
+                  key: 'mute',
+                  icon: 'i-lucide-bell-off',
+                  label: t('SIDEBAR.CHANNEL_MENU.MUTE'),
+                  children: MUTE_DURATIONS.map(duration => ({
+                      key: `mute-${duration.key}`,
+                      icon: duration.minutes === null ? 'i-lucide-infinity' : 'i-lucide-clock',
+                      label: t(duration.labelKey),
+                      onSelect: () => notifications.muteUntil(inbox.id, duration.minutes === null ? null : minutesFromNow(duration.minutes)),
+                  })),
+              };
+
+    return [
+        muteAction,
+        {
+            key: 'notification-level',
+            icon: 'i-lucide-settings-2',
+            label: t('SIDEBAR.CHANNEL_MENU.NOTIFICATION_SETTINGS'),
+            children: NOTIFICATION_LEVELS.filter(option => !option.needsGroups || inboxSupports(inbox, 'group_threads') || level === option.level).map(
+                option => ({
+                    key: `level-${option.level}`,
+                    icon: option.icon,
+                    label: t(option.labelKey),
+                    checked: level === option.level,
+                    onSelect: () => notifications.setLevel(inbox.id, option.level),
+                }),
+            ),
+        },
+    ];
 }
 
 export function buildMenuItems(
@@ -178,7 +260,12 @@ export function buildMenuItems(
                         badgeCount: unreadCounts.inboxes?.[String(inbox.id)] ?? 0,
                         to: inboxListUrl(inbox.id),
                         component: ({ label, badgeCount }: { label: string; active: boolean; badgeCount?: number }) =>
-                            createElement(SidebarChannelLeafContent, { label, badgeCount, inbox }),
+                            createElement(SidebarChannelLeafContent, {
+                                label,
+                                badgeCount,
+                                inbox,
+                                silenced: isChannelSilenced(inbox, channelControls.notifications),
+                            }),
                         actions: [
                             {
                                 key: 'mark-notifications-read',
@@ -189,6 +276,7 @@ export function buildMenuItems(
                                         .then(() => useAlert(t('SIDEBAR.CHANNEL_MENU.MARKED_NOTIFICATIONS_READ', { name: inbox.name })))
                                         .catch(() => undefined),
                             },
+                            ...channelNotificationActions(inbox, channelControls.notifications),
                         ],
                     })),
                 },

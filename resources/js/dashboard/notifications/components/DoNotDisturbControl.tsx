@@ -16,7 +16,7 @@ const PAUSE_CHOICES = [
 // Nút trong dải trạng thái: chạm đủ 32px mà dải không cao thêm.
 const STATUS_ACTION_CLASS = 'shrink-0 inline-flex items-center -my-1.5 -me-1.5 min-h-8 px-1.5 rounded-md font-medium hover:bg-n-amber-4';
 
-function clockOf(moment: Date): string {
+export function clockOf(moment: Date): string {
     return moment.toLocaleTimeString(getLocale().replace('_', '-'), { hour: '2-digit', minute: '2-digit' });
 }
 

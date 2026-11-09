@@ -9,6 +9,7 @@ import SidebarAccountSwitcher from './SidebarAccountSwitcher';
 import { buildMenuItems } from './menuItems';
 import SidebarChannelsEditor from './SidebarChannelsEditor';
 import { useChannelPreferences } from './useChannelPreferences';
+import { useChannelNotifications } from 'dashboard/notifications/channelNotifications';
 import Icon from 'dashboard/components-next/icon/Icon';
 import { useCustomViews } from 'dashboard/composables/useCustomViews';
 import { SidebarContextProvider, useSidebarResize, COLLAPSED_THRESHOLD, MOBILE_DRAWER_WIDTH } from './provider';
@@ -51,6 +52,7 @@ export default function Sidebar({
 
     const { channels, visibleInboxes, reorder, toggleHidden, rename } = useChannelPreferences(inboxes);
     const [isArrangingChannels, setArrangingChannels] = useState(false);
+    const channelNotifications = useChannelNotifications();
     const channelControls = useMemo(
         () => ({
             headerAction: isArrangingChannels ? null : (
@@ -76,8 +78,9 @@ export default function Sidebar({
                     onDone={() => setArrangingChannels(false)}
                 />
             ) : null,
+            notifications: channelNotifications,
         }),
-        [isArrangingChannels, channels, reorder, toggleHidden, rename],
+        [isArrangingChannels, channels, reorder, toggleHidden, rename, channelNotifications],
     );
 
     const [windowWidth, setWindowWidth] = useState(() => window.innerWidth);

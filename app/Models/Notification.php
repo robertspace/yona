@@ -41,7 +41,7 @@ class Notification extends Model
     ];
 
     // Người nhận tự hẹn thông báo này nên luôn được đẩy, không cần bật trong cài đặt.
-    private const SELF_REQUESTED_PUSH_TYPES = ['conversation_reminder'];
+    public const SELF_REQUESTED_PUSH_TYPES = ['conversation_reminder'];
 
     // Tin dùng làm nội dung xem trước của từng loại thông báo.
     private const PREVIEW_MESSAGE_SOURCES = [

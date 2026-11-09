@@ -10,6 +10,7 @@ use App\Services\Users\PrivacySettings;
 use App\Services\Users\Username;
 use App\Support\AlertSound\AgentAlertPreference;
 use App\Support\Appearance\ColorScheme;
+use App\Support\Notifications\ChannelNotifications;
 use App\Support\Notifications\DoNotDisturb;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -70,6 +71,7 @@ class ProfilesController extends Controller
                 ...AgentAlertPreference::rules(),
                 ...ColorScheme::rules(),
                 ...DoNotDisturb::rules(),
+                ...ChannelNotifications::rules(),
                 ...$chatWallpapers->rules($user),
                 // null = theo ngôn ngữ của tài khoản.
                 'ui_settings.locale' => ['nullable', 'string', Rule::in(array_column(config('yona.available_locales', []), 'iso_639_1_code'))],

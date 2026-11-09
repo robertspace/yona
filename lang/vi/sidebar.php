@@ -89,6 +89,18 @@ return [
     'CHANNEL_MENU' => [
         'MARK_NOTIFICATIONS_READ' => 'Đánh dấu đã đọc thông báo của kênh này',
         'MARKED_NOTIFICATIONS_READ' => 'Đã đánh dấu đã đọc thông báo của kênh {name}',
+        'MUTE' => 'Tắt tiếng kênh',
+        'MUTE_FOR_1_HOUR' => 'Trong 1 giờ',
+        'MUTE_FOR_4_HOURS' => 'Trong 4 giờ',
+        'MUTE_FOR_8_HOURS' => 'Trong 8 giờ',
+        'MUTE_UNTIL_UNMUTED' => 'Cho đến khi bật lại',
+        'UNMUTE' => 'Bật lại tiếng kênh',
+        'MUTED_UNTIL' => 'Đang tắt tiếng tới {time}',
+        'MUTED' => 'Đang tắt tiếng',
+        'NOTIFICATION_SETTINGS' => 'Cài đặt thông báo',
+        'LEVEL_ALL' => 'Tất cả tin nhắn',
+        'LEVEL_MENTIONS' => 'Chỉ khi được nhắc tên (@)',
+        'LEVEL_NONE' => 'Không thông báo',
     ],
     'REAUTHORIZE' => 'Kết nối hộp thư của bạn đã hết hạn, hãy kết nối lại
  để tiếp tục nhận và gửi tin nhắn',

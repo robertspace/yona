@@ -12058,7 +12058,19 @@ const messages: Record<string, unknown> = {
         "ITEM_MENU": "Options for {name}",
         "CHANNEL_MENU": {
             "MARK_NOTIFICATIONS_READ": "Mark this channel's notifications as read",
-            "MARKED_NOTIFICATIONS_READ": "Notifications of channel {name} marked as read"
+            "MARKED_NOTIFICATIONS_READ": "Notifications of channel {name} marked as read",
+            "MUTE": "Mute channel",
+            "MUTE_FOR_1_HOUR": "For 1 hour",
+            "MUTE_FOR_4_HOURS": "For 4 hours",
+            "MUTE_FOR_8_HOURS": "For 8 hours",
+            "MUTE_UNTIL_UNMUTED": "Until I turn it back on",
+            "UNMUTE": "Unmute channel",
+            "MUTED_UNTIL": "Muted until {time}",
+            "MUTED": "Muted",
+            "NOTIFICATION_SETTINGS": "Notification settings",
+            "LEVEL_ALL": "All messages",
+            "LEVEL_MENTIONS": "Only @mentions",
+            "LEVEL_NONE": "Nothing"
         },
         "REAUTHORIZE": "Your inbox connection has expired, please reconnect\n to continue receiving and sending messages",
         "HELP_CENTER": {

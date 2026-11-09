@@ -9,6 +9,7 @@ use App\Models\Message;
 use App\Models\Notification;
 use App\Models\NotificationSetting;
 use App\Models\User;
+use App\Support\Notifications\ChannelNotifications;
 
 // Cổng DUY NHẤT
 // tạo Notification: mọi nhánh của NotificationListener đều đi qua đây.
@@ -31,6 +32,10 @@ class NotificationBuilder
 
         // Hội thoại của liên hệ bị chặn: chỉ còn nhánh nhắc tên được thông báo.
         if ($this->primaryActor->contact?->blocked && $this->notificationType !== 'conversation_mention') {
+            return null;
+        }
+
+        if (! ChannelNotifications::allows($this->user, (int) $this->primaryActor->inbox_id, $this->notificationType, $this->secondaryActor)) {
             return null;
         }
 
