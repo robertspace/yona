@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import ContextMenu from 'dashboard/components/ui/ContextMenu';
 import MenuItem from 'dashboard/components/widgets/conversation/contextMenu/MenuItem';
 import { t } from '../../../../../i18n';
 import { ICONS } from 'dashboard/icons';
+import { CONVERSATION_MUTE_DURATIONS, useConversationMute } from 'dashboard/notifications/useConversationMute';
+import type { MutableConversation } from 'dashboard/notifications/useConversationMute';
 
 export type PinMoveDirection = 'top' | 'up' | 'down';
 
@@ -27,6 +30,7 @@ export interface PinMoveActions {
 interface ConversationContextMenuProps {
     x: number;
     y: number;
+    conversation: MutableConversation;
     hasUnreadMessages: boolean;
     isPinned: boolean;
     onMarkAsRead: () => void;
@@ -43,6 +47,7 @@ interface ConversationContextMenuProps {
 export default function ConversationContextMenu({
     x,
     y,
+    conversation,
     hasUnreadMessages,
     isPinned,
     onMarkAsRead,
@@ -55,6 +60,29 @@ export default function ConversationContextMenu({
     onCancelReminder,
     onClose,
 }: ConversationContextMenuProps): ReactNode {
+    const notificationMute = useConversationMute(conversation);
+    const [isPickingMuteDuration, setIsPickingMuteDuration] = useState(false);
+
+    if (isPickingMuteDuration) {
+        return (
+            <ContextMenu x={x} y={y} onClose={onClose}>
+                <div className="p-1 rounded-md overlay-surface">
+                    {CONVERSATION_MUTE_DURATIONS.map(duration => (
+                        <MenuItem
+                            key={duration.key}
+                            label={t(duration.labelKey)}
+                            icon={duration.minutes === null ? 'i-lucide-infinity' : 'i-lucide-clock'}
+                            onClick={() => {
+                                notificationMute.muteFor(duration);
+                                onClose();
+                            }}
+                        />
+                    ))}
+                </div>
+            </ContextMenu>
+        );
+    }
+
     return (
         <ContextMenu x={x} y={y} onClose={onClose}>
             <div className="p-1 rounded-md overlay-surface">
@@ -69,6 +97,15 @@ export default function ConversationContextMenu({
                 {hasReminder ? (
                     <MenuItem label={t('CHAT_LIST.REMINDERS.CANCEL')} icon={ICONS.cancelReminder} onClick={onCancelReminder} />
                 ) : null}
+                <MenuItem
+                    label={t(notificationMute.isMuted ? 'CONTACT_PANEL.MUTE_NOTIFICATIONS.UNMUTE' : 'CONTACT_PANEL.MUTE_NOTIFICATIONS.MUTE')}
+                    icon={notificationMute.isMuted ? 'i-lucide-bell-ring' : 'i-lucide-bell-off'}
+                    onClick={() => {
+                        if (!notificationMute.isMuted) return setIsPickingMuteDuration(true);
+                        notificationMute.unmute();
+                        onClose();
+                    }}
+                />
                 <MenuItem
                     label={t(isPinned ? 'CONVERSATION.CARD_CONTEXT_MENU.UNPIN' : 'CONVERSATION.CARD_CONTEXT_MENU.PIN')}
                     icon={isPinned ? ICONS.unpin : ICONS.pin}

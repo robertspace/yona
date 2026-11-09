@@ -206,6 +206,7 @@ function ConversationItem({
                 <ConversationContextMenu
                     x={contextMenu.x}
                     y={contextMenu.y}
+                    conversation={source}
                     hasUnreadMessages={source.unread_count > 0}
                     isPinned={Boolean(source.pinned)}
                     onMarkAsRead={onMarkAsRead}

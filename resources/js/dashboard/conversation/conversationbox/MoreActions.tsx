@@ -13,19 +13,11 @@ import { emitter } from 'shared/helpers/emitter';
 import { t } from '../../../i18n';
 import { useConversation } from '../ConversationContext';
 import { ICONS } from 'dashboard/icons';
-import { useConversationNotifications } from 'dashboard/notifications/channelNotifications';
-import { minutesFromNow } from 'dashboard/notifications/doNotDisturb';
+import { CONVERSATION_MUTE_DURATIONS, useConversationMute } from 'dashboard/notifications/useConversationMute';
 import { isReminderSet } from '../reminders/conversationReminders';
 import RemindLaterDialog from '../reminders/RemindLaterDialog';
 import ChatWallpaperDialog from '../wallpaper/ChatWallpaperDialog';
 import ResolveAction from './ResolveAction';
-
-const NOTIFICATION_MUTE_DURATIONS = [
-    { action: 'mute_notifications_1h', labelKey: 'SIDEBAR.CHANNEL_MENU.MUTE_FOR_1_HOUR', minutes: 60 },
-    { action: 'mute_notifications_4h', labelKey: 'SIDEBAR.CHANNEL_MENU.MUTE_FOR_4_HOURS', minutes: 240 },
-    { action: 'mute_notifications_8h', labelKey: 'SIDEBAR.CHANNEL_MENU.MUTE_FOR_8_HOURS', minutes: 480 },
-    { action: 'mute_notifications_forever', labelKey: 'SIDEBAR.CHANNEL_MENU.MUTE_UNTIL_UNMUTED', minutes: null },
-] as const;
 
 // Port từ widgets/conversation/MoreActions.vue: ResolveAction + menu ⋮ (mute/unmute
 // theo currentChat.muted, send transcript) + EmailTranscriptModal; cùng nhận lệnh
@@ -46,7 +38,7 @@ export default function MoreActions({ isCompact = false, showResolveAction = tru
     const [showWallpaperDialog, setShowWallpaperDialog] = useState(false);
     const [showRemindLaterDialog, setShowRemindLaterDialog] = useState(false);
     const [isPickingMuteDuration, setIsPickingMuteDuration] = useState(false);
-    const conversationNotifications = useConversationNotifications();
+    const notificationMute = useConversationMute(selectedConversation);
     const actionsRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -86,14 +78,11 @@ export default function MoreActions({ isCompact = false, showResolveAction = tru
 
     if (!selectedConversation) return null;
 
-    const notificationMuteState = conversationNotifications.muteStateOf(selectedConversation.account_id, selectedConversation.id);
-    const isNotificationMuted = notificationMuteState.kind === 'muted';
-
-    const muteDurationMenuItems = NOTIFICATION_MUTE_DURATIONS.map(duration => ({
+    const muteDurationMenuItems = CONVERSATION_MUTE_DURATIONS.map(duration => ({
         icon: duration.minutes === null ? 'i-lucide-infinity' : 'i-lucide-clock',
         label: t(duration.labelKey),
-        action: duration.action,
-        value: duration.action,
+        action: `mute_notifications_${duration.key}`,
+        value: `mute_notifications_${duration.key}`,
     }));
 
     const actionMenuItems = [
@@ -106,7 +95,7 @@ export default function MoreActions({ isCompact = false, showResolveAction = tru
             action: 'remind_later',
             value: 'remind_later',
         },
-        isNotificationMuted
+        notificationMute.isMuted
             ? {
                   icon: 'i-lucide-bell-ring',
                   label: t('CONTACT_PANEL.MUTE_NOTIFICATIONS.UNMUTE'),
@@ -133,15 +122,11 @@ export default function MoreActions({ isCompact = false, showResolveAction = tru
         }
         setShowActionsDropdown(false);
         setIsPickingMuteDuration(false);
-        const muteDuration = NOTIFICATION_MUTE_DURATIONS.find(duration => duration.action === action);
+        const muteDuration = CONVERSATION_MUTE_DURATIONS.find(duration => `mute_notifications_${duration.key}` === action);
         if (muteDuration) {
-            conversationNotifications.muteUntil(
-                selectedConversation.account_id,
-                selectedConversation.id,
-                muteDuration.minutes === null ? null : minutesFromNow(muteDuration.minutes),
-            );
+            notificationMute.muteFor(muteDuration);
         } else if (action === 'unmute_notifications') {
-            conversationNotifications.unmute(selectedConversation.account_id, selectedConversation.id);
+            notificationMute.unmute();
         } else if (action === 'search') {
             onSearch?.();
         } else if (action === 'mute') {
