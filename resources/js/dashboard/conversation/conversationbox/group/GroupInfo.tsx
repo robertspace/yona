@@ -19,7 +19,7 @@ import { t } from '../../../../i18n';
 import type { DashboardPageProps } from '../../../types';
 import {
     addGroupMembers,
-    changeGroupAvatar,
+    resetGroupAvatar,
     fetchGroup,
     removeGroupMember,
     renameGroup,
@@ -62,7 +62,7 @@ export default function GroupInfo({ group }: { group: GroupSummary }) {
     }, [accountId, group.id, isMember]);
 
     // Tóm tắt nhóm đổi qua realtime (tên, ảnh, số thành viên do người khác đổi) thì đọc lại chi tiết.
-    useEffect(reload, [reload, group.name, group.avatar_url, group.avatar_seed, group.member_count]);
+    useEffect(reload, [reload, group.name, group.avatar_url, group.member_count]);
     useEffect(() => setHasLeft(false), [group.id]);
 
     const fail = (error: unknown) => useAlert(parseApiErrorMessage(error) || t('CHAT.GROUP.ERROR'));
@@ -99,11 +99,8 @@ export default function GroupInfo({ group }: { group: GroupSummary }) {
     };
 
     const name = details?.name ?? group.name;
-    // null là "ghép ảnh thành viên", không phải "chưa có": không dùng ?? ở đây.
-    const avatarChoice = details ? details.avatar_seed : group.avatar_seed;
-    const avatarTraits = details ? details.avatar_traits : group.avatar_traits;
     const avatarPhotoUrl = details ? details.avatar_url : group.avatar_url;
-    const avatarGroup = { ...group, avatar_url: avatarPhotoUrl, avatar_seed: avatarChoice, avatar_traits: avatarTraits };
+    const avatarGroup = { ...group, avatar_url: avatarPhotoUrl };
     const groupAvatar = <Avatar {...conversationAvatar(avatarGroup, null)} name={name} size={72} roundedFull />;
     const memberCount = details?.member_count ?? group.member_count;
     const members = details?.members ?? [];
@@ -208,14 +205,11 @@ export default function GroupInfo({ group }: { group: GroupSummary }) {
                 ref={avatarRef}
                 title={t('CHAT.GROUP.CHANGE_AVATAR')}
                 description={t('CHAT.GROUP.CHANGE_AVATAR_DESCRIPTION')}
-                subject="chat"
-                current={avatarChoice ? { name: avatarChoice, traits: avatarTraits } : null}
-                initialName={`group:${group.id}`}
                 defaultOption={{
                     label: t('CHAT.GROUP.MEMBER_AVATARS'),
                     preview: (
                         <Avatar
-                            {...conversationAvatar({ ...group, avatar_url: null, avatar_seed: null }, null)}
+                            {...conversationAvatar({ ...group, avatar_url: null }, null)}
                             name={name}
                             size={CHOICE_SIZE_PX}
                             roundedFull
@@ -223,7 +217,7 @@ export default function GroupInfo({ group }: { group: GroupSummary }) {
                     ),
                 }}
                 photo={{ url: avatarPhotoUrl, onConfirm: photo => run(() => uploadGroupAvatar(accountId, group.id, photo)) }}
-                onConfirm={choice => run(() => changeGroupAvatar(accountId, group.id, choice))}
+                onConfirm={() => run(() => resetGroupAvatar(accountId, group.id))}
             />
 
             <Dialog

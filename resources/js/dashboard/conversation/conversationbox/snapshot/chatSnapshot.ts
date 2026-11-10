@@ -134,7 +134,7 @@ function loadImage(src: string): Promise<Loaded> {
 }
 
 function avatarFallbackUri(seed: string | undefined, name: string): string {
-    return generatedAvatarUri(resolveAvatarIdentity(seed, name), MESSAGE_AVATAR * PIXEL_RATIO * 2);
+    return generatedAvatarUri(resolveAvatarIdentity(seed, name));
 }
 
 async function loadAvatar(src: string, seed: string | undefined, name: string): Promise<Loaded> {

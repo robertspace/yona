@@ -639,17 +639,14 @@ hộp thư sẵn có. Giao diện mở hội thoại mới:
 | `GET /api/v1/users/search?scope=friends` | Tìm trong bạn bè, ô tìm trống trả luôn danh sách bạn bè (chọn người thêm vào nhóm) |
 
 **Giao diện:** payload hội thoại có `group` (`YonaGroupResource::summaryFor`: id, tên,
-`avatar_url`, `avatar_seed`, `avatar_members` tối đa 3 người, số thành viên, `my_role`, null khi
+`avatar_url`, `avatar_members` tối đa 3 người, số thành viên, `my_role`, null khi
 đã rời; danh sách nạp sẵn `threadMembership.group.avatarMembers` + `.avatar` theo lô). Ảnh nhóm:
-NULL = ghép ảnh thành viên (`Avatar` chế độ `stack` → `shared/avatar/AvatarStack`); quản trị tự
-tạo hình khối bằng `shared/avatar/AvatarEditor` (trong `AvatarPickerDialog`), lưu tên dựng hình
-`avatar_seed` + các trục đã ghim `avatar_traits` (jsonb, kiểm hình dạng ở `App\Support\GeneratedAvatarConfig`,
-danh sách trục ở `shared/avatar/avatarEditorAxes.ts`, khớp bản blobatar đang cài) qua `PATCH
-/…/yona/groups/{id}` (`GroupService::changeAvatar`, `null` để quay về ảnh ghép), hoặc tải ảnh từ
-máy qua `POST /…/yona/groups/{id}/avatar` (`GroupService::uploadAvatar`). Ảnh tải lên lưu như
+NULL = ghép ảnh thành viên (`Avatar` chế độ `stack` → `shared/avatar/AvatarStack`); quản trị tải ảnh từ
+máy qua `POST /…/yona/groups/{id}/avatar` (`GroupService::uploadAvatar`) hoặc quay về ảnh ghép qua `PATCH
+/…/yona/groups/{id}` với `reset_avatar` (`GroupService::resetAvatar`), cả hai trong `AvatarPickerDialog`. Ảnh tải lên lưu như
 avatar người dùng: `YonaGroup` dùng `Avatarable` (bảng `attachments`, morph `YonaGroup`, disk
 `public`), trình duyệt cắt vuông giữa và thu về 512px (`shared/avatar/squareAvatarImage`) trước
-khi gửi; có ảnh thì ảnh thắng hình khối, chọn lại hình khối thì gỡ ảnh. Mỗi lần đổi đều ghi tin
+khi gửi; có ảnh thì ảnh thắng ảnh ghép, quay về ảnh ghép thì gỡ ảnh. Cột `avatar_seed` và `avatar_traits` của `yona_groups` không còn được đọc hay ghi (hình khối tự chỉnh đã bỏ), chờ một lần deploy riêng để xoá cột. Mỗi lần đổi đều ghi tin
 hoạt động và làm mới dòng nhóm của mọi thành viên. Cột `yona_groups.avatar_path` bỏ trống. Một
 chỗ quyết định: `conversationAvatar` (trả `src`, `seed`, `stack`). Tin nhóm của người khác mang
 `content_attributes.sender` (`external_id`, `name`, `avatar`, `avatar_seed`) như tin nhóm

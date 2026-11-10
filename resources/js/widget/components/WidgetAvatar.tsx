@@ -28,7 +28,7 @@ export default function WidgetAvatar({ name, seed, src, size }: WidgetAvatarProp
 
     return (
         <span aria-hidden="true" className="flex-shrink-0 overflow-hidden rounded-full" style={dimension}>
-            <GeneratedAvatar seed={seed} name={name} size={size} />
+            <GeneratedAvatar seed={seed} name={name} />
         </span>
     );
 }

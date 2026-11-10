@@ -1,4 +1,3 @@
-import type { TraitOverrides } from 'blobatar';
 import type { AvatarStackPerson } from './AvatarStack';
 
 // Chuỗi dựng avatar hình khối phải bền theo danh tính, không theo tên hiển thị:
@@ -35,32 +34,26 @@ export function resolveAvatarIdentity(seed: string | undefined, name: string | n
     return seed || (name ?? '').trim();
 }
 
-// Các trục hình khối đã ghim (tự chỉnh trong AvatarEditor); trục thiếu thì lấy theo seed.
-export type AvatarTraits = TraitOverrides;
-
 export interface ConversationGroupAvatar {
     id: number;
     // Ảnh quản trị tải lên; có thì thắng hình khối và ảnh ghép.
     avatar_url?: string | null;
-    avatar_seed?: string | null;
-    avatar_traits?: AvatarTraits | null;
     avatar_members?: AvatarStackPerson[];
     member_count?: number;
 }
 
-// Avatar của một dòng hội thoại: nhóm theo hình quản trị đã chọn, chưa chọn thì theo id nhóm
-// (mọi thành viên thấy cùng một hình); còn lại theo liên hệ.
+// Avatar của một dòng hội thoại: nhóm theo id nhóm (mọi thành viên thấy cùng một hình); còn lại theo liên hệ.
 function conversationAvatarSeed(group: ConversationGroupAvatar | null | undefined, contactId: AvatarSubjectId): string | undefined {
     if (!group) return avatarSeed('contact', contactId);
 
-    return avatarSeed('chat', group.avatar_seed || `group:${group.id}`);
+    return avatarSeed('chat', `group:${group.id}`);
 }
 
-// Nhóm chưa có ảnh hay hình riêng thì ghép ảnh thành viên để khác hẳn hội thoại 1-1.
+// Nhóm chưa có ảnh riêng thì ghép ảnh thành viên để khác hẳn hội thoại 1-1.
 function conversationAvatarStack(
     group: ConversationGroupAvatar | null | undefined,
 ): { people: AvatarStackPerson[]; total: number } | null {
-    if (!group || group.avatar_url || group.avatar_seed || !group.avatar_members?.length) return null;
+    if (!group || group.avatar_url || !group.avatar_members?.length) return null;
 
     return { people: group.avatar_members, total: group.member_count ?? group.avatar_members.length };
 }
@@ -74,13 +67,11 @@ export function conversationAvatar(
 ): {
     src: string;
     seed: string | undefined;
-    traits: AvatarTraits | null;
     stack: { people: AvatarStackPerson[]; total: number } | null;
 } {
     return {
         src: (group ? group.avatar_url : contactThumbnail) || '',
         seed: conversationAvatarSeed(group, contactId),
-        traits: group?.avatar_seed ? (group.avatar_traits ?? null) : null,
         stack: conversationAvatarStack(group),
     };
 }

@@ -7,7 +7,6 @@ import AvatarStack from 'shared/avatar/AvatarStack';
 import type { AvatarStackPerson } from 'shared/avatar/AvatarStack';
 import GeneratedAvatar from 'shared/avatar/GeneratedAvatar';
 import { resolveAvatarIdentity } from 'shared/avatar/avatarSeed';
-import type { AvatarTraits } from 'shared/avatar/avatarSeed';
 import { generatedAvatarUri } from 'shared/avatar/generatedAvatarUri';
 import type { ChannelPlatform } from 'shared/constants/channelPlatform';
 
@@ -15,8 +14,6 @@ import { t } from '../../../i18n';
 
 // Trình xem ảnh chỉ nạp khi có người bấm, avatar ở danh sách dài không phải kéo theo.
 const AvatarPreview = lazy(() => import('./AvatarPreview'));
-
-const GENERATED_AVATAR_PREVIEW_SIZE = 480;
 
 // Badge nền tảng: 24px→12, 32px→14, 40px→18; avatar nhỏ hơn 20px thì badge không đọc được nên bỏ.
 const PLATFORM_BADGE_RATIO = 0.45;
@@ -30,10 +27,6 @@ interface AvatarProps {
     name: string;
     // Định danh bền (avatarSeed) cho avatar hình khối khi không có ảnh; thiếu thì dựng theo tên.
     seed?: string;
-    // Trục hình khối đã ghim (AvatarEditor); thiếu thì cả hình theo seed.
-    traits?: AvatarTraits | null;
-    // Avatar hình khối chuyển động (chớp, nhìn theo con trỏ); nơi chứa bật khi đang được trỏ vào.
-    animated?: boolean;
     size?: number;
     allowUpload?: boolean;
     roundedFull?: boolean;
@@ -67,8 +60,6 @@ export default function Avatar({
     src = '',
     name,
     seed,
-    traits = null,
-    animated = false,
     size = 32,
     allowUpload = false,
     roundedFull = false,
@@ -84,7 +75,7 @@ export default function Avatar({
     onDelete,
 }: AvatarProps) {
     const [isImageValid, setImageValid] = useState(true);
-    const [isPreviewOpen, setPreviewOpen] = useState(false);
+    const [previewSrc, setPreviewSrc] = useState<string | null>(null);
     const fileInput = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
@@ -114,7 +105,7 @@ export default function Avatar({
 
     const openPreview = (event: MouseEvent | KeyboardEvent) => {
         event.stopPropagation();
-        setPreviewOpen(true);
+        setPreviewSrc(showImage ? src : generatedAvatarUri(generatedIdentity));
     };
 
     const previewTriggerProps = canPreview
@@ -196,7 +187,7 @@ export default function Avatar({
                     // Glyph to theo cỡ avatar; không có icon riêng và không có danh tính thì là người vô danh.
                     <Icon icon={iconName || 'i-lucide-user'} className="" style={{ fontSize: size / 1.6 }} />
                 ) : (
-                    <GeneratedAvatar seed={seed} name={name} size={size} alt={name} animated={animated} traits={traits} />
+                    <GeneratedAvatar seed={seed} name={name} alt={name} />
                 )}
 
                 {overlay ? (
@@ -230,13 +221,9 @@ export default function Avatar({
                 </span>
             ) : null}
 
-            {canPreview && isPreviewOpen ? (
+            {canPreview && previewSrc ? (
                 <Suspense fallback={null}>
-                    <AvatarPreview
-                        src={showImage ? src : generatedAvatarUri(generatedIdentity, GENERATED_AVATAR_PREVIEW_SIZE, traits)}
-                        name={name}
-                        onClose={() => setPreviewOpen(false)}
-                    />
+                    <AvatarPreview src={previewSrc} name={name} onClose={() => setPreviewSrc(null)} />
                 </Suspense>
             ) : null}
         </span>

@@ -25,7 +25,6 @@ return [
         'FULL' => 'The group already has :max members',
         'LAST_ADMIN' => 'The group needs at least one admin',
         'INVALID_ROLE' => 'Invalid role',
-        'INVALID_AVATAR' => 'Invalid group picture',
         'INVITE_UNUSABLE' => 'This invite link can no longer be used',
         'NAME_REQUIRED' => 'Give the group a name',
         'NAME_TOO_LONG' => 'Group names can be at most 100 characters',

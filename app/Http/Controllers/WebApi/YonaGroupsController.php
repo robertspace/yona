@@ -38,13 +38,12 @@ class YonaGroupsController extends Controller
         return response()->json(YonaGroupResource::forMember($group, $this->permissions->activeMember($group, $request->user()), withMembers: true));
     }
 
-    // Đổi tên và/hoặc avatar nhóm (quản trị).
+    // Đổi tên và/hoặc đưa avatar nhóm về ghép ảnh thành viên (quản trị).
     public function update(Request $request, Account $account, int $groupId): JsonResponse
     {
         $input = $request->validate([
-            'name' => [Rule::requiredIf(! $request->exists('avatar_seed')), 'string'],
-            'avatar_seed' => ['sometimes', 'nullable', 'string'],
-            'avatar_traits' => ['sometimes', 'nullable', 'array'],
+            'name' => [Rule::requiredIf(! $request->boolean('reset_avatar')), 'string'],
+            'reset_avatar' => ['sometimes', 'boolean'],
         ]);
         $group = YonaGroup::query()->findOrFail($groupId);
 
@@ -52,8 +51,8 @@ class YonaGroupsController extends Controller
             $group = $this->groups->rename($group, $request->user(), $input['name']);
         }
 
-        if (array_key_exists('avatar_seed', $input)) {
-            $group = $this->groups->changeAvatar($group, $request->user(), $input['avatar_seed'], $input['avatar_traits'] ?? null);
+        if ($request->boolean('reset_avatar')) {
+            $group = $this->groups->resetAvatar($group, $request->user());
         }
 
         return response()->json(YonaGroupResource::forMember($group, $this->permissions->activeMember($group, $request->user())));

@@ -53,14 +53,12 @@ final class YonaGroupResource
      * Dữ liệu dựng avatar nhóm (ảnh quản trị tải lên, hình quản trị chọn, hoặc ghép ảnh vài
      * thành viên) — chung cho dòng hội thoại, panel thông tin và trang link mời.
      *
-     * @return array{avatar_url: string|null, avatar_seed: string|null, avatar_members: list<array{user_id: int, name: string, avatar_url: string|null}>}
+     * @return array{avatar_url: string|null, avatar_members: list<array{user_id: int, name: string, avatar_url: string|null}>}
      */
     public static function avatar(YonaGroup $group, ?int $viewerId = null): array
     {
         return [
             'avatar_url' => $group->avatarUrl() ?: null,
-            'avatar_seed' => $group->avatar_seed,
-            'avatar_traits' => $group->avatar_traits,
             'avatar_members' => self::avatarMembers($group, $viewerId),
         ];
     }
@@ -91,8 +89,6 @@ final class YonaGroupResource
             'id' => $group->id,
             'name' => $group->name,
             'avatar_url' => $group->avatarUrl() ?: null,
-            'avatar_seed' => $group->avatar_seed,
-            'avatar_traits' => $group->avatar_traits,
             'description' => $group->description,
             'member_count' => $group->member_count,
             'max_members' => YonaGroup::MAX_MEMBERS,

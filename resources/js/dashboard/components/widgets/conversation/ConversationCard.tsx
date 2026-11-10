@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { MouseEvent } from 'react';
 import { usePage } from '@inertiajs/react';
 
@@ -126,7 +125,6 @@ export default function ConversationCard({
     onDeSelectConversation,
 }: ConversationCardProps) {
     // Avatar hình khối chỉ chuyển động khi đang trỏ vào thẻ, danh sách dài vẫn là ảnh tĩnh.
-    const [isPointerInside, setPointerInside] = useState(false);
     const openRoom = useOpenRoom(chat.group);
     const unreadCount = chat.unread_count;
     const contactAvailabilityStatus = useContactAvailabilityStatus(
@@ -189,14 +187,11 @@ export default function ConversationCard({
                 .join(' ')}
             onClick={onClick}
             onContextMenu={onContextMenu}
-            onMouseEnter={() => setPointerInside(true)}
-            onMouseLeave={() => setPointerInside(false)}
         >
             <div className={openRoom ? 'relative self-start pt-3' : 'relative'}>
                 {!hideThumbnail ? (
                     <Avatar
                         {...conversationAvatar(chat.group, currentContact.id, currentContact.thumbnail)}
-                        animated={isPointerInside}
                         name={currentContact.name ?? ''}
                         size={40}
                         status={contactAvailabilityStatus}

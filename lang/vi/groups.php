@@ -25,7 +25,6 @@ return [
         'FULL' => 'Nhóm đã đủ :max thành viên',
         'LAST_ADMIN' => 'Nhóm cần còn ít nhất một quản trị',
         'INVALID_ROLE' => 'Vai trò không hợp lệ',
-        'INVALID_AVATAR' => 'Ảnh nhóm không hợp lệ',
         'INVITE_UNUSABLE' => 'Link mời không còn dùng được',
         'NAME_REQUIRED' => 'Hãy đặt tên cho nhóm',
         'NAME_TOO_LONG' => 'Tên nhóm dài tối đa 100 ký tự',

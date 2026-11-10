@@ -22,12 +22,7 @@ class YonaGroup extends Model
     // Chưa chọn avatar thì ghép ảnh vài thành viên; nạp dư một người để bỏ được chính người xem.
     public const AVATAR_MEMBER_COUNT = 3;
 
-    protected $fillable = ['account_id', 'conversation_id', 'name', 'avatar_path', 'avatar_seed', 'avatar_traits', 'description', 'created_by_id', 'member_count'];
-
-    protected function casts(): array
-    {
-        return ['avatar_traits' => 'array'];
-    }
+    protected $fillable = ['account_id', 'conversation_id', 'name', 'avatar_path', 'description', 'created_by_id', 'member_count'];
 
     public static function contactSourceIdFor(int $groupId): string
     {

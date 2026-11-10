@@ -1,6 +1,5 @@
 import { deleteJson, getJson, patchJson, postForm, postJson } from 'dashboard/helper/apiClient';
 import type { AvatarStackPerson } from 'shared/avatar/AvatarStack';
-import type { AvatarTraits } from 'shared/avatar/avatarSeed';
 import type { GroupCallSummary, VoiceRoomSummary } from 'dashboard/calls/types';
 
 export type GroupRole = 'admin' | 'member';
@@ -11,13 +10,9 @@ export type GroupJoinedVia = 'creator' | 'added' | 'invite_link';
 export interface GroupSummary {
     id: number;
     name: string;
-    // Ảnh quản trị tải lên; có thì thắng avatar_seed và ảnh ghép.
+    // Ảnh quản trị tải lên; có thì thắng ảnh ghép.
     avatar_url: string | null;
-    // null: chưa chọn, dùng hình theo id nhóm.
-    avatar_seed: string | null;
-    // Trục hình khối quản trị đã ghim (AvatarEditor).
-    avatar_traits: AvatarTraits | null;
-    // Vài thành viên cho avatar ghép khi chưa chọn avatar riêng (người khác trước).
+    // Vài thành viên cho avatar ghép khi chưa có ảnh riêng (người khác trước).
     avatar_members: AvatarStackPerson[];
     member_count: number;
     // null: người xem đã rời nhóm.
@@ -73,14 +68,9 @@ export function renameGroup(accountId: number, groupId: number, name: string): P
     return patchJson<GroupSummary>(groupUrl(accountId, groupId), { name });
 }
 
-// null: quay về avatar ghép ảnh thành viên.
-// avatar null: quay về avatar ghép ảnh thành viên.
-export function changeGroupAvatar(
-    accountId: number,
-    groupId: number,
-    avatar: { name: string; traits: AvatarTraits | null } | null,
-): Promise<GroupSummary> {
-    return patchJson<GroupSummary>(groupUrl(accountId, groupId), { avatar_seed: avatar?.name ?? null, avatar_traits: avatar?.traits ?? null });
+// Quay về avatar ghép ảnh thành viên.
+export function resetGroupAvatar(accountId: number, groupId: number): Promise<GroupSummary> {
+    return patchJson<GroupSummary>(groupUrl(accountId, groupId), { reset_avatar: true });
 }
 
 export function uploadGroupAvatar(accountId: number, groupId: number, photo: Blob): Promise<GroupSummary> {
