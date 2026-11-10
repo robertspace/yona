@@ -2454,6 +2454,19 @@ const messages: Record<string, unknown> = {
             "ATLEAST_ONE_ACTION_REQUIRED": "At least one action is required"
         }
     },
+    "AVATAR_EDITOR": {
+        "TITLE": "Create your avatar",
+        "GENERATED": "Make your own",
+        "STYLE": "Style",
+        "STYLE_SHAPE": "Shape",
+        "STYLE_CHARACTER": "Letters",
+        "TEXT": "Letters shown",
+        "SHAPE": "Shape",
+        "COLOR": "Color",
+        "SHUFFLE": "Shuffle",
+        "OPEN": "Create avatar",
+        "RENDER_FAILED": "Could not read the avatar you made, please try again."
+    },
     "BILLING_SETTINGS": {
         "TITLE": "Billing",
         "DESCRIPTION": "Manage your subscription here, upgrade your plan and get more for your team.",

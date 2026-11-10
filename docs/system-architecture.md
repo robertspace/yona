@@ -643,7 +643,7 @@ hộp thư sẵn có. Giao diện mở hội thoại mới:
 đã rời; danh sách nạp sẵn `threadMembership.group.avatarMembers` + `.avatar` theo lô). Ảnh nhóm:
 NULL = ghép ảnh thành viên (`Avatar` chế độ `stack` → `shared/avatar/AvatarStack`); quản trị tải ảnh từ
 máy qua `POST /…/yona/groups/{id}/avatar` (`GroupService::uploadAvatar`) hoặc quay về ảnh ghép qua `PATCH
-/…/yona/groups/{id}` với `reset_avatar` (`GroupService::resetAvatar`), cả hai trong `AvatarPickerDialog`. Ảnh tải lên lưu như
+/…/yona/groups/{id}` với `reset_avatar` (`GroupService::resetAvatar`), cả hai trong `AvatarPickerDialog`, nơi còn nguồn thứ ba là tự tạo hình/chữ (`shared/avatar/AvatarLookEditor`, dựng thành PNG bằng `avatarLookBlob` rồi đi đường tải ảnh). Ảnh tải lên lưu như
 avatar người dùng: `YonaGroup` dùng `Avatarable` (bảng `attachments`, morph `YonaGroup`, disk
 `public`), trình duyệt cắt vuông giữa và thu về 512px (`shared/avatar/squareAvatarImage`) trước
 khi gửi; có ảnh thì ảnh thắng ảnh ghép, quay về ảnh ghép thì gỡ ảnh. Cột `avatar_seed` và `avatar_traits` của `yona_groups` không còn được đọc hay ghi (hình khối tự chỉnh đã bỏ), chờ một lần deploy riêng để xoá cột. Mỗi lần đổi đều ghi tin

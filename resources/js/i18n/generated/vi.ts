@@ -2454,6 +2454,19 @@ const messages: Record<string, unknown> = {
             "ATLEAST_ONE_ACTION_REQUIRED": "Cần ít nhất một hành động"
         }
     },
+    "AVATAR_EDITOR": {
+        "TITLE": "Tự tạo avatar",
+        "GENERATED": "Tự tạo hình",
+        "STYLE": "Kiểu",
+        "STYLE_SHAPE": "Hình khối",
+        "STYLE_CHARACTER": "Chữ cái",
+        "TEXT": "Chữ hiển thị",
+        "SHAPE": "Hình",
+        "COLOR": "Màu",
+        "SHUFFLE": "Ngẫu nhiên",
+        "OPEN": "Tự tạo avatar",
+        "RENDER_FAILED": "Không đọc được avatar vừa tạo, bạn thử lại nhé."
+    },
     "BILLING_SETTINGS": {
         "TITLE": "Phí",
         "DESCRIPTION": "Quản lý gói dịch vụ tại đây, nâng cấp gói để đội của bạn có thêm nhiều tính năng.",

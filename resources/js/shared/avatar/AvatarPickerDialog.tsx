@@ -7,11 +7,16 @@ import Dialog from 'dashboard/components-next/dialog/Dialog';
 import type { DialogHandle } from 'dashboard/components-next/dialog/Dialog';
 import { useAlert } from 'dashboard/composables/useAlert';
 import { t } from '../../i18n';
+import AvatarLookEditor from './AvatarLookEditor';
+import { randomAvatarLook } from './avatarLook';
+import type { AvatarLook } from './avatarLook';
+import { avatarLookBlob } from './generatedAvatarUri';
+import GeneratedAvatar from './GeneratedAvatar';
 import { AVATAR_IMAGE_TYPES, squareAvatarImage } from './squareAvatarImage';
 
 export const CHOICE_SIZE_PX = 48;
 
-type AvatarSource = 'default' | 'photo';
+type AvatarSource = 'default' | 'photo' | 'generated';
 type PendingPhoto = { blob: Blob; url: string };
 
 const SOURCE_CLASS = 'flex flex-col items-center gap-1.5 p-2 rounded-xl text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-n-brand';
@@ -21,6 +26,8 @@ const SOURCE_IDLE_CLASS = 'text-n-slate-11 hover:bg-n-alpha-1';
 interface AvatarPickerDialogProps {
     title: string;
     description: string;
+    // Tên chủ thể, để gợi ý chữ cái đầu khi tự tạo avatar.
+    name: string;
     // Lựa chọn mặc định của nơi gọi (vd ghép ảnh thành viên); chọn nó là bỏ ảnh đã tải lên.
     defaultOption: { label: string; preview: ReactNode };
     // `url` là ảnh đang dùng (null = chưa có); ảnh thắng lựa chọn mặc định.
@@ -28,15 +35,16 @@ interface AvatarPickerDialogProps {
     onConfirm: () => Promise<boolean>;
 }
 
-// Hộp đổi avatar dùng chung: chọn nguồn (mặc định hoặc ảnh tải lên) rồi lưu một lần.
+// Hộp đổi avatar dùng chung: chọn nguồn (mặc định, ảnh tải lên hoặc tự tạo hình/chữ) rồi lưu một lần.
 const AvatarPickerDialog = forwardRef<DialogHandle, AvatarPickerDialogProps>(function AvatarPickerDialog(
-    { title, description, defaultOption, photo, onConfirm },
+    { title, description, name, defaultOption, photo, onConfirm },
     ref,
 ) {
     const dialogRef = useRef<DialogHandle>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const currentSource: AvatarSource = photo.url ? 'photo' : 'default';
     const [source, setSource] = useState<AvatarSource>(currentSource);
+    const [look, setLook] = useState<AvatarLook>(() => randomAvatarLook(name));
     const [pendingPhoto, setPendingPhoto] = useState<PendingPhoto | null>(null);
     const [isSubmitting, setSubmitting] = useState(false);
     const photoUrl = pendingPhoto?.url ?? photo.url;
@@ -49,6 +57,7 @@ const AvatarPickerDialog = forwardRef<DialogHandle, AvatarPickerDialogProps>(fun
         open: () => {
             setSource(currentSource);
             setPendingPhoto(null);
+            setLook(randomAvatarLook(name));
             dialogRef.current?.open();
         },
         close: () => dialogRef.current?.close(),
@@ -68,14 +77,24 @@ const AvatarPickerDialog = forwardRef<DialogHandle, AvatarPickerDialogProps>(fun
         }
     };
 
-    const canConfirm = (source === 'default' && currentSource !== 'default') || (source === 'photo' && pendingPhoto !== null);
+    const canConfirm = (source === 'default' && currentSource !== 'default') || (source === 'photo' && pendingPhoto !== null) || (source === 'generated' && (look.style === 'shape' || look.text.trim() !== ''));
 
     const confirm = async () => {
         if (!canConfirm || isSubmitting) return;
         setSubmitting(true);
-        const save = source === 'photo' && pendingPhoto ? photo.onConfirm(pendingPhoto.blob) : onConfirm();
-        const done = await save.finally(() => setSubmitting(false));
-        if (done) dialogRef.current?.close();
+        try {
+            const done =
+                source === 'photo' && pendingPhoto
+                    ? await photo.onConfirm(pendingPhoto.blob)
+                    : source === 'generated'
+                      ? await photo.onConfirm(await avatarLookBlob(look))
+                      : await onConfirm();
+            if (done) dialogRef.current?.close();
+        } catch {
+            useAlert(t('AVATAR_EDITOR.RENDER_FAILED'));
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     const sourceButton = (value: AvatarSource, label: string, preview: ReactNode, onClick: () => void) => (
@@ -103,7 +122,7 @@ const AvatarPickerDialog = forwardRef<DialogHandle, AvatarPickerDialogProps>(fun
             onConfirm={() => void confirm()}
         >
             <div className="flex flex-col gap-5">
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-3 gap-2">
                     {sourceButton('default', defaultOption.label, defaultOption.preview, () => setSource('default'))}
                     {sourceButton(
                         'photo',
@@ -117,6 +136,14 @@ const AvatarPickerDialog = forwardRef<DialogHandle, AvatarPickerDialogProps>(fun
                         ),
                         () => (photoUrl ? setSource('photo') : fileInputRef.current?.click()),
                     )}
+                    {sourceButton(
+                        'generated',
+                        t('AVATAR_EDITOR.GENERATED'),
+                        <span className="block size-12 overflow-hidden rounded-full">
+                            <GeneratedAvatar look={look} />
+                        </span>,
+                        () => setSource('generated'),
+                    )}
                 </div>
 
                 <input
@@ -126,6 +153,7 @@ const AvatarPickerDialog = forwardRef<DialogHandle, AvatarPickerDialogProps>(fun
                     className="hidden"
                     onChange={event => void pickPhoto(event)}
                 />
+                {source === 'generated' ? <AvatarLookEditor value={look} name={name} onChange={setLook} /> : null}
                 {source === 'photo' ? (
                     <Button
                         type="button"

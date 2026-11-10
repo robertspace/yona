@@ -205,6 +205,7 @@ export default function GroupInfo({ group }: { group: GroupSummary }) {
                 ref={avatarRef}
                 title={t('CHAT.GROUP.CHANGE_AVATAR')}
                 description={t('CHAT.GROUP.CHANGE_AVATAR_DESCRIPTION')}
+                name={name}
                 defaultOption={{
                     label: t('CHAT.GROUP.MEMBER_AVATARS'),
                     preview: (
