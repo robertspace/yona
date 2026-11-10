@@ -280,7 +280,7 @@ class Message extends Model
      * dashboard và kênh báo khách đã thu hồi (docs/channel-capabilities.md §2.3
      * `event_recall`). Port từ messages_controller.rb#destroy của bản gốc:
      * nội dung thay bằng chuỗi dịch, content_type về text, content_attributes chỉ
-     * còn `deleted`, và `attachments.destroy_all` — hook `deleted` của Attachment
+     * còn `deleted` (cùng `sender` của tin nhóm để bong bóng vẫn hiện đúng người gửi), và `attachments.destroy_all` — hook `deleted` của Attachment
      * xoá luôn tệp trên đĩa nên ảnh đã thu hồi biến khỏi cả tab Media/Files.
      */
     public function markDeleted(?string $locale = null): void
@@ -295,7 +295,10 @@ class Message extends Model
             $this->update([
                 'content' => __('conversations.messages.deleted', [], $locale),
                 'content_type' => self::CONTENT_TYPES['text'],
-                'content_attributes' => ['deleted' => true],
+                'content_attributes' => [
+                    'deleted' => true,
+                    ...(isset($this->content_attributes['sender']) ? ['sender' => $this->content_attributes['sender']] : []),
+                ],
             ]);
         });
     }
