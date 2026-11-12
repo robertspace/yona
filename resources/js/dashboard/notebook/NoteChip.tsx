@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
 
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon';
 import Icon from 'dashboard/components-next/icon/Icon';
 import type { NotebookNote } from './api';
 import NotePreview from './NotePreview';
+import { cutoutNotchSize, useCutoutSurface } from 'shared/shapes/cutoutSurface';
 import { noteStart, noteTime } from './notebookCalendar';
 import { noteTone } from './noteTone';
 import { formatInLocale } from 'shared/helpers/timeHelper';
@@ -22,13 +22,15 @@ const WRAP_ALLOWED_FROM_PX = 88;
 const MARKER_WIDTH_PX = 12;
 
 // Đo trên bản ẩn của nội dung và giờ (không phụ thuộc thẻ đang hiện dạng nào), nên đổi dạng không đo lệch.
-function useTitleFits(filled: boolean, hasMarker: boolean): {
-    chipRef: React.RefObject<HTMLButtonElement | null>;
+function useTitleFits(
+    chipRef: React.RefObject<HTMLButtonElement | null>,
+    filled: boolean,
+    hasMarker: boolean,
+): {
     measureRef: React.RefObject<HTMLSpanElement | null>;
     timeMeasureRef: React.RefObject<HTMLSpanElement | null>;
     fit: ChipFit;
 } {
-    const chipRef = useRef<HTMLButtonElement>(null);
     const measureRef = useRef<HTMLSpanElement>(null);
     const timeMeasureRef = useRef<HTMLSpanElement>(null);
     const [fit, setFit] = useState<ChipFit>('full');
@@ -55,34 +57,17 @@ function useTitleFits(filled: boolean, hasMarker: boolean): {
         observer.observe(chip);
 
         return () => observer.disconnect();
-    }, [filled, hasMarker]);
+    }, [chipRef, filled, hasMarker]);
 
-    return { chipRef, measureRef, timeMeasureRef, fit };
+    return { measureRef, timeMeasureRef, fit };
 }
 
-// Logo nền tảng và thẻ là hai phần tử riêng, như thẻ chỉ số bên admin: logo là một ô tròn có nền và viền
-// riêng ở mép trái (khối lưới giờ: góc trên trái); thẻ khoét một khấc tròn lớn hơn ô đó, chừa khe hở quanh logo.
-const LOGO_TILE_PX = 24;
-const NOTCH_GAP_PX = 2;
-const NOTCH_RADIUS_PX = LOGO_TILE_PX / 2 + NOTCH_GAP_PX;
-
-function notchMask(filled: boolean): CSSProperties {
-    const center = `${LOGO_TILE_PX / 2}px ${filled ? `${LOGO_TILE_PX / 2}px` : '50%'}`;
-    const mask = `radial-gradient(circle ${NOTCH_RADIUS_PX}px at ${center}, transparent ${NOTCH_RADIUS_PX - 0.5}px, #000 ${NOTCH_RADIUS_PX}px)`;
-
-    return { maskImage: mask, WebkitMaskImage: mask };
-}
-
-function LogoTile({ inbox, filled }: { inbox: NonNullable<NonNullable<NotebookNote['source']>['inbox']>; filled: boolean }) {
-    return (
-        <span
-            className={`pointer-events-none absolute start-0 z-10 grid place-content-center rounded-full bg-n-surface-panel shadow-sm ring-1 ring-n-weak ${filled ? 'top-0' : 'top-1/2 -translate-y-1/2'}`}
-            style={{ width: LOGO_TILE_PX, height: LOGO_TILE_PX }}
-        >
-            <ChannelIcon inbox={inbox} className="size-3.5" />
-        </span>
-    );
-}
+// Thẻ khoét khấc góc mềm ở góc trên trái (cùng hình với thẻ chỉ số bên admin); logo nền tảng là phần tử
+// riêng đứng trên nền trang trong khấc. Thẻ một dòng cao hơn một chút để khấc có chỗ.
+const CHIP_RADIUS_PX = 6;
+const ONE_LINE_CUTOUT = { radius: CHIP_RADIUS_PX, cutoutSize: 20, maxCutoutHeightRatio: 0.75 };
+const BLOCK_CUTOUT = { radius: CHIP_RADIUS_PX, cutoutSize: 22, maxCutoutHeightRatio: 0.85 };
+const LOGO_PX = 14;
 
 // Một ghi chú trên lịch: thẻ màu đặc theo kênh, logo nền tảng trong khấc, bấm vào là hiện thẻ xem nhanh.
 // Thường (ô Tháng, hàng cả ngày): nội dung + giờ trên một dòng, theo dạng đầu tiên vừa trọn.
@@ -93,7 +78,11 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
     const tone = noteTone(note);
     const inbox = note.source?.inbox ?? null;
     const pinIcon = !inbox && note.pinned_at ? <Icon icon="i-lucide-pin" className="size-3 shrink-0" /> : null;
-    const { chipRef, measureRef, timeMeasureRef, fit } = useTitleFits(filled, Boolean(pinIcon));
+    const chipRef = useRef<HTMLButtonElement>(null);
+    const cutout = filled ? BLOCK_CUTOUT : ONE_LINE_CUTOUT;
+    const surface = useCutoutSurface<HTMLButtonElement>('top-left', cutout, chipRef);
+    const notch = cutoutNotchSize(surface.bounds.width, surface.bounds.height, cutout);
+    const { measureRef, timeMeasureRef, fit } = useTitleFits(chipRef, filled, Boolean(pinIcon));
     const startClock = note.due_at && !note.all_day ? formatInLocale(noteStart(note), 'h:mm a') : null;
     const doneText = done ? 'line-through' : '';
 
@@ -127,28 +116,35 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
 
     return (
         <NotePreview note={note} className={filled ? 'flex min-w-0 flex-1' : 'flex min-w-0'}>
-            <span className="relative flex w-full min-w-0">
-                {inbox ? <LogoTile inbox={inbox} filled={filled} /> : null}
-                <button
-                    ref={chipRef}
-                    type="button"
-                    aria-label={note.content}
-                    className={[
-                        'group/chip relative isolate flex w-full min-w-0 overflow-hidden rounded-md pe-1.5 text-start text-xs font-semibold leading-4',
-                        inbox ? 'ps-[1.875rem]' : 'ps-1.5',
-                        filled ? 'flex-1 flex-col gap-0.5 py-1' : 'h-6 flex-none items-center gap-1.5',
-                        tone.text,
-                        done ? 'opacity-60' : '',
-                    ].join(' ')}
-                >
+            <button
+                ref={chipRef}
+                type="button"
+                aria-label={note.content}
+                className={[
+                    'group/chip relative isolate flex w-full min-w-0 overflow-hidden pe-1.5 text-start text-xs font-semibold leading-4',
+                    inbox ? 'ps-6' : 'ps-1.5',
+                    filled ? 'flex-1 flex-col gap-0.5 py-1' : 'h-7 flex-none items-center gap-1.5',
+                    tone.text,
+                    done ? 'opacity-60' : '',
+                ].join(' ')}
+            >
+                {inbox ? surface.geometry : null}
+                <span
+                    aria-hidden
+                    className={`absolute inset-0 -z-10 rounded-md transition-[filter] group-hover/chip:brightness-110 ${tone.dot}`}
+                    style={inbox ? surface.surfaceStyle : undefined}
+                />
+                {inbox ? (
                     <span
                         aria-hidden
-                        className={`absolute inset-0 -z-10 rounded-md transition-[filter] group-hover/chip:brightness-110 ${tone.dot}`}
-                        style={inbox ? notchMask(filled) : undefined}
-                    />
-                    {body}
-                </button>
-            </span>
+                        className="absolute flex"
+                        style={{ width: LOGO_PX, height: LOGO_PX, top: Math.max(0, (notch - LOGO_PX) / 2), left: Math.max(0, (notch - LOGO_PX) / 2) }}
+                    >
+                        <ChannelIcon inbox={inbox} className="size-full" />
+                    </span>
+                ) : null}
+                {body}
+            </button>
         </NotePreview>
     );
 }
