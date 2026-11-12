@@ -63,11 +63,15 @@ function useTitleFits(
 }
 
 // Thẻ khoét khấc góc mềm ở góc trên trái (cùng hình với thẻ chỉ số bên admin); logo nền tảng là phần tử
-// riêng đứng trên nền trang trong khấc. Thẻ một dòng cao hơn một chút để khấc có chỗ.
-const CHIP_RADIUS_PX = 6;
-const ONE_LINE_CUTOUT = { radius: CHIP_RADIUS_PX, cutoutSize: 20, maxCutoutHeightRatio: 0.75 };
-const BLOCK_CUTOUT = { radius: CHIP_RADIUS_PX, cutoutSize: 22, maxCutoutHeightRatio: 0.85 };
+// riêng đứng trên nền trang trong khấc. Khấc chỉ mềm khi phần thẻ dưới khấc đủ chỗ cho hai đường bo
+// (khấc + 2 × bo ≤ chiều cao), nên thẻ một dòng cao 36px; khối lưới giờ thấp hơn mức đó thì không khoét.
+const CHIP_RADIUS_PX = 8;
+const NOTCH_PX = 18;
+const MIN_CUTOUT_HEIGHT_PX = NOTCH_PX + 2 * CHIP_RADIUS_PX + 2;
+const CUTOUT = { radius: CHIP_RADIUS_PX, cutoutSize: NOTCH_PX, maxCutoutHeightRatio: 0.5 };
 const LOGO_PX = 14;
+// Cao bằng px (không theo cỡ chữ gốc) để luôn đủ chỗ cho khấc.
+const ONE_LINE_HEIGHT_PX = MIN_CUTOUT_HEIGHT_PX;
 
 // Một ghi chú trên lịch: thẻ màu đặc theo kênh, logo nền tảng trong khấc, bấm vào là hiện thẻ xem nhanh.
 // Thường (ô Tháng, hàng cả ngày): nội dung + giờ trên một dòng, theo dạng đầu tiên vừa trọn.
@@ -79,9 +83,9 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
     const inbox = note.source?.inbox ?? null;
     const pinIcon = !inbox && note.pinned_at ? <Icon icon="i-lucide-pin" className="size-3 shrink-0" /> : null;
     const chipRef = useRef<HTMLButtonElement>(null);
-    const cutout = filled ? BLOCK_CUTOUT : ONE_LINE_CUTOUT;
-    const surface = useCutoutSurface<HTMLButtonElement>('top-left', cutout, chipRef);
-    const notch = cutoutNotchSize(surface.bounds.width, surface.bounds.height, cutout);
+    const surface = useCutoutSurface<HTMLButtonElement>('top-left', CUTOUT, chipRef);
+    const notch = cutoutNotchSize(surface.bounds.width, surface.bounds.height, CUTOUT);
+    const hasCutout = Boolean(inbox) && surface.bounds.height >= MIN_CUTOUT_HEIGHT_PX;
     const { measureRef, timeMeasureRef, fit } = useTitleFits(chipRef, filled, Boolean(pinIcon));
     const startClock = note.due_at && !note.all_day ? formatInLocale(noteStart(note), 'h:mm a') : null;
     const doneText = done ? 'line-through' : '';
@@ -120,25 +124,30 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
                 ref={chipRef}
                 type="button"
                 aria-label={note.content}
+                style={filled ? undefined : { height: ONE_LINE_HEIGHT_PX }}
                 className={[
-                    'group/chip relative isolate flex w-full min-w-0 overflow-hidden pe-1.5 text-start text-xs font-semibold leading-4',
-                    inbox ? 'ps-6' : 'ps-1.5',
-                    filled ? 'flex-1 flex-col gap-0.5 py-1' : 'h-7 flex-none items-center gap-1.5',
+                    'group/chip relative isolate flex w-full min-w-0 overflow-hidden pe-2 text-start text-xs font-semibold leading-4',
+                    inbox ? 'ps-6' : 'ps-2',
+                    filled ? 'flex-1 flex-col gap-0.5 py-1' : 'flex-none items-center gap-1.5',
                     tone.text,
                     done ? 'opacity-60' : '',
                 ].join(' ')}
             >
-                {inbox ? surface.geometry : null}
+                {hasCutout ? surface.geometry : null}
                 <span
                     aria-hidden
-                    className={`absolute inset-0 -z-10 rounded-md transition-[filter] group-hover/chip:brightness-110 ${tone.dot}`}
-                    style={inbox ? surface.surfaceStyle : undefined}
+                    className={`absolute inset-0 -z-10 rounded-lg transition-[filter] group-hover/chip:brightness-110 ${tone.dot}`}
+                    style={hasCutout ? surface.surfaceStyle : undefined}
                 />
                 {inbox ? (
                     <span
                         aria-hidden
-                        className="absolute flex"
-                        style={{ width: LOGO_PX, height: LOGO_PX, top: Math.max(0, (notch - LOGO_PX) / 2), left: Math.max(0, (notch - LOGO_PX) / 2) }}
+                        className={`absolute flex ${hasCutout ? '' : 'rounded-sm bg-white p-px'}`}
+                        style={
+                            hasCutout
+                                ? { width: LOGO_PX, height: LOGO_PX, top: (notch - LOGO_PX) / 2, left: (notch - LOGO_PX) / 2 }
+                                : { width: LOGO_PX, height: LOGO_PX, top: 5, left: 5 }
+                        }
                     >
                         <ChannelIcon inbox={inbox} className="size-full" />
                     </span>
