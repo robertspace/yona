@@ -135,6 +135,9 @@ export const ICONS = {
     filePresentation: 'i-lucide-file-chart-pie',
     fileArchive: 'i-lucide-file-archive',
     fileCertificate: 'i-lucide-file-key',
+    fileImage: 'i-lucide-file-image',
+    fileAudio: 'i-lucide-file-audio',
+    fileVideo: 'i-lucide-file-video',
 
     // Icon danh mục Help Center (bảng chọn icon)
     house: 'i-lucide-house',

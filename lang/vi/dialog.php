@@ -4,6 +4,7 @@
 
 return [
     'BUTTONS' => [
+        'CLOSE' => 'Đóng',
         'CANCEL' => 'Huỷ',
         'CONFIRM' => 'Xác nhận',
     ],

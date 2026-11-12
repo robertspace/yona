@@ -5749,6 +5749,7 @@ const messages: Record<string, unknown> = {
     },
     "DIALOG": {
         "BUTTONS": {
+            "CLOSE": "Close",
             "CANCEL": "Cancel",
             "CONFIRM": "Confirm"
         }
@@ -10779,6 +10780,23 @@ const messages: Record<string, unknown> = {
         "ENDS": "Ends",
         "PICK_DATE": "Pick a date",
         "TIME": "Time",
+        "COLOR": "Color",
+        "COLOR_AUTO": "Automatic, by channel",
+        "COLOR_NAMES": {
+            "blue": "Blue",
+            "orange": "Orange",
+            "teal": "Teal",
+            "pink": "Pink",
+            "green": "Green",
+            "amber": "Yellow",
+            "cyan": "Cyan",
+            "ruby": "Red"
+        },
+        "ATTACH": "Attach files",
+        "REMOVE_ATTACHMENT": "Remove file",
+        "UPLOADING": "Uploading…",
+        "UPLOAD_FAILED": "Could not upload {name}",
+        "ATTACHMENT_LIMIT": "A note can have up to {count} files",
         "ADD_END": "Add end time",
         "REMOVE_END": "Remove end time",
         "RANGE_REVERSED": "The start must be before the end",

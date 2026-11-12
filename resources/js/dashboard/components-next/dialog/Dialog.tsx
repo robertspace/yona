@@ -35,6 +35,8 @@ interface DialogProps {
     position?: 'center' | 'top';
     // Bấm nền mờ có đóng không; hộp chỉ đóng bằng Esc/nút thì tắt đi.
     closeOnBackdrop?: boolean;
+    // Nút × ở góc phải tiêu đề, cùng tác dụng với Esc.
+    showCloseButton?: boolean;
     children?: ReactNode;
     footer?: ReactNode;
     onConfirm?: () => void;
@@ -68,6 +70,7 @@ const Dialog = forwardRef<DialogHandle, DialogProps>(function Dialog(
         width = 'lg',
         position = 'center',
         closeOnBackdrop = true,
+        showCloseButton = false,
         children,
         footer,
         onConfirm,
@@ -137,7 +140,22 @@ const Dialog = forwardRef<DialogHandle, DialogProps>(function Dialog(
             >
                 {title || description || descriptionSlot ? (
                     <div className="flex flex-col gap-2">
-                        <h3 className="text-base font-medium leading-6 text-n-slate-12">{title}</h3>
+                        <div className="flex items-start justify-between gap-3">
+                            <h3 className="text-base font-medium leading-6 text-n-slate-12">{title}</h3>
+                            {showCloseButton ? (
+                                <Button
+                                    type="button"
+                                    sm
+                                    slate
+                                    ghost
+                                    icon="i-lucide-x"
+                                    aria-label={t('DIALOG.BUTTONS.CLOSE')}
+                                    title={`${t('DIALOG.BUTTONS.CLOSE')} (Esc)`}
+                                    className="-me-2 -mt-1 shrink-0"
+                                    onClick={close}
+                                />
+                            ) : null}
+                        </div>
                         {descriptionSlot ??
                             (description ? <p className="mb-0 text-sm text-n-slate-11">{description}</p> : null)}
                     </div>

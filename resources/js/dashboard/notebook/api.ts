@@ -9,6 +9,19 @@ export interface NoteSource {
     inbox: { id: number; name: string; channel_type: string; platform?: ChannelPlatform | null } | null;
 }
 
+// Tên màu tự chọn, khớp Note::COLORS phía máy chủ.
+export type NoteColor = 'blue' | 'orange' | 'teal' | 'pink' | 'green' | 'amber' | 'cyan' | 'ruby';
+
+export interface NoteAttachment {
+    id: number;
+    filename: string;
+    content_type: string | null;
+    file_type: string;
+    file_size: number | null;
+    file_url: string;
+    thumb_url: string;
+}
+
 export interface NotebookNote {
     id: number;
     content: string;
@@ -18,6 +31,9 @@ export interface NotebookNote {
     all_day: boolean;
     completed_at: string | null;
     pinned_at: string | null;
+    // Rỗng thì lịch tô theo kênh của tin gốc.
+    color: NoteColor | null;
+    attachments: NoteAttachment[];
     source: NoteSource | null;
 }
 
@@ -28,6 +44,9 @@ export interface NoteChanges {
     all_day?: boolean;
     pinned?: boolean;
     completed?: boolean;
+    color?: NoteColor | null;
+    // Toàn bộ tệp sau khi lưu: id tệp đã gắn hoặc tham chiếu (blob_id) của tệp vừa tải lên.
+    attachments?: (number | string)[];
 }
 
 // Ghi chú lưu từ một tin: hội thoại (display id) và tin gốc để bấm về đúng chỗ.

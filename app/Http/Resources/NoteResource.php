@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Attachment;
 use App\Models\Note;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -24,6 +25,16 @@ class NoteResource extends JsonResource
             'all_day' => $this->all_day,
             'completed_at' => $this->completed_at?->toIso8601String(),
             'pinned_at' => $this->pinned_at?->toIso8601String(),
+            'color' => $this->color,
+            'attachments' => $this->relationLoaded('attachments') ? $this->attachments->map(fn (Attachment $file) => [
+                'id' => $file->id,
+                'filename' => (string) $file->filename,
+                'content_type' => $file->content_type,
+                'file_type' => $file->fileTypeName(),
+                'file_size' => $file->byte_size,
+                'file_url' => $file->fileUrl(),
+                'thumb_url' => $file->thumbUrl(),
+            ])->values()->all() : [],
             'source' => $this->source(),
             'created_at' => $this->created_at?->timestamp,
             'updated_at' => $this->updated_at?->timestamp,

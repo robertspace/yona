@@ -12,6 +12,7 @@ import { announceNotesChanged, deleteNote, updateNote } from './api';
 import type { NotebookNote } from './api';
 import { WRAPPING_TEXT } from './NoteChip';
 import { DoneMark } from './DoneMark';
+import NoteAttachmentList, { fileItemOf } from './NoteAttachmentList';
 import NoteSourceLine from './NoteSourceLine';
 import { dayTitle, noteStart, noteTime, spansDays } from './notebookCalendar';
 import { noteTone } from './noteTone';
@@ -96,6 +97,8 @@ function PreviewCard({ note, hide }: { note: NotebookNote; hide: () => void }) {
                     {note.source ? <NoteSourceLine source={note.source} /> : null}
                 </div>
             </div>
+
+            <NoteAttachmentList files={note.attachments.map(fileItemOf)} />
 
             {when ? (
                 <div className="flex flex-wrap items-center gap-2">

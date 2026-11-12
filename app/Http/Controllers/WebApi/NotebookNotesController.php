@@ -5,12 +5,14 @@ namespace App\Http\Controllers\WebApi;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\NoteResource;
 use App\Models\Account;
+use App\Models\Note;
 use App\Models\User;
 use App\Services\Notebook\Notebook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 
 // Sổ tay: lịch theo khoảng ngày, danh sách chưa có ngày, tin đã ghim của một hội thoại.
 class NotebookNotesController extends Controller
@@ -81,7 +83,7 @@ class NotebookNotesController extends Controller
         return response()->json(null, 200);
     }
 
-    /** @return array<string, list<string>> */
+    /** @return array<string, list<mixed>> */
     private function noteRules(): array
     {
         return [
@@ -89,6 +91,14 @@ class NotebookNotesController extends Controller
             'due_at' => ['sometimes', 'nullable', 'date'],
             'all_day' => ['sometimes', 'boolean'],
             'pinned' => ['sometimes', 'boolean'],
+            'color' => ['sometimes', 'nullable', Rule::in(Note::COLORS)],
+            'attachments' => ['sometimes', 'array', 'max:'.Note::MAX_ATTACHMENTS],
+            // Mỗi phần tử là id tệp đã gắn (số) hoặc tham chiếu tệp vừa tải lên (chuỗi đã ký).
+            'attachments.*' => [function (string $attribute, mixed $value, \Closure $fail) {
+                if (! is_int($value) && (! is_string($value) || $value === '' || is_numeric($value))) {
+                    $fail('Invalid attachment');
+                }
+            }],
         ];
     }
 
@@ -98,7 +108,7 @@ class NotebookNotesController extends Controller
      */
     private function noteAttributes(array $validated): array
     {
-        $attributes = array_intersect_key($validated, array_flip(['content', 'all_day', 'pinned', 'completed']));
+        $attributes = array_intersect_key($validated, array_flip(['content', 'all_day', 'pinned', 'completed', 'color', 'attachments']));
 
         foreach (['starts_at', 'due_at'] as $moment) {
             if (array_key_exists($moment, $validated)) {

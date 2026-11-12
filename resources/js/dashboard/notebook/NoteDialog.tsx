@@ -10,13 +10,27 @@ import TextArea from 'dashboard/components-next/textarea/TextArea';
 import { useAlert } from 'dashboard/composables/useAlert';
 import { t } from '../../i18n';
 import { announceNotesChanged, createNote, deleteNote, updateNote } from './api';
-import type { NotebookNote, NoteChanges, NoteOrigin } from './api';
+import type { NoteColor, NotebookNote, NoteChanges, NoteOrigin } from './api';
+import { uploadFile } from 'dashboard/helper/uploadHelper';
+import NoteAttachmentList, { fileItemOf } from './NoteAttachmentList';
+import type { NoteFileItem } from './NoteAttachmentList';
+import NoteColorPicker from './NoteColorPicker';
 import NoteDateTimeField from './NoteDateTimeField';
 import NoteSourceLine from './NoteSourceLine';
 
 const DATETIME_INPUT_FORMAT = "yyyy-MM-dd'T'HH:mm";
 const DATE_INPUT_FORMAT = 'yyyy-MM-dd';
 const MAX_CONTENT_LENGTH = 5000;
+// Nút cạnh ô ngày: vuông, cao bằng ô (40px, điện thoại 44px) để thẳng hàng với ô.
+const FIELD_SIDE_BUTTON = '!size-10 max-md:!size-11 justify-center';
+// Khớp Note::MAX_ATTACHMENTS phía máy chủ.
+const MAX_ATTACHMENTS = 10;
+
+// Tệp trong hộp: reference là id tệp đã gắn, hoặc blob_id của tệp vừa tải lên; null khi còn đang tải.
+interface DraftFile {
+    reference: number | string | null;
+    item: NoteFileItem;
+}
 
 const toInputValue = (at: Date, allDay: boolean) => format(at, allDay ? DATE_INPUT_FORMAT : DATETIME_INPUT_FORMAT);
 
@@ -59,7 +73,11 @@ export default function NoteDialog({
     const [hasEnd, setHasEnd] = useState(Boolean(editing?.starts_at));
     const [pinned, setPinned] = useState(Boolean(editing?.pinned_at));
     const [completed, setCompleted] = useState(Boolean(editing?.completed_at));
+    const [color, setColor] = useState<NoteColor | null>(editing?.color ?? null);
+    const [files, setFiles] = useState<DraftFile[]>(() => (editing?.attachments ?? []).map(file => ({ reference: file.id, item: fileItemOf(file) })));
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const [saving, setSaving] = useState(false);
+    const isUploading = files.some(file => file.reference === null);
     const canPin = Boolean(editing?.source ?? (target.kind === 'new' ? target.origin : null));
 
     useEffect(() => {
@@ -98,6 +116,31 @@ export default function NoteDialog({
         setHasEnd(false);
     };
 
+    // Tệp tải lên ngay khi chọn; lưu ghi chú gửi kèm tham chiếu của tệp đã tải xong.
+    const attachFiles = (picked: FileList | null) => {
+        const room = MAX_ATTACHMENTS - files.length;
+        const chosen = Array.from(picked ?? []);
+        if (chosen.length > room) useAlert(t('NOTEBOOK.ATTACHMENT_LIMIT', { count: MAX_ATTACHMENTS }));
+        chosen.slice(0, Math.max(0, room)).forEach(file => {
+            const key = `new-${crypto.randomUUID()}`;
+            const isImage = file.type.startsWith('image/');
+            const localUrl = isImage ? URL.createObjectURL(file) : null;
+            const item: NoteFileItem = { key, filename: file.name, fileSize: file.size, url: null, thumbUrl: localUrl, isImage, isUploading: true };
+            setFiles(current => [...current, { reference: null, item }]);
+            uploadFile(file, accountId)
+                .then(({ blobId }) =>
+                    setFiles(current => current.map(draft => (draft.item.key === key ? { reference: String(blobId), item: { ...item, isUploading: false } } : draft))),
+                )
+                .catch(() => {
+                    useAlert(t('NOTEBOOK.UPLOAD_FAILED', { name: file.name }));
+                    setFiles(current => current.filter(draft => draft.item.key !== key));
+                });
+        });
+        if (fileInputRef.current) fileInputRef.current.value = '';
+    };
+
+    const removeFile = (key: string) => setFiles(current => current.filter(draft => draft.item.key !== key));
+
     const save = async () => {
         const trimmed = content.trim();
         if (!trimmed) return;
@@ -108,6 +151,8 @@ export default function NoteDialog({
             all_day: allDay && Boolean(dueValue),
             ...(canPin ? { pinned } : {}),
             ...(editing ? { completed } : {}),
+            color,
+            attachments: files.flatMap(draft => (draft.reference === null ? [] : [draft.reference])),
         };
 
         setSaving(true);
@@ -143,8 +188,10 @@ export default function NoteDialog({
             ref={dialogRef}
             title={editing ? t('NOTEBOOK.EDIT_TITLE') : t('NOTEBOOK.NEW_TITLE')}
             width="md"
+            showCloseButton
+            overflowYAuto
             confirmButtonLabel={t('NOTEBOOK.SAVE')}
-            disableConfirmButton={!content.trim() || isRangeReversed}
+            disableConfirmButton={!content.trim() || isRangeReversed || isUploading}
             isLoading={saving}
             onConfirm={() => void save()}
             onClose={onClose}
@@ -188,17 +235,18 @@ export default function NoteDialog({
                             {/* Chừa chỗ bằng nút bỏ giờ kết thúc để hai hàng ngày giờ thẳng cột. */}
                             <div className="flex items-start gap-2">
                                 <NoteDateTimeField label={t('NOTEBOOK.STARTS')} value={startValue} allDay={allDay} onChange={setStartValue} />
-                                <span aria-hidden className="w-8 shrink-0" />
+                                <span aria-hidden className={`${FIELD_SIDE_BUTTON} shrink-0`} />
                             </div>
                         </>
                     ) : null}
                     <span className="text-sm font-medium text-n-slate-12">{hasEnd ? t('NOTEBOOK.ENDS') : t('NOTEBOOK.DUE')}</span>
                     <div className="flex items-start gap-2">
                         <NoteDateTimeField label={hasEnd ? t('NOTEBOOK.ENDS') : t('NOTEBOOK.DUE')} value={dueValue} allDay={allDay} onChange={setDueValue} />
+                        {/* Nút × cao bằng ô ngày để nằm giữa ô; lịch nhỏ mở ra bên dưới thì nút vẫn ở hàng đầu. */}
                         {hasEnd ? (
-                            <Button type="button" sm slate ghost icon="i-lucide-x" title={t('NOTEBOOK.REMOVE_END')} aria-label={t('NOTEBOOK.REMOVE_END')} onClick={removeEnd} />
+                            <Button type="button" sm slate ghost icon="i-lucide-x" title={t('NOTEBOOK.REMOVE_END')} aria-label={t('NOTEBOOK.REMOVE_END')} className={FIELD_SIDE_BUTTON} onClick={removeEnd} />
                         ) : dueValue ? (
-                            <Button type="button" sm slate ghost icon="i-lucide-x" title={t('NOTEBOOK.CLEAR_DUE')} aria-label={t('NOTEBOOK.CLEAR_DUE')} onClick={() => setDueValue('')} />
+                            <Button type="button" sm slate ghost icon="i-lucide-x" title={t('NOTEBOOK.CLEAR_DUE')} aria-label={t('NOTEBOOK.CLEAR_DUE')} className={FIELD_SIDE_BUTTON} onClick={() => setDueValue('')} />
                         ) : null}
                     </div>
                     {isRangeReversed ? <p className="mb-0 text-xs text-n-ruby-11">{t('NOTEBOOK.RANGE_REVERSED')}</p> : null}
@@ -211,6 +259,16 @@ export default function NoteDialog({
                             <Button type="button" sm link icon="i-lucide-plus" label={t('NOTEBOOK.ADD_END')} onClick={addEnd} />
                         ) : null}
                     </div>
+                </div>
+
+                <NoteColorPicker value={color} onChange={setColor} />
+
+                <div className="flex flex-col gap-2">
+                    <NoteAttachmentList files={files.map(draft => draft.item)} onRemove={removeFile} />
+                    {files.length < MAX_ATTACHMENTS ? (
+                        <Button type="button" sm slate faded icon="i-lucide-paperclip" label={t('NOTEBOOK.ATTACH')} className="self-start" onClick={() => fileInputRef.current?.click()} />
+                    ) : null}
+                    <input ref={fileInputRef} type="file" multiple hidden onChange={event => attachFiles(event.target.files)} />
                 </div>
 
                 {canPin || editing ? (

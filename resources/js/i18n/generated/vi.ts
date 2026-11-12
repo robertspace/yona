@@ -5749,6 +5749,7 @@ const messages: Record<string, unknown> = {
     },
     "DIALOG": {
         "BUTTONS": {
+            "CLOSE": "Đóng",
             "CANCEL": "Huỷ",
             "CONFIRM": "Xác nhận"
         }
@@ -10779,6 +10780,23 @@ const messages: Record<string, unknown> = {
         "ENDS": "Kết thúc",
         "PICK_DATE": "Chọn ngày",
         "TIME": "Giờ",
+        "COLOR": "Màu",
+        "COLOR_AUTO": "Tự động theo kênh",
+        "COLOR_NAMES": {
+            "blue": "Xanh dương",
+            "orange": "Cam",
+            "teal": "Xanh ngọc",
+            "pink": "Hồng",
+            "green": "Xanh lá",
+            "amber": "Vàng",
+            "cyan": "Xanh lơ",
+            "ruby": "Đỏ"
+        },
+        "ATTACH": "Đính kèm tệp",
+        "REMOVE_ATTACHMENT": "Bỏ tệp",
+        "UPLOADING": "Đang tải lên…",
+        "UPLOAD_FAILED": "Chưa tải được tệp {name}",
+        "ATTACHMENT_LIMIT": "Mỗi ghi chú đính kèm tối đa {count} tệp",
         "ADD_END": "Thêm giờ kết thúc",
         "REMOVE_END": "Bỏ giờ kết thúc",
         "RANGE_REVERSED": "Giờ bắt đầu phải trước giờ kết thúc",

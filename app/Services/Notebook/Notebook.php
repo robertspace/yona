@@ -3,6 +3,7 @@
 namespace App\Services\Notebook;
 
 use App\Models\Account;
+use App\Models\Attachment;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Note;
@@ -10,6 +11,7 @@ use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Sổ tay của một người trong hộp thư của họ: ghi chú tự viết hoặc lưu từ tin của bất kỳ kênh
@@ -22,7 +24,7 @@ final class Notebook
 
     public const MAX_UNDATED = 200;
 
-    private const RELATIONS = ['conversation.inbox.channel', 'conversation.contact', 'message'];
+    private const RELATIONS = ['conversation.inbox.channel', 'conversation.contact', 'message', 'attachments'];
 
     public function __construct(private readonly NoteReminders $reminders) {}
 
@@ -89,13 +91,16 @@ final class Notebook
     public function erase(Note $note): void
     {
         $this->reminders->forget($note);
-        $note->delete();
+        DB::transaction(function () use ($note) {
+            $note->attachments->each->delete();
+            $note->delete();
+        });
     }
 
     /** @param  array<string, mixed>  $attributes */
     private function apply(Note $note, array $attributes): Note
     {
-        $note->fill(array_intersect_key($attributes, array_flip(['content', 'starts_at', 'due_at', 'all_day'])));
+        $note->fill(array_intersect_key($attributes, array_flip(['content', 'starts_at', 'due_at', 'all_day', 'color'])));
 
         // Ghim là ghim trong một hội thoại: ghi chú tự viết không có chỗ để ghim.
         if (array_key_exists('pinned', $attributes)) {
@@ -120,9 +125,33 @@ final class Notebook
             $note->reminded_at = null;
         }
 
-        $note->save();
+        DB::transaction(function () use ($note, $attributes) {
+            $note->save();
+
+            if (array_key_exists('attachments', $attributes)) {
+                $this->syncAttachments($note, $attributes['attachments']);
+            }
+        });
 
         return $note->load(self::RELATIONS);
+    }
+
+    /**
+     * Danh sách tệp gửi lên là toàn bộ tệp của ghi chú sau khi lưu: id là tệp đã có (giữ),
+     * chuỗi là tham chiếu tệp vừa tải lên đã ký kèm account (gắn mới), tệp đã có mà vắng mặt thì xoá.
+     *
+     * @param  list<int|string>  $references
+     */
+    private function syncAttachments(Note $note, array $references): void
+    {
+        $keptIds = array_map('intval', array_filter($references, 'is_int'));
+        $note->attachments()->whereNotIn('id', $keptIds)->get()->each->delete();
+
+        foreach (array_filter($references, 'is_string') as $signedUpload) {
+            $note->attachments()->create(Attachment::resolveSignedUpload($signedUpload, $note->account_id));
+        }
+
+        $note->unsetRelation('attachments');
     }
 
     /** @return Builder<Note> */

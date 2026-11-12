@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * Một dòng trong sổ tay của người dùng: tự viết, hoặc lưu từ một tin (giữ đường về tin gốc).
@@ -20,10 +21,15 @@ class Note extends Model
 
     use ReferencesPartitionedMessage;
 
+    /** Màu tự chọn được, cùng bảng màu tươi của lịch; tên màu là nguồn chuẩn cho cả giao diện. */
+    public const COLORS = ['blue', 'orange', 'teal', 'pink', 'green', 'amber', 'cyan', 'ruby'];
+
+    public const MAX_ATTACHMENTS = 10;
+
     protected $fillable = [
         'account_id', 'contact_id', 'user_id', 'content',
         'conversation_id', 'message_id', 'message_created_at',
-        'starts_at', 'due_at', 'all_day', 'completed_at', 'pinned_at', 'reminded_at',
+        'starts_at', 'due_at', 'all_day', 'completed_at', 'pinned_at', 'reminded_at', 'color',
     ];
 
     protected function casts(): array
@@ -69,6 +75,12 @@ class Note extends Model
     public function message(): BelongsTo
     {
         return $this->belongsTo(Message::class);
+    }
+
+    /** Tệp đính kèm của ghi chú, dùng chung bảng attachments với tin nhắn và macro. */
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Attachment::class, 'attachable');
     }
 
     public function scopeLatestFirst(Builder $query): Builder
