@@ -68,7 +68,7 @@ Phát hành theo SIL Open Font License 1.1; văn bản giấy phép nằm ở
 WhatsApp, Instagram, TikTok chép từ gói `@thesvg/icons` 3.3.8 (https://thesvg.org),
 phát hành theo giấy phép MIT. Tên và logo là nhãn hiệu của chủ sở hữu tương ứng.
 
-`public/brand-assets/file-types/*.svg` (icon loại tệp PDF, Word, Excel, PowerPoint, JSON, HTML, JavaScript,
+`resources/images/file-types/*.svg` (icon loại tệp PDF, Word, Excel, PowerPoint, JSON, HTML, JavaScript,
 Python, Figma) lấy từ https://thesvg.org, cùng giấy phép MIT; tên và logo là nhãn hiệu của chủ sở hữu tương ứng.
 
 ```

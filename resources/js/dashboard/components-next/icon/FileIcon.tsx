@@ -2,9 +2,12 @@ import Icon from './Icon';
 import { ICONS } from 'dashboard/icons';
 
 // Icon theo đuôi tệp, dùng chung cho tin nhắn, trích dẫn, kho tệp và lịch. Loại tệp có ứng dụng quen thuộc
-// (PDF, Word, Excel, PowerPoint, JSON, HTML, JS, Python, Figma) hiện logo màu tự lưu ở
-// public/brand-assets/file-types; loại còn lại là icon nét tô màu riêng để nhìn là phân biệt được.
-const BRAND_ICON_DIRECTORY = '/brand-assets/file-types';
+// (PDF, Word, Excel, PowerPoint, JSON, HTML, JS, Python, Figma) hiện logo màu ở resources/images/file-types,
+// nhúng sẵn vào bundle dạng data URL để hiện ngay, không chờ tải từng tệp; loại còn lại là icon nét tô màu riêng.
+const BRAND_ICON_SOURCES = import.meta.glob<string>('../../../../images/file-types/*.svg', { eager: true, query: '?inline', import: 'default' });
+
+const brandIconSource = (name: string): string | undefined =>
+    Object.entries(BRAND_ICON_SOURCES).find(([path]) => path.endsWith(`/${name}.svg`))?.[1];
 
 const BRAND_ICONS: Record<string, string> = {
     pdf: 'pdf',
@@ -89,13 +92,13 @@ const GLYPH_SIZE = 'size-[78%]';
 
 export default function FileIcon({ fileType, className = '' }: FileIconProps) {
     const extension = fileType.toLowerCase();
-    const brand = BRAND_ICONS[extension];
+    const brand = BRAND_ICONS[extension] ? brandIconSource(BRAND_ICONS[extension]) : undefined;
     const { icon, tint } = TINTED_ICONS[extension] ?? OTHER;
 
     return (
         <span aria-hidden className={`${className} ${TILE}`}>
             {brand ? (
-                <img src={`${BRAND_ICON_DIRECTORY}/${brand}.svg`} alt="" className={`${GLYPH_SIZE} object-contain`} />
+                <img src={brand} alt="" className={`${GLYPH_SIZE} object-contain`} />
             ) : (
                 <Icon icon={icon} className={`${GLYPH_SIZE} shrink-0 ${tint}`} />
             )}
