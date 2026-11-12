@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'MENU' => 'Notebook',
-    'TITLE' => 'Notebook',
+    'MENU' => 'Calendar',
+    'TITLE' => 'Calendar',
     'MONTH_TITLE' => '{name} {year}',
     'TODAY' => 'Today',
     'PREVIOUS_MONTH' => 'Previous month',
@@ -40,8 +40,8 @@ return [
     'PIN_IN_CONVERSATION' => 'Pin in conversation',
     'DONE' => 'Done',
     'SAVE' => 'Save',
-    'SAVED' => 'Saved to notebook',
-    'SAVED_WITH_DUE' => 'Saved to notebook, due {due}',
+    'SAVED' => 'Saved to calendar',
+    'SAVED_WITH_DUE' => 'Saved to calendar, due {due}',
     'EDIT' => 'Edit',
     'SAVE_FAILED' => 'Could not save, try again later',
     'DELETE' => 'Delete note',
@@ -64,5 +64,5 @@ return [
     'MORE' => '+{count} more',
     'EMPTY_DAY' => '{day}: no notes',
     'UNDATED' => 'No date',
-    'EMPTY' => 'Your notebook is empty. Save a message or press Create to note something down.',
+    'EMPTY' => 'Your calendar is empty. Save a message or press + to note something down.',
 ];

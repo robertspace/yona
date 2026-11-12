@@ -231,7 +231,7 @@ return [
         'PINNED' => 'Đã ghim tin',
         'UNPINNED' => 'Đã bỏ ghim tin',
         'PIN_FAILED' => 'Chưa ghim được tin, thử lại sau',
-        'SAVE_TO_NOTEBOOK' => 'Lưu vào sổ tay',
+        'SAVE_TO_NOTEBOOK' => 'Lưu vào lịch',
         'SNAPSHOT' => 'Chụp đoạn chat',
         'MAKE_STICKER' => 'Lưu thành sticker',
         'REPLY' => 'Trả lời',

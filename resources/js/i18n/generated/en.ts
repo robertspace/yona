@@ -4667,7 +4667,7 @@ const messages: Record<string, unknown> = {
             "PINNED": "Message pinned",
             "UNPINNED": "Message unpinned",
             "PIN_FAILED": "Could not pin the message, try again later",
-            "SAVE_TO_NOTEBOOK": "Save to notebook",
+            "SAVE_TO_NOTEBOOK": "Save to calendar",
             "SNAPSHOT": "Snapshot chat",
             "MAKE_STICKER": "Save as sticker",
             "REPLY": "Reply",
@@ -10758,8 +10758,8 @@ const messages: Record<string, unknown> = {
         }
     },
     "NOTEBOOK": {
-        "MENU": "Notebook",
-        "TITLE": "Notebook",
+        "MENU": "Calendar",
+        "TITLE": "Calendar",
         "MONTH_TITLE": "{name} {year}",
         "TODAY": "Today",
         "PREVIOUS_MONTH": "Previous month",
@@ -10797,8 +10797,8 @@ const messages: Record<string, unknown> = {
         "PIN_IN_CONVERSATION": "Pin in conversation",
         "DONE": "Done",
         "SAVE": "Save",
-        "SAVED": "Saved to notebook",
-        "SAVED_WITH_DUE": "Saved to notebook, due {due}",
+        "SAVED": "Saved to calendar",
+        "SAVED_WITH_DUE": "Saved to calendar, due {due}",
         "EDIT": "Edit",
         "SAVE_FAILED": "Could not save, try again later",
         "DELETE": "Delete note",
@@ -10821,7 +10821,7 @@ const messages: Record<string, unknown> = {
         "MORE": "+{count} more",
         "EMPTY_DAY": "{day}: no notes",
         "UNDATED": "No date",
-        "EMPTY": "Your notebook is empty. Save a message or press Create to note something down."
+        "EMPTY": "Your calendar is empty. Save a message or press + to note something down."
     },
     "NOTIFICATIONS": {
         "notification_title": {
@@ -10835,7 +10835,7 @@ const messages: Record<string, unknown> = {
             "friend_request": "{name} sent you a friend request",
             "friend_request_accepted": "{name} accepted your friend request",
             "conversation_reminder": "Time to get back to conversation (#{display_id})",
-            "note_due": "Notebook: due now"
+            "note_due": "Calendar: due now"
         },
         "friendship": {
             "friend_request": "sent you a friend request",
@@ -10843,7 +10843,7 @@ const messages: Record<string, unknown> = {
         },
         "attachment": "Attachment",
         "reminder_body": "Reminder · {preview}",
-        "note_due_title": "Notebook",
+        "note_due_title": "Calendar",
         "no_content": "No content",
         "email": {
             "conversation_creation": "{agent_name}, A new conversation [ID - {display_id}] has been created in {inbox_name}.",

@@ -4667,7 +4667,7 @@ const messages: Record<string, unknown> = {
             "PINNED": "Đã ghim tin",
             "UNPINNED": "Đã bỏ ghim tin",
             "PIN_FAILED": "Chưa ghim được tin, thử lại sau",
-            "SAVE_TO_NOTEBOOK": "Lưu vào sổ tay",
+            "SAVE_TO_NOTEBOOK": "Lưu vào lịch",
             "SNAPSHOT": "Chụp đoạn chat",
             "MAKE_STICKER": "Lưu thành sticker",
             "REPLY": "Trả lời",
@@ -10758,8 +10758,8 @@ const messages: Record<string, unknown> = {
         }
     },
     "NOTEBOOK": {
-        "MENU": "Sổ tay",
-        "TITLE": "Sổ tay",
+        "MENU": "Lịch",
+        "TITLE": "Lịch",
         "MONTH_TITLE": "Tháng {month}, {year}",
         "TODAY": "Hôm nay",
         "PREVIOUS_MONTH": "Tháng trước",
@@ -10797,8 +10797,8 @@ const messages: Record<string, unknown> = {
         "PIN_IN_CONVERSATION": "Ghim trong hội thoại",
         "DONE": "Đã xong",
         "SAVE": "Lưu",
-        "SAVED": "Đã lưu vào sổ tay",
-        "SAVED_WITH_DUE": "Đã lưu vào sổ tay, hẹn {due}",
+        "SAVED": "Đã lưu vào lịch",
+        "SAVED_WITH_DUE": "Đã lưu vào lịch, hẹn {due}",
         "EDIT": "Sửa",
         "SAVE_FAILED": "Chưa lưu được, thử lại sau",
         "DELETE": "Xoá ghi chú",
@@ -10821,7 +10821,7 @@ const messages: Record<string, unknown> = {
         "MORE": "+{count} ghi chú khác",
         "EMPTY_DAY": "{day}: chưa có ghi chú",
         "UNDATED": "Chưa có ngày",
-        "EMPTY": "Sổ tay còn trống. Lưu một tin nhắn hoặc bấm Tạo để ghi điều cần nhớ."
+        "EMPTY": "Lịch còn trống. Lưu một tin nhắn hoặc bấm dấu + để ghi điều cần nhớ."
     },
     "NOTIFICATIONS": {
         "notification_title": {
@@ -10835,7 +10835,7 @@ const messages: Record<string, unknown> = {
             "friend_request": "{name} đã gửi lời mời kết bạn",
             "friend_request_accepted": "{name} đã chấp nhận lời mời kết bạn",
             "conversation_reminder": "Đến giờ quay lại hội thoại (#{display_id})",
-            "note_due": "Sổ tay: tới hạn"
+            "note_due": "Lịch: tới hạn"
         },
         "friendship": {
             "friend_request": "đã gửi lời mời kết bạn",
@@ -10843,7 +10843,7 @@ const messages: Record<string, unknown> = {
         },
         "attachment": "Tệp đính kèm",
         "reminder_body": "Đến giờ nhắc · {preview}",
-        "note_due_title": "Sổ tay",
+        "note_due_title": "Lịch",
         "no_content": "Không có nội dung",
         "email": {
             "conversation_creation": "{agent_name}, một hội thoại mới [ID - {display_id}] vừa được tạo trong {inbox_name}.",

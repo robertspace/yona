@@ -3,8 +3,8 @@
 // Bản dịch tiếng Việt của lang/en/notebook.php.
 
 return [
-    'MENU' => 'Sổ tay',
-    'TITLE' => 'Sổ tay',
+    'MENU' => 'Lịch',
+    'TITLE' => 'Lịch',
     'MONTH_TITLE' => 'Tháng {month}, {year}',
     'TODAY' => 'Hôm nay',
     'PREVIOUS_MONTH' => 'Tháng trước',
@@ -42,8 +42,8 @@ return [
     'PIN_IN_CONVERSATION' => 'Ghim trong hội thoại',
     'DONE' => 'Đã xong',
     'SAVE' => 'Lưu',
-    'SAVED' => 'Đã lưu vào sổ tay',
-    'SAVED_WITH_DUE' => 'Đã lưu vào sổ tay, hẹn {due}',
+    'SAVED' => 'Đã lưu vào lịch',
+    'SAVED_WITH_DUE' => 'Đã lưu vào lịch, hẹn {due}',
     'EDIT' => 'Sửa',
     'SAVE_FAILED' => 'Chưa lưu được, thử lại sau',
     'DELETE' => 'Xoá ghi chú',
@@ -66,5 +66,5 @@ return [
     'MORE' => '+{count} ghi chú khác',
     'EMPTY_DAY' => '{day}: chưa có ghi chú',
     'UNDATED' => 'Chưa có ngày',
-    'EMPTY' => 'Sổ tay còn trống. Lưu một tin nhắn hoặc bấm Tạo để ghi điều cần nhớ.',
+    'EMPTY' => 'Lịch còn trống. Lưu một tin nhắn hoặc bấm dấu + để ghi điều cần nhớ.',
 ];

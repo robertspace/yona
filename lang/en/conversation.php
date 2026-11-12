@@ -230,7 +230,7 @@ return [
         'PINNED' => 'Message pinned',
         'UNPINNED' => 'Message unpinned',
         'PIN_FAILED' => 'Could not pin the message, try again later',
-        'SAVE_TO_NOTEBOOK' => 'Save to notebook',
+        'SAVE_TO_NOTEBOOK' => 'Save to calendar',
         'SNAPSHOT' => 'Snapshot chat',
         'MAKE_STICKER' => 'Save as sticker',
         'REPLY' => 'Reply',
