@@ -285,8 +285,9 @@ class Notification extends Model
 
     public function pushMessageBody(): string
     {
+        // Tiền tố ": " = không có người gửi, để thẻ thông báo không in đậm chữ trước dấu hai chấm của ghi chú.
         if ($this->isNoteDue()) {
-            return $this->pushMessagePreview();
+            return ': '.$this->pushMessagePreview();
         }
 
         if ($this->isFriendshipType()) {
