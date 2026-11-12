@@ -1,4 +1,4 @@
-import { addDays, addMonths, addWeeks, endOfMonth, format, isSameDay, isSameMonth, startOfDay, startOfMonth, startOfWeek } from 'date-fns';
+import { addDays, addMonths, addWeeks, eachDayOfInterval, endOfMonth, format, isSameDay, isSameMonth, startOfDay, startOfMonth, startOfWeek } from 'date-fns';
 
 import { formatInLocale } from 'shared/helpers/timeHelper';
 import { lunarDateOf } from 'shared/helpers/lunarCalendar';
@@ -22,7 +22,15 @@ export function monthGrid(month: Date): Date[] {
     return Array.from({ length: WEEKS_IN_GRID * DAYS_IN_WEEK }, (_, offset) => addDays(first, offset));
 }
 
-export type NotebookView = 'month' | 'week' | 'day' | 'list';
+export type NotebookView = 'month' | 'week' | 'day' | 'gantt' | 'list';
+
+export const monthDays = (anchor: Date) => eachDayOfInterval({ start: startOfMonth(anchor), end: endOfMonth(anchor) });
+
+// Ghi chú có khoảng thời gian bắt đầu ở starts_at; không có thì bắt đầu và kết thúc cùng ở due_at.
+export const noteStart = (note: NotebookNote) => new Date(note.starts_at ?? note.due_at!);
+
+// Khoảng thời gian kéo qua hơn một ngày: lưới giờ đặt nó ở hàng cả ngày, Gantt vẽ thành thanh dài.
+export const spansDays = (note: NotebookNote) => Boolean(note.starts_at && note.due_at && !isSameDay(new Date(note.starts_at), new Date(note.due_at)));
 
 export const weekDays = (anchor: Date) => {
     const first = startOfWeek(anchor, { weekStartsOn: WEEK_STARTS_ON });
@@ -34,6 +42,7 @@ export const weekDays = (anchor: Date) => {
 export function visibleDays(view: NotebookView, anchor: Date): Date[] {
     if (view === 'week') return weekDays(anchor);
     if (view === 'day') return [startOfDay(anchor)];
+    if (view === 'gantt') return monthDays(anchor);
 
     return monthGrid(anchor);
 }
@@ -53,6 +62,7 @@ export function stepAnchor(view: NotebookView, anchor: Date, direction: 1 | -1):
 }
 
 export function viewTitle(view: NotebookView, anchor: Date): string {
+    if (view === 'gantt') return monthTitle(anchor);
     if (view === 'day') return `${dayTitle(anchor)}/${anchor.getFullYear()} · ${lunarDateTitle(anchor)}`;
     if (view !== 'week') return monthTitle(anchor);
 
@@ -65,19 +75,23 @@ export function viewTitle(view: NotebookView, anchor: Date): string {
         : t('NOTEBOOK.WEEK_TITLE', { from: format(first, 'dd/MM'), to: format(last, 'dd/MM/yyyy') });
 }
 
-// Ghi chú cả ngày trước, rồi theo giờ hẹn.
+// Ghi chú nằm ở mọi ngày nó đi qua; trong một ngày: cả ngày và kéo nhiều ngày trước, rồi theo giờ bắt đầu.
 export function notesByDay(notes: NotebookNote[]): Map<string, NotebookNote[]> {
     const byDay = new Map<string, NotebookNote[]>();
-    const sorted = [...notes].sort((first, second) => {
-        if (first.all_day !== second.all_day) return first.all_day ? -1 : 1;
+    const isWholeDay = (note: NotebookNote) => note.all_day || spansDays(note);
+    const sorted = notes
+        .filter(note => note.due_at)
+        .sort((first, second) => {
+            if (isWholeDay(first) !== isWholeDay(second)) return isWholeDay(first) ? -1 : 1;
 
-        return new Date(first.due_at ?? 0).getTime() - new Date(second.due_at ?? 0).getTime();
-    });
+            return noteStart(first).getTime() - noteStart(second).getTime();
+        });
 
     sorted.forEach(note => {
-        if (!note.due_at) return;
-        const key = dayKey(new Date(note.due_at));
-        byDay.set(key, [...(byDay.get(key) ?? []), note]);
+        eachDayOfInterval({ start: startOfDay(noteStart(note)), end: startOfDay(new Date(note.due_at!)) }).forEach(day => {
+            const key = dayKey(day);
+            byDay.set(key, [...(byDay.get(key) ?? []), note]);
+        });
     });
 
     return byDay;
@@ -87,7 +101,14 @@ export const isInMonth = (day: Date, month: Date) => day >= startOfMonth(month) 
 
 export const isToday = (day: Date) => isSameDay(day, new Date());
 
-export const noteTime = (note: NotebookNote) => (note.due_at && !note.all_day ? formatInLocale(new Date(note.due_at), 'h:mm a') : null);
+const clock = (at: Date) => formatInLocale(at, 'h:mm a');
+
+// Giờ hiện trên thẻ: một mốc là giờ hẹn, khoảng thời gian trong ngày là "giờ đầu–giờ cuối".
+export function noteTime(note: NotebookNote): string | null {
+    if (!note.due_at || note.all_day || spansDays(note)) return null;
+
+    return note.starts_at ? `${clock(new Date(note.starts_at))}–${clock(new Date(note.due_at))}` : clock(new Date(note.due_at));
+}
 
 const DAY_TITLE_PATTERN = 'EEEE, dd/MM';
 

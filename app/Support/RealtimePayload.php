@@ -105,6 +105,7 @@ final class RealtimePayload
         return [
             'id' => $note->id,
             'content' => $note->content,
+            'starts_at' => $note->starts_at?->toIso8601String(),
             'due_at' => $note->due_at?->toIso8601String(),
             'all_day' => $note->all_day,
             'conversation_id' => $note->conversation?->display_id,

@@ -11,6 +11,8 @@ export interface NoteSource {
 export interface NotebookNote {
     id: number;
     content: string;
+    // Có giá trị thì ghi chú là một khoảng thời gian, kết thúc ở due_at.
+    starts_at: string | null;
     due_at: string | null;
     all_day: boolean;
     completed_at: string | null;
@@ -20,6 +22,7 @@ export interface NotebookNote {
 
 export interface NoteChanges {
     content?: string;
+    starts_at?: string | null;
     due_at?: string | null;
     all_day?: boolean;
     pinned?: boolean;

@@ -4,7 +4,7 @@ import type { NotebookNote } from './api';
 import { noteTime } from './notebookCalendar';
 import { noteTone } from './noteTone';
 
-// Một ghi chú trên lịch: thẻ nền nhạt theo màu kênh, kênh + nội dung bên trái, giờ bên phải.
+// Một ghi chú trên lịch: thẻ màu đặc theo kênh, kênh + nội dung bên trái, giờ bên phải.
 // `filled`: khối trong lưới giờ (Tuần/Ngày), phủ hết ô nửa giờ của nó.
 export default function NoteChip({ note, onOpen, filled = false }: { note: NotebookNote; onOpen: (note: NotebookNote) => void; filled?: boolean }) {
     const time = noteTime(note);
@@ -15,8 +15,8 @@ export default function NoteChip({ note, onOpen, filled = false }: { note: Noteb
             type="button"
             title={note.content}
             className={[
-                'flex min-w-0 items-center gap-1.5 rounded-md border border-solid px-1.5 text-start text-xs font-medium transition-colors',
-                filled ? 'size-full' : 'h-6 flex-none',
+                'flex min-w-0 items-center gap-1.5 rounded-md px-1.5 text-start text-xs font-semibold transition-[filter] hover:brightness-110',
+                filled ? 'size-full items-start py-1' : 'h-6 flex-none',
                 noteTone(note).chip,
                 done ? 'opacity-60' : '',
             ].join(' ')}

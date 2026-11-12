@@ -13,6 +13,7 @@ import NoteDialog from './NoteDialog';
 import type { NoteDialogTarget } from './NoteDialog';
 import NotebookAgenda from './NotebookAgenda';
 import NotebookMonth from './NotebookMonth';
+import NotebookGantt from './NotebookGantt';
 import NotebookTimeGrid from './NotebookTimeGrid';
 import { dayKey, noteSourceUrl, notesByDay, stepAnchor, viewRange, viewTitle, visibleDays } from './notebookCalendar';
 import type { NotebookView } from './notebookCalendar';
@@ -22,6 +23,7 @@ const STEP_LABELS: Record<NotebookView, [string, string]> = {
     list: ['NOTEBOOK.PREVIOUS_MONTH', 'NOTEBOOK.NEXT_MONTH'],
     week: ['NOTEBOOK.PREVIOUS_WEEK', 'NOTEBOOK.NEXT_WEEK'],
     day: ['NOTEBOOK.PREVIOUS_DAY', 'NOTEBOOK.NEXT_DAY'],
+    gantt: ['NOTEBOOK.PREVIOUS_MONTH', 'NOTEBOOK.NEXT_MONTH'],
 };
 
 const NEW_NOTE_HOUR = 9;
@@ -70,6 +72,7 @@ export default function NotebookIndex() {
         { value: 'month', label: t('NOTEBOOK.VIEW_MONTH') },
         { value: 'week', label: t('NOTEBOOK.VIEW_WEEK') },
         { value: 'day', label: t('NOTEBOOK.VIEW_DAY') },
+        { value: 'gantt', label: t('NOTEBOOK.VIEW_GANTT') },
         { value: 'list', label: t('NOTEBOOK.VIEW_LIST') },
     ];
     const [previousLabel, nextLabel] = STEP_LABELS[view];
@@ -88,7 +91,9 @@ export default function NotebookIndex() {
                     <Button icon="i-lucide-plus" label={t('NOTEBOOK.CREATE')} className="max-md:hidden" onClick={() => createOn(selectedDay)} />
                 </header>
 
-                {view === 'week' || view === 'day' ? (
+                {view === 'gantt' ? (
+                    <NotebookGantt month={selectedDay} notes={datedNotes} onOpenNote={openNote} />
+                ) : view === 'week' || view === 'day' ? (
                     <NotebookTimeGrid
                         days={visibleDays(view, selectedDay)}
                         byDay={byDay}

@@ -23,12 +23,13 @@ class Note extends Model
     protected $fillable = [
         'account_id', 'contact_id', 'user_id', 'content',
         'conversation_id', 'message_id', 'message_created_at',
-        'due_at', 'all_day', 'completed_at', 'pinned_at', 'reminded_at',
+        'starts_at', 'due_at', 'all_day', 'completed_at', 'pinned_at', 'reminded_at',
     ];
 
     protected function casts(): array
     {
         return [
+            'starts_at' => 'datetime',
             'due_at' => 'datetime',
             'all_day' => 'boolean',
             'completed_at' => 'datetime',

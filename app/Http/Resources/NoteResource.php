@@ -19,6 +19,7 @@ class NoteResource extends JsonResource
             'content' => $this->content,
             'account_id' => $this->account_id,
             'contact_id' => $this->contact_id,
+            'starts_at' => $this->starts_at?->toIso8601String(),
             'due_at' => $this->due_at?->toIso8601String(),
             'all_day' => $this->all_day,
             'completed_at' => $this->completed_at?->toIso8601String(),

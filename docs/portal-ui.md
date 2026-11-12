@@ -45,9 +45,12 @@ Không chép giá trị RGB vào component. Theme sáng/tối tiếp tục dùng
 | `--surface-panel` | `#FFFFFF` | `#1C1D20` |
 | `--teal-9` | `#12A594` | `#12A594` |
 | `--ruby-9` | `#E54666` | `#E54666` |
+| `--green-9`, `--cyan-9`, `--orange-9`, `--pink-9` | `#30A46C`, `#00A2C7`, `#F76B15`, `#D6409F` | như sáng |
 | `--amber-9` | `#FFC53D` | `#FFC53D` |
 
 Từ 27/10/2026: nền `n-brand` đổi sang `#086DE0` để chữ trắng đạt 4.91:1 (cũ `#2781F6` chỉ 3.78:1); `text-n-brand` đi theo `--blue-11` (`#086DE0` sáng, `#7EB6FF` tối) qua `textColor` trong `tailwind.config.js`, nên chữ brand đọc được trên cả hai nền.
+
+Từ 12/11/2026 có thêm bốn tông tươi chỉ ở bậc 9 (`n-green-9`, `n-cyan-9`, `n-orange-9`, `n-pink-9`) cho nền đặc của ghi chú trên lịch Sổ tay, cạnh `n-blue-9`, `n-teal-9`, `n-ruby-9`, `n-amber-9`.
 
 Bảng này là bản đọc nguồn ngày 22/10/2026 để đối chiếu, không phải bảng hằng số mới cho component. Khi thay đổi màu, sửa biến CSS nguồn; giao diện chỉ dùng class/token ngữ nghĩa.
 

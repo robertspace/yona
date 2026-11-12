@@ -5,7 +5,7 @@ import { formatInLocale } from 'shared/helpers/timeHelper';
 import { t } from '../../i18n';
 import type { NotebookNote } from './api';
 import NoteChip from './NoteChip';
-import { dayKey, isToday, lunarDayLabel, weekdayLabel } from './notebookCalendar';
+import { dayKey, isToday, lunarDayLabel, noteStart, spansDays, weekdayLabel } from './notebookCalendar';
 
 const HOURS_IN_DAY = 24;
 // Chiều cao một giờ theo px; ghi chú chỉ có mốc, không có thời lượng, nên chiếm nửa giờ.
@@ -22,11 +22,21 @@ const STICKY_GUTTER = 'sticky start-0 z-10 bg-n-surface-panel';
 const minutesOfDay = (at: Date) => at.getHours() * 60 + at.getMinutes();
 const topOf = (minutes: number) => (minutes / 60) * HOUR_HEIGHT_PX;
 
-// Ghi chú cùng nửa giờ đứng cạnh nhau, chia đều bề ngang cột.
+const isWholeDay = (note: NotebookNote) => note.all_day || spansDays(note);
+
+// Khối trong lưới giờ: từ giờ bắt đầu tới giờ kết thúc; một mốc thì cao nửa giờ.
+function blockOf(note: NotebookNote): { top: number; height: number } {
+    const startMinutes = minutesOfDay(noteStart(note));
+    const endMinutes = note.starts_at ? minutesOfDay(new Date(note.due_at!)) : startMinutes + NOTE_SLOT_MINUTES;
+
+    return { top: topOf(startMinutes), height: topOf(Math.max(endMinutes - startMinutes, NOTE_SLOT_MINUTES)) };
+}
+
+// Ghi chú bắt đầu cùng nửa giờ đứng cạnh nhau, chia đều bề ngang cột.
 function placeTimedNotes(notes: NotebookNote[]): Array<{ note: NotebookNote; column: number; columns: number }> {
     const bySlot = new Map<number, NotebookNote[]>();
     notes.forEach(note => {
-        const slot = Math.floor(minutesOfDay(new Date(note.due_at!)) / NOTE_SLOT_MINUTES);
+        const slot = Math.floor(minutesOfDay(noteStart(note)) / NOTE_SLOT_MINUTES);
         bySlot.set(slot, [...(bySlot.get(slot) ?? []), note]);
     });
 
@@ -130,7 +140,7 @@ export default function NotebookTimeGrid({
                         onClick={() => onCreateAt(startOfDay(day), true)}
                     >
                         {(byDay.get(dayKey(day)) ?? [])
-                            .filter(note => note.all_day)
+                            .filter(isWholeDay)
                             .map(note => (
                                 <NoteChip key={note.id} note={note} onOpen={onOpenNote} />
                             ))}
@@ -163,13 +173,12 @@ export default function NotebookTimeGrid({
                                     onClick={() => onCreateAt(setHours(startOfDay(day), hour), false)}
                                 />
                             ))}
-                            {placeTimedNotes((byDay.get(dayKey(day)) ?? []).filter(note => !note.all_day && note.due_at)).map(({ note, column, columns: count }) => (
+                            {placeTimedNotes((byDay.get(dayKey(day)) ?? []).filter(note => !isWholeDay(note))).map(({ note, column, columns: count }) => (
                                 <div
                                     key={note.id}
-                                    className="absolute z-[5] px-0.5"
+                                    className="absolute z-[5] px-0.5 py-px"
                                     style={{
-                                        top: topOf(minutesOfDay(new Date(note.due_at!))),
-                                        height: (NOTE_SLOT_MINUTES / 60) * HOUR_HEIGHT_PX,
+                                        ...blockOf(note),
                                         left: `${(column / count) * 100}%`,
                                         width: `${100 / count}%`,
                                     }}

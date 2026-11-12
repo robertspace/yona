@@ -53,6 +53,9 @@ export default function NoteDialog({
     const [content, setContent] = useState(editing?.content ?? (target.kind === 'new' ? target.content ?? '' : ''));
     const [allDay, setAllDay] = useState(initialAllDay);
     const [dueValue, setDueValue] = useState(initialDue ? toInputValue(initialDue, initialAllDay) : '');
+    // Ô "Bắt đầu" chỉ hiện khi ghi chú đã có khoảng thời gian hoặc người dùng mở nó ra.
+    const [startValue, setStartValue] = useState(editing?.starts_at ? toInputValue(new Date(editing.starts_at), initialAllDay) : '');
+    const [showsStart, setShowsStart] = useState(Boolean(editing?.starts_at));
     const [pinned, setPinned] = useState(Boolean(editing?.pinned_at));
     const [completed, setCompleted] = useState(Boolean(editing?.completed_at));
     const [saving, setSaving] = useState(false);
@@ -62,11 +65,25 @@ export default function NoteDialog({
         dialogRef.current?.open();
     }, []);
 
+    const startAt = showsStart ? dueAtOf(startValue, allDay) : null;
+    const dueAt = dueAtOf(dueValue, allDay);
+    const isRangeReversed = Boolean(startAt && dueAt && startAt >= dueAt);
+
     const toggleAllDay = () => {
         const next = !allDay;
-        const current = dueValue ? new Date(allDay ? `${dueValue}T09:00` : dueValue) : null;
+        const convert = (value: string) => {
+            const current = value ? new Date(allDay ? `${value}T09:00` : value) : null;
+
+            return current && !Number.isNaN(current.getTime()) ? toInputValue(current, next) : value;
+        };
         setAllDay(next);
-        if (current && !Number.isNaN(current.getTime())) setDueValue(toInputValue(current, next));
+        setDueValue(convert);
+        setStartValue(convert);
+    };
+
+    const removeStart = () => {
+        setShowsStart(false);
+        setStartValue('');
     };
 
     const save = async () => {
@@ -74,7 +91,8 @@ export default function NoteDialog({
         if (!trimmed) return;
         const changes: NoteChanges & { content: string } = {
             content: trimmed,
-            due_at: dueAtOf(dueValue, allDay),
+            starts_at: dueAt ? startAt : null,
+            due_at: dueAt,
             all_day: allDay && Boolean(dueValue),
             ...(canPin ? { pinned } : {}),
             ...(editing ? { completed } : {}),
@@ -114,7 +132,7 @@ export default function NoteDialog({
             title={editing ? t('NOTEBOOK.EDIT_TITLE') : t('NOTEBOOK.NEW_TITLE')}
             width="md"
             confirmButtonLabel={t('NOTEBOOK.SAVE')}
-            disableConfirmButton={!content.trim()}
+            disableConfirmButton={!content.trim() || isRangeReversed}
             isLoading={saving}
             onConfirm={() => void save()}
             onClose={onClose}
@@ -152,11 +170,26 @@ export default function NoteDialog({
                 />
 
                 <div className="flex flex-col gap-2">
-                    <span className="text-sm font-medium text-n-slate-12">{t('NOTEBOOK.DUE')}</span>
+                    {showsStart ? (
+                        <>
+                            <span className="text-sm font-medium text-n-slate-12">{t('NOTEBOOK.STARTS')}</span>
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type={allDay ? 'date' : 'datetime-local'}
+                                    aria-label={t('NOTEBOOK.STARTS')}
+                                    value={startValue}
+                                    className="field-base !mb-0 h-10 max-md:h-11 min-w-0 flex-1"
+                                    onChange={event => setStartValue(event.target.value)}
+                                />
+                                <Button type="button" sm slate ghost icon="i-lucide-x" title={t('NOTEBOOK.REMOVE_START')} aria-label={t('NOTEBOOK.REMOVE_START')} onClick={removeStart} />
+                            </div>
+                        </>
+                    ) : null}
+                    <span className="text-sm font-medium text-n-slate-12">{showsStart ? t('NOTEBOOK.ENDS') : t('NOTEBOOK.DUE')}</span>
                     <div className="flex items-center gap-2">
                         <input
                             type={allDay ? 'date' : 'datetime-local'}
-                            aria-label={t('NOTEBOOK.DUE')}
+                            aria-label={showsStart ? t('NOTEBOOK.ENDS') : t('NOTEBOOK.DUE')}
                             value={dueValue}
                             className="field-base !mb-0 h-10 max-md:h-11 min-w-0 flex-1"
                             onChange={event => setDueValue(event.target.value)}
@@ -165,10 +198,16 @@ export default function NoteDialog({
                             <Button type="button" sm slate ghost icon="i-lucide-x" title={t('NOTEBOOK.CLEAR_DUE')} aria-label={t('NOTEBOOK.CLEAR_DUE')} onClick={() => setDueValue('')} />
                         ) : null}
                     </div>
-                    <label className="flex min-h-11 items-center gap-2 text-sm text-n-slate-12">
-                        <Checkbox checked={allDay} onChange={toggleAllDay} />
-                        {t('NOTEBOOK.ALL_DAY')}
-                    </label>
+                    {isRangeReversed ? <p className="mb-0 text-xs text-n-ruby-11">{t('NOTEBOOK.RANGE_REVERSED')}</p> : null}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="flex min-h-11 items-center gap-2 text-sm text-n-slate-12">
+                            <Checkbox checked={allDay} onChange={toggleAllDay} />
+                            {t('NOTEBOOK.ALL_DAY')}
+                        </label>
+                        {!showsStart && dueValue ? (
+                            <Button type="button" sm link icon="i-lucide-plus" label={t('NOTEBOOK.ADD_START')} onClick={() => setShowsStart(true)} />
+                        ) : null}
+                    </div>
                 </div>
 
                 {canPin || editing ? (

@@ -85,6 +85,7 @@ class NotebookNotesController extends Controller
     private function noteRules(): array
     {
         return [
+            'starts_at' => ['sometimes', 'nullable', 'date'],
             'due_at' => ['sometimes', 'nullable', 'date'],
             'all_day' => ['sometimes', 'boolean'],
             'pinned' => ['sometimes', 'boolean'],
@@ -99,8 +100,10 @@ class NotebookNotesController extends Controller
     {
         $attributes = array_intersect_key($validated, array_flip(['content', 'all_day', 'pinned', 'completed']));
 
-        if (array_key_exists('due_at', $validated)) {
-            $attributes['due_at'] = $validated['due_at'] === null ? null : $this->moment($validated['due_at']);
+        foreach (['starts_at', 'due_at'] as $moment) {
+            if (array_key_exists($moment, $validated)) {
+                $attributes[$moment] = $validated[$moment] === null ? null : $this->moment($validated[$moment]);
+            }
         }
 
         return $attributes;

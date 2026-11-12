@@ -30,8 +30,10 @@ final class Notebook
     public function between(Account $account, User $user, CarbonInterface $from, CarbonInterface $to): Collection
     {
         return $this->of($account, $user)
-            ->whereBetween('due_at', [$from, $to])
-            ->orderBy('due_at')
+            // Ghi chú có khoảng thời gian hiện ở mọi ngày nó đi qua, không chỉ ngày kết thúc.
+            ->where('due_at', '>=', $from)
+            ->whereRaw('COALESCE(starts_at, due_at) < ?', [$to])
+            ->orderByRaw('COALESCE(starts_at, due_at)')
             ->orderBy('id')
             ->get();
     }
@@ -62,7 +64,7 @@ final class Notebook
         return $this->of($account, $user)->findOrFail($noteId);
     }
 
-    /** @param  array{content: string, due_at?: ?CarbonInterface, all_day?: bool, pinned?: bool}  $attributes */
+    /** @param  array{content: string, starts_at?: ?CarbonInterface, due_at?: ?CarbonInterface, all_day?: bool, pinned?: bool}  $attributes */
     public function write(Account $account, User $user, array $attributes, ?Conversation $conversation = null, ?Message $message = null): Note
     {
         $note = new Note([
@@ -78,7 +80,7 @@ final class Notebook
         return $this->apply($note, $attributes);
     }
 
-    /** @param  array{content?: string, due_at?: ?CarbonInterface, all_day?: bool, pinned?: bool, completed?: bool}  $attributes */
+    /** @param  array{content?: string, starts_at?: ?CarbonInterface, due_at?: ?CarbonInterface, all_day?: bool, pinned?: bool, completed?: bool}  $attributes */
     public function revise(Note $note, array $attributes): Note
     {
         return $this->apply($note, $attributes);
@@ -93,7 +95,7 @@ final class Notebook
     /** @param  array<string, mixed>  $attributes */
     private function apply(Note $note, array $attributes): Note
     {
-        $note->fill(array_intersect_key($attributes, array_flip(['content', 'due_at', 'all_day'])));
+        $note->fill(array_intersect_key($attributes, array_flip(['content', 'starts_at', 'due_at', 'all_day'])));
 
         // Ghim là ghim trong một hội thoại: ghi chú tự viết không có chỗ để ghim.
         if (array_key_exists('pinned', $attributes)) {
@@ -108,8 +110,13 @@ final class Notebook
             $note->all_day = false;
         }
 
+        // Khoảng thời gian cần cả hai đầu và đi xuôi; không thì ghi chú chỉ là một mốc.
+        if ($note->due_at === null || ($note->starts_at !== null && $note->starts_at->gte($note->due_at))) {
+            $note->starts_at = null;
+        }
+
         // Đổi giờ hẹn là một lời hẹn mới: nhắc lại theo giờ mới.
-        if ($note->isDirty(['due_at', 'all_day'])) {
+        if ($note->isDirty(['starts_at', 'due_at', 'all_day'])) {
             $note->reminded_at = null;
         }
 

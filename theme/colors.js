@@ -195,6 +195,22 @@ export const colors = {
       12: 'rgb(var(--teal-12) / <alpha-value>)',
     },
 
+    green: {
+      9: 'rgb(var(--green-9) / <alpha-value>)',
+    },
+
+    cyan: {
+      9: 'rgb(var(--cyan-9) / <alpha-value>)',
+    },
+
+    orange: {
+      9: 'rgb(var(--orange-9) / <alpha-value>)',
+    },
+
+    pink: {
+      9: 'rgb(var(--pink-9) / <alpha-value>)',
+    },
+
     gray: {
       1: 'rgb(var(--gray-1) / <alpha-value>)',
       2: 'rgb(var(--gray-2) / <alpha-value>)',
