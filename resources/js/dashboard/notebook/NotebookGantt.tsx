@@ -5,6 +5,7 @@ import { t } from '../../i18n';
 import type { NotebookNote } from './api';
 import { dayKey, isToday, lunarDayLabel, monthDays, noteStart, weekdayLabel } from './notebookCalendar';
 import { WRAPPING_TEXT } from './NoteChip';
+import { DoneMark, DoneOverlay } from './DoneMark';
 import NotePreview from './NotePreview';
 import { noteTone } from './noteTone';
 
@@ -71,7 +72,7 @@ function GanttMark({
     const barLeft = offset * DAY_WIDTH_REM + 0.125;
     const barWidth = length * DAY_WIDTH_REM - 0.25;
     const markEnd = isMilestone ? (offset + 0.5) * DAY_WIDTH_REM + 0.4375 : barLeft + barWidth;
-    const label = <span className={`whitespace-nowrap ${done ? 'line-through' : ''}`}>{note.content}</span>;
+    const label = <span className="whitespace-nowrap">{note.content}</span>;
 
     return (
         <>
@@ -80,7 +81,7 @@ function GanttMark({
                     <button
                         type="button"
                         aria-label={note.content}
-                        className={`size-3.5 rounded-full p-0 ring-2 ring-n-surface-panel hover:brightness-110 ${tone.dot} ${done ? 'opacity-50' : ''}`}
+                        className={`relative size-3.5 rounded-full p-0 ring-2 ring-n-surface-panel hover:brightness-110 ${tone.dot}`}
                     />
                 </NotePreview>
             ) : (
@@ -89,9 +90,10 @@ function GanttMark({
                         ref={barRef}
                         type="button"
                         aria-label={note.content}
-                        className={`flex size-full items-center overflow-hidden rounded-md px-2 text-xs font-semibold hover:brightness-110 ${tone.chip} ${done ? 'opacity-50' : ''}`}
+                        className={`relative flex size-full items-center overflow-hidden rounded-md px-2 text-xs font-semibold hover:brightness-110 ${tone.chip}`}
                     >
                         {labelInside ? <span ref={labelRef}>{label}</span> : null}
+                        {done ? <DoneOverlay /> : null}
                     </button>
                 </NotePreview>
             )}
@@ -169,7 +171,8 @@ export default function NotebookGantt({ month, notes }: { month: Date; notes: No
                             <NotePreview note={note} className={`flex ${ROW_HEIGHT_CLASS} min-w-0 border-b border-e border-n-weak ${STICKY_TASK_COLUMN}`}>
                                 <button type="button" className="flex w-full min-w-0 items-start gap-2 px-3 py-2 text-start text-sm leading-5 hover:bg-n-surface-hover">
                                     <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${tone.dot}`} />
-                                    <span className={`${WRAPPING_TEXT} ${done ? 'text-n-slate-10 line-through' : 'text-n-slate-12'}`}>{note.content}</span>
+                                    {done ? <DoneMark className="mt-0.5" /> : null}
+                                    <span className={`${WRAPPING_TEXT} ${done ? 'text-n-slate-11' : 'text-n-slate-12'}`}>{note.content}</span>
                                 </button>
                             </NotePreview>
                             <div className={`relative ${ROW_HEIGHT_CLASS} border-b border-n-weak`}>

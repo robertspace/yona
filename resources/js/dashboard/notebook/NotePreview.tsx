@@ -2,15 +2,16 @@ import { createContext, useContext } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
 import Button from 'dashboard/components-next/button/Button';
-import Checkbox from 'dashboard/components-next/checkbox/Checkbox';
+import ConfirmButton from 'dashboard/components-next/button/ConfirmButton';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon';
 import Icon from 'dashboard/components-next/icon/Icon';
 import Popover from 'dashboard/components-next/popover/Popover';
 import { useAlert } from 'dashboard/composables/useAlert';
 import { t } from '../../i18n';
-import { announceNotesChanged, updateNote } from './api';
+import { announceNotesChanged, deleteNote, updateNote } from './api';
 import type { NotebookNote } from './api';
 import { WRAPPING_TEXT } from './NoteChip';
+import { DoneMark } from './DoneMark';
 import NoteSourceLine from './NoteSourceLine';
 import { dayTitle, noteStart, noteTime, spansDays } from './notebookCalendar';
 import { noteTone } from './noteTone';
@@ -50,8 +51,12 @@ function splitContent(content: string): { title: string; details: string } {
     return { title, details: rest.join('\n').trim() };
 }
 
-// Thẻ xem nhanh: ô tích xong + tiêu đề, ghi chú thêm và nguồn chữ nhạt, viên ngày giờ;
-// chân thẻ: Sửa bên trái, kênh nguồn ở giữa, nút tròn màu kênh mở tin gốc (không có tin gốc thì là Sửa).
+// Thẻ xem nhanh: chấm màu kênh (đã xong thì dấu tích) + tiêu đề, ghi chú thêm và nguồn chữ nhạt, viên ngày giờ và kênh;
+// chân thẻ là các thao tác hay dùng, có chữ và màu riêng: Xong (xanh ngọc), Sửa (xanh dương),
+// Xoá (đỏ, bấm hai lần để chắc), Mở tin gốc (màu kênh).
+// Chân thẻ: Xong, Sửa, Xoá rộng bằng nhau trên một hàng, Mở tin gốc trải hết hàng dưới; điện thoại cao 44px.
+const TOUCH_BUTTON = 'w-full max-md:!h-11';
+
 function PreviewCard({ note, hide }: { note: NotebookNote; hide: () => void }) {
     const { accountId, editNote, openSource } = useNotebookActions();
     const done = Boolean(note.completed_at);
@@ -71,16 +76,22 @@ function PreviewCard({ note, hide }: { note: NotebookNote; hide: () => void }) {
         hide();
         editNote(note);
     };
-    const primaryAction = note.source
-        ? { icon: 'i-lucide-arrow-up-right', label: t('NOTEBOOK.OPEN_SOURCE'), run: () => (hide(), openSource(note)) }
-        : { icon: 'i-lucide-pencil', label: t('NOTEBOOK.EDIT'), run: edit };
+    const remove = () => {
+        deleteNote(accountId, note.id)
+            .then(() => {
+                announceNotesChanged();
+                useAlert(t('NOTEBOOK.DELETED'));
+                hide();
+            })
+            .catch(() => useAlert(t('NOTEBOOK.SAVE_FAILED')));
+    };
 
     return (
-        <div className="flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-4 p-4 max-md:w-full">
+        <div className="flex w-[min(25rem,calc(100vw-2rem))] flex-col gap-4 p-4 max-md:w-full">
             <div className="flex items-start gap-3">
-                <Checkbox checked={done} title={t(done ? 'NOTEBOOK.UNDO_DONE' : 'NOTEBOOK.MARK_DONE')} className="mt-1 shrink-0" onChange={toggleDone} />
+                {done ? <DoneMark className="mt-1" /> : <span aria-hidden className={`mt-2 size-2.5 shrink-0 rounded-full ${tone.dot}`} />}
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
-                    <p className={`m-0 whitespace-pre-wrap break-words text-base font-semibold leading-6 ${done ? 'text-n-slate-10 line-through' : 'text-n-slate-12'}`}>{title}</p>
+                    <p className="m-0 whitespace-pre-wrap break-words text-base font-semibold leading-6 text-n-slate-12">{title}</p>
                     {details ? <p className="m-0 whitespace-pre-wrap break-words text-sm text-n-slate-11">{details}</p> : null}
                     {note.source ? <NoteSourceLine source={note.source} /> : null}
                 </div>
@@ -92,6 +103,12 @@ function PreviewCard({ note, hide }: { note: NotebookNote; hide: () => void }) {
                         <Icon icon="i-lucide-calendar" className="size-3.5 shrink-0 text-n-slate-11" />
                         {when}
                     </span>
+                    {note.source?.inbox ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-n-surface-field px-3 py-1 text-xs font-medium text-n-slate-12">
+                            <ChannelIcon inbox={note.source.inbox} className="size-3.5 shrink-0" />
+                            <span className={WRAPPING_TEXT}>{note.source.inbox.name}</span>
+                        </span>
+                    ) : null}
                     {note.pinned_at ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-n-surface-field px-3 py-1 text-xs font-medium text-n-slate-12">
                             <Icon icon="i-lucide-pin" className="size-3.5 shrink-0 text-n-slate-11" />
@@ -101,27 +118,23 @@ function PreviewCard({ note, hide }: { note: NotebookNote; hide: () => void }) {
                 </div>
             ) : null}
 
-            <div className="flex items-center gap-2">
-                <Button type="button" sm slate ghost icon="i-lucide-pencil" title={t('NOTEBOOK.EDIT')} aria-label={t('NOTEBOOK.EDIT')} onClick={edit} />
-                <span className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-sm font-medium text-n-slate-12">
-                    {note.source?.inbox ? (
-                        <>
-                            <ChannelIcon inbox={note.source.inbox} className="size-4 shrink-0" />
-                            <span className={WRAPPING_TEXT}>{note.source.inbox.name}</span>
-                        </>
-                    ) : (
-                        <span className="text-n-slate-11">{t('NOTEBOOK.HANDWRITTEN')}</span>
-                    )}
-                </span>
-                <button
-                    type="button"
-                    title={primaryAction.label}
-                    aria-label={primaryAction.label}
-                    className={`grid size-10 shrink-0 place-content-center rounded-full p-0 shadow-sm hover:brightness-110 ${tone.chip}`}
-                    onClick={primaryAction.run}
-                >
-                    <Icon icon={primaryAction.icon} className="size-5" />
-                </button>
+            <div className="grid grid-cols-3 gap-2 border-t border-n-weak pt-3">
+                <Button type="button" sm teal faded icon={done ? 'i-lucide-rotate-ccw' : 'i-lucide-check'} label={t(done ? 'NOTEBOOK.UNDO_DONE' : 'NOTEBOOK.DONE_SHORT')} className={TOUCH_BUTTON} onClick={toggleDone} />
+                <Button type="button" sm blue faded icon="i-lucide-pencil" label={t('NOTEBOOK.EDIT')} className={TOUCH_BUTTON} onClick={edit} />
+                <ConfirmButton variant="faded" color="ruby" confirmColor="ruby" icon="i-lucide-trash-2" label={t('NOTEBOOK.DELETE_SHORT')} confirmLabel={t('NOTEBOOK.CONFIRM_DELETE')} className={`md:!h-8 ${TOUCH_BUTTON}`} onClick={remove} />
+                {note.source ? (
+                    <button
+                        type="button"
+                        className={`col-span-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:brightness-110 ${TOUCH_BUTTON} ${tone.chip}`}
+                        onClick={() => {
+                            hide();
+                            openSource(note);
+                        }}
+                    >
+                        <Icon icon="i-lucide-arrow-up-right" className="size-4" />
+                        {t('NOTEBOOK.OPEN_SOURCE')}
+                    </button>
+                ) : null}
             </div>
         </div>
     );

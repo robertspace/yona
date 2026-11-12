@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon';
 import Icon from 'dashboard/components-next/icon/Icon';
 import type { NotebookNote } from './api';
+import { DoneOverlay } from './DoneMark';
 import NotePreview from './NotePreview';
 import { noteStart, noteTime } from './notebookCalendar';
 import { noteTone } from './noteTone';
@@ -33,16 +34,16 @@ function useIsWideEnough(ref: React.RefObject<HTMLElement | null>): boolean {
 }
 
 // Logo nền tảng là huy hiệu: chấm tròn trắng có bóng gắn ở góc trên phải thẻ, như huy hiệu thông báo.
-// Chỉ dòng chữ đầu chừa chỗ cho huy hiệu (khoảng đệm nổi bên phải), các dòng sau dùng hết bề ngang.
-// Khối lưới giờ đặt huy hiệu bên trong góc để không đè sang cột bên cạnh.
+// Huy hiệu luôn lồi ra ngoài góc thẻ (cột lưới giờ chừa sẵn lề phải cho nó). Chỉ dòng chữ đầu chừa chỗ
+// cho huy hiệu (khoảng đệm nổi bên phải), các dòng sau dùng hết bề ngang.
 const BADGE_PX = 18;
 const BADGE_LOGO_PX = 12;
 
-function PlatformBadge({ inbox, inset }: { inbox: NonNullable<NonNullable<NotebookNote['source']>['inbox']>; inset: boolean }) {
+function PlatformBadge({ inbox, raised }: { inbox: NonNullable<NonNullable<NotebookNote['source']>['inbox']>; raised: boolean }) {
     return (
         <span
             aria-hidden
-            className={`pointer-events-none absolute z-[1] grid place-content-center rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.2)] ${inset ? 'end-0.5 top-0.5' : '-end-1 top-0'}`}
+            className={`pointer-events-none absolute z-[1] grid place-content-center rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.2)] -end-1 ${raised ? '-top-1.5' : 'top-0'}`}
             style={{ width: BADGE_PX, height: BADGE_PX }}
         >
             <span className="flex" style={{ width: BADGE_LOGO_PX, height: BADGE_LOGO_PX }}>
@@ -63,7 +64,6 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
     const chipRef = useRef<HTMLButtonElement>(null);
     const isWide = useIsWideEnough(chipRef);
     const startClock = note.due_at && !note.all_day ? formatInLocale(noteStart(note), 'h:mm a') : null;
-    const doneText = done ? 'line-through' : '';
     const badgeRoom = inbox ? <span aria-hidden className="float-right ms-1 h-3 w-3" /> : null;
     const pin = !inbox && note.pinned_at ? <Icon icon="i-lucide-pin" className="me-1 inline-block size-3 align-[-2px]" /> : null;
 
@@ -74,7 +74,7 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
         <span className="block min-w-0">
             {badgeRoom}
             {time ? <span className="block font-bold tabular-nums">{time}</span> : null}
-            <span className={`block ${WRAPPING_TEXT} text-[0.8125rem] font-semibold leading-[1.125rem] ${doneText}`}>
+            <span className={`block ${WRAPPING_TEXT} text-[0.8125rem] font-semibold leading-[1.125rem]`}>
                 {pin}
                 {note.content}
             </span>
@@ -84,7 +84,7 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
             {badgeRoom}
             {pin}
             {time ? <span className="me-1 font-bold tabular-nums">{startClock}</span> : null}
-            <span className={`font-semibold ${doneText}`}>{note.content}</span>
+            <span className="font-semibold">{note.content}</span>
         </span>
     );
 
@@ -99,12 +99,13 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
                         'relative flex w-full min-w-0 overflow-hidden rounded-lg px-2 text-start text-xs leading-4 transition-[filter] hover:brightness-110',
                         filled ? 'flex-1 flex-col py-1' : 'min-h-[1.625rem] flex-none items-center py-1',
                         tone.chip,
-                        done ? 'opacity-60' : '',
                     ].join(' ')}
                 >
                     {body}
+                    {done ? <DoneOverlay /> : null}
                 </button>
-                {inbox ? <PlatformBadge inbox={inbox} inset={filled} /> : null}
+                {/* Thẻ một dòng có khoảng đệm phía trên cho huy hiệu; khối lưới giờ thì huy hiệu nhô lên trên mép khối. */}
+                {inbox ? <PlatformBadge inbox={inbox} raised={filled} /> : null}
             </span>
         </NotePreview>
     );
