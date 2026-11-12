@@ -10,7 +10,7 @@ import { t } from '../../i18n';
 import { fetchNotesBetween, fetchUndatedNotes, onNotesChanged } from './api';
 import type { NotebookNote } from './api';
 import NoteDialog from './NoteDialog';
-import { NotebookActionsProvider } from './NotePreview';
+import { NotebookActionsProvider, isClosingPreviewClick } from './NotePreview';
 import type { NoteDialogTarget } from './NoteDialog';
 import NotebookAgenda from './NotebookAgenda';
 import NotebookMonth from './NotebookMonth';
@@ -61,8 +61,15 @@ export default function NotebookIndex() {
         setView('day');
     };
 
-    const createOn = (day: Date) => setDialogTarget({ kind: 'new', dueAt: setHours(startOfDay(day), NEW_NOTE_HOUR), allDay: true });
-    const createAt = (at: Date, allDay: boolean) => setDialogTarget({ kind: 'new', dueAt: allDay ? setHours(at, NEW_NOTE_HOUR) : at, allDay });
+    // Cú bấm vừa dùng để đóng thẻ xem nhanh chỉ đóng thẻ, không mở hộp tạo ghi chú.
+    const createOn = (day: Date) => {
+        if (isClosingPreviewClick()) return;
+        setDialogTarget({ kind: 'new', dueAt: setHours(startOfDay(day), NEW_NOTE_HOUR), allDay: true });
+    };
+    const createAt = (at: Date, allDay: boolean) => {
+        if (isClosingPreviewClick()) return;
+        setDialogTarget({ kind: 'new', dueAt: allDay ? setHours(at, NEW_NOTE_HOUR) : at, allDay });
+    };
     const openNote = (note: NotebookNote) => setDialogTarget({ kind: 'edit', note });
     const openSource = (note: NotebookNote) => {
         const url = noteSourceUrl(accountId, note);

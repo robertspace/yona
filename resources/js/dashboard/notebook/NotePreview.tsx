@@ -140,6 +140,13 @@ function PreviewCard({ note, hide }: { note: NotebookNote; hide: () => void }) {
     );
 }
 
+// Thẻ xem nhanh đóng ngay khi nhấn chuột ra ngoài, nhưng cú bấm đó vẫn đi xuống ô lịch bên dưới. Lịch hỏi
+// hàm này để cú bấm vừa dùng để đóng thẻ không tạo thêm ghi chú mới.
+const DISMISS_CLICK_WINDOW_MS = 500;
+let previewDismissedAt = 0;
+
+export const isClosingPreviewClick = () => performance.now() - previewDismissedAt < DISMISS_CLICK_WINDOW_MS;
+
 // Bọc một thẻ/thanh trên lịch: bấm vào là hiện thẻ xem nhanh với đủ nội dung và việc làm được.
 // Máy tính nổi cạnh thẻ, điện thoại thành hộp giữa màn (theo Popover dùng chung). Click dừng ở đây,
 // không xuống ô ngày bên dưới (ô ngày bấm vào là tạo ghi chú mới).
@@ -156,7 +163,15 @@ export default function NotePreview({
 }) {
     return (
         <span className={className} style={style} onClick={event => event.stopPropagation()}>
-            <Popover align="start" triggerClassName="flex min-w-0 flex-1" trigger={() => children} content={({ hide }) => <PreviewCard note={note} hide={hide} />} />
+            <Popover
+                align="start"
+                triggerClassName="flex min-w-0 flex-1"
+                onHide={() => {
+                    previewDismissedAt = performance.now();
+                }}
+                trigger={() => children}
+                content={({ hide }) => <PreviewCard note={note} hide={hide} />}
+            />
         </span>
     );
 }
