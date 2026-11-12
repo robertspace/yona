@@ -11,14 +11,21 @@ export interface CutoutOptions {
     cutoutSize: number;
     // Khấc không cao quá tỉ lệ này của thẻ.
     maxCutoutHeightRatio?: number;
+    // Góc trong của khấc (chỗ ôm biểu tượng) vẽ bằng cung tròn bán kính này, và đường nối khấc vào mép
+    // thẻ bo theo `filletRadius`. Không truyền thì giữ hình mặc định (đường cong bậc hai, cùng bán kính).
+    notchCornerRadius?: number;
+    filletRadius?: number;
 }
 
 const HIDDEN_GEOMETRY_STYLE: CSSProperties = { position: 'absolute', width: 0, height: 0, pointerEvents: 'none' };
 
 // Đường viền vẽ cho góc trên phải; các góc khác lật bằng transform.
-function cutoutPath(width: number, height: number, { radius: baseRadius, cutoutSize, maxCutoutHeightRatio = 1 / 3 }: CutoutOptions): string {
+function cutoutPath(width: number, height: number, options: CutoutOptions): string {
+    const { radius: baseRadius, cutoutSize, maxCutoutHeightRatio = 1 / 3, notchCornerRadius } = options;
     const radius = Math.min(baseRadius, width / 4, height / 4);
     const notch = Math.min(cutoutSize, width / 3, height * maxCutoutHeightRatio);
+    if (notchCornerRadius !== undefined) return roundNotchPath(width, height, radius, notch, notchCornerRadius, options.filletRadius ?? radius);
+
     const innerRadius = Math.min(radius, notch / 2);
     const rightRadius = Math.min(radius, notch - innerRadius);
     return [
@@ -29,6 +36,29 @@ function cutoutPath(width: number, height: number, { radius: baseRadius, cutoutS
         `Q ${width - notch} ${notch} ${width - notch + innerRadius} ${notch}`,
         `H ${width - rightRadius}`,
         `Q ${width} ${notch} ${width} ${notch + rightRadius}`,
+        `V ${height - radius}`,
+        `Q ${width} ${height} ${width - radius} ${height}`,
+        `H ${radius}`,
+        `Q 0 ${height} 0 ${height - radius}`,
+        `V ${radius}`,
+        `Q 0 0 ${radius} 0 Z`,
+    ].join(' ');
+}
+
+// Khấc có góc trong là cung tròn: mép trên → bo nối → xuống mép khấc → cung tròn ôm biểu tượng →
+// sang mép dưới khấc → bo nối vào mép phải. Bán kính được thu lại để các đoạn thẳng không âm.
+function roundNotchPath(width: number, height: number, radius: number, notch: number, cornerRadius: number, filletRadius: number): string {
+    const fillet = Math.min(filletRadius, notch / 2);
+    const corner = Math.min(cornerRadius, notch - fillet);
+    const notchLeft = width - notch;
+    return [
+        `M ${radius} 0`,
+        `H ${notchLeft - fillet}`,
+        `Q ${notchLeft} 0 ${notchLeft} ${fillet}`,
+        `V ${notch - corner}`,
+        `A ${corner} ${corner} 0 0 0 ${notchLeft + corner} ${notch}`,
+        `H ${width - fillet}`,
+        `Q ${width} ${notch} ${width} ${notch + fillet}`,
         `V ${height - radius}`,
         `Q ${width} ${height} ${width - radius} ${height}`,
         `H ${radius}`,

@@ -64,11 +64,20 @@ function useTitleFits(
 
 // Thẻ khoét khấc góc mềm ở góc trên trái (cùng hình với thẻ chỉ số bên admin); logo nền tảng là phần tử
 // riêng đứng trên nền trang trong khấc. Khấc chỉ mềm khi phần thẻ dưới khấc đủ chỗ cho hai đường bo
-// (khấc + 2 × bo ≤ chiều cao), nên thẻ một dòng cao 36px; khối lưới giờ thấp hơn mức đó thì không khoét.
+// (khấc + bo nối + bo góc thẻ ≤ chiều cao), nên thẻ một dòng cao 36px; khối lưới giờ thấp hơn thì không khoét.
+// Góc trong của khấc là cung tròn lớn ôm logo.
 const CHIP_RADIUS_PX = 8;
-const NOTCH_PX = 18;
-const MIN_CUTOUT_HEIGHT_PX = NOTCH_PX + 2 * CHIP_RADIUS_PX + 2;
-const CUTOUT = { radius: CHIP_RADIUS_PX, cutoutSize: NOTCH_PX, maxCutoutHeightRatio: 0.5 };
+const NOTCH_PX = 20;
+const NOTCH_CORNER_PX = 12;
+const NOTCH_FILLET_PX = 4;
+const MIN_CUTOUT_HEIGHT_PX = 36;
+const CUTOUT = {
+    radius: CHIP_RADIUS_PX,
+    cutoutSize: NOTCH_PX,
+    maxCutoutHeightRatio: NOTCH_PX / MIN_CUTOUT_HEIGHT_PX,
+    notchCornerRadius: NOTCH_CORNER_PX,
+    filletRadius: NOTCH_FILLET_PX,
+};
 const LOGO_PX = 14;
 // Cao bằng px (không theo cỡ chữ gốc) để luôn đủ chỗ cho khấc.
 const ONE_LINE_HEIGHT_PX = MIN_CUTOUT_HEIGHT_PX;
@@ -86,6 +95,8 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
     const surface = useCutoutSurface<HTMLButtonElement>('top-left', CUTOUT, chipRef);
     const notch = cutoutNotchSize(surface.bounds.width, surface.bounds.height, CUTOUT);
     const hasCutout = Boolean(inbox) && surface.bounds.height >= MIN_CUTOUT_HEIGHT_PX;
+    // Logo nằm trong vùng khấc, lệch về phía tâm cung tròn để không chạm vào thẻ.
+    const logoOffset = Math.max(1, (notch - LOGO_PX) / 2 - 1);
     const { measureRef, timeMeasureRef, fit } = useTitleFits(chipRef, filled, Boolean(pinIcon));
     const startClock = note.due_at && !note.all_day ? formatInLocale(noteStart(note), 'h:mm a') : null;
     const doneText = done ? 'line-through' : '';
@@ -145,7 +156,7 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
                         className={`absolute flex ${hasCutout ? '' : 'rounded-sm bg-white p-px'}`}
                         style={
                             hasCutout
-                                ? { width: LOGO_PX, height: LOGO_PX, top: (notch - LOGO_PX) / 2, left: (notch - LOGO_PX) / 2 }
+                                ? { width: LOGO_PX, height: LOGO_PX, top: logoOffset, left: logoOffset }
                                 : { width: LOGO_PX, height: LOGO_PX, top: 5, left: 5 }
                         }
                     >
