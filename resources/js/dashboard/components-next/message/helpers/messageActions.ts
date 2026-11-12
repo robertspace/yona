@@ -73,7 +73,7 @@ export interface MessageActionDescriptor {
     labelKey: string;
 }
 
-// Thứ tự trong mảng là thứ tự ưu tiên khi người dùng chưa có thói quen; nhóm `danger` luôn cuối, chữ đỏ.
+// Thứ tự trong mảng là thứ tự trong phần "Thêm"; thao tác nhóm `danger` hiện chữ đỏ.
 export const MESSAGE_ACTIONS: readonly MessageActionDescriptor[] = [
     { id: 'reply', group: 'respond', icon: 'i-lucide-reply', labelKey: 'CONVERSATION.MESSAGE_ACTIONS.REPLY' },
     { id: 'copy', group: 'content', icon: 'i-lucide-copy', labelKey: 'CONVERSATION.CONTEXT_MENU.COPY' },
@@ -141,28 +141,21 @@ export function resolveMessageActions({
     };
 }
 
-// Menu chỉ hiện vài thao tác hay dùng nhất của người này; còn lại nằm sau "Thêm" (xoá/thu hồi luôn ở cuối
-// phần đó). Cùng số lần dùng thì giữ thứ tự ưu tiên của MESSAGE_ACTIONS.
-export const PRIMARY_ACTION_COUNT = 4;
+// Menu hiện sẵn các thao tác chính theo đúng thứ tự này; mục nào tin không làm được thì bỏ qua.
+// Các thao tác còn lại nằm sau "Thêm", giữ thứ tự của MESSAGE_ACTIONS.
+export const PRIMARY_ACTION_ORDER: readonly MessageActionId[] = ['reply', 'forward', 'pin', 'delete', 'saveToNotebook'];
 
 export interface RankedMessageActions {
     primary: MessageActionDescriptor[];
     more: MessageActionDescriptor[][];
 }
 
-export function rankMessageActions(flags: MessageActionFlags, usage: Partial<Record<MessageActionId, number>>): RankedMessageActions {
+export function rankMessageActions(flags: MessageActionFlags): RankedMessageActions {
     const visible = MESSAGE_ACTIONS.filter(action => flags[action.id]);
-    const ranked = visible
-        .filter(action => action.group !== 'danger')
-        .map((action, order) => ({ action, order, uses: usage[action.id] ?? 0 }))
-        .sort((first, second) => second.uses - first.uses || first.order - second.order)
-        .map(({ action }) => action);
-    const danger = visible.filter(action => action.group === 'danger');
+    const primary = PRIMARY_ACTION_ORDER.flatMap(id => visible.filter(action => action.id === id));
+    const rest = visible.filter(action => !PRIMARY_ACTION_ORDER.includes(action.id));
 
-    return {
-        primary: ranked.slice(0, PRIMARY_ACTION_COUNT),
-        more: [ranked.slice(PRIMARY_ACTION_COUNT), danger].filter(items => items.length > 0),
-    };
+    return { primary, more: rest.length > 0 ? [rest] : [] };
 }
 
 export function hasAnyMessageAction(flags: MessageActionFlags): boolean {

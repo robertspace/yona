@@ -17,7 +17,7 @@ export interface MessageActionMenuProps {
     variant: MessageActionMenuVariant;
     // Điểm neo (toạ độ màn hình) cho popover; sheet bỏ qua.
     anchor: { x: number; y: number };
-    // Thao tác hay dùng hiện sẵn; phần còn lại mở bằng mục "Thêm" ngay trong menu.
+    // Thao tác chính hiện sẵn; phần còn lại mở bằng mục "Thêm" ngay trong menu.
     primary: MessageActionDescriptor[];
     more: MessageActionDescriptor[][];
     labelOf: (action: MessageActionDescriptor) => string;

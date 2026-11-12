@@ -23,7 +23,6 @@ import {
 } from './helpers/messageActions';
 import type { MessageActionDescriptor, MessageActionId } from './helpers/messageActions';
 import { QUICK_REACTIONS } from './helpers/reactions';
-import { readMessageActionUsage, recordMessageActionUse } from './helpers/messageActionUsage';
 
 // Vùng bong bóng kèm mọi cách mở thao tác trên tin: thanh rê chuột (cảm xúc,
 // trả lời, ⋯), chuột phải, và nhấn giữ trên máy cảm ứng. Cả ba đọc chung danh
@@ -235,8 +234,7 @@ export default function MessageActions({
         },
     });
     const hasMenuActions = MESSAGE_ACTIONS.some(action => flags[action.id]);
-    // Thứ tự theo thói quen chỉ cần khi menu đang mở: mọi bong bóng đều có MessageActions.
-    const rankedActions = openMenu ? rankMessageActions(flags, readMessageActionUsage()) : null;
+    const rankedActions = openMenu ? rankMessageActions(flags) : null;
     const hasActions = hasAnyMessageAction(flags);
 
     // Endpoint xoá là MỘT; kênh khai `outbound_recall` thì thu hồi cả hai đầu,
@@ -274,7 +272,6 @@ export default function MessageActions({
     };
 
     const runAction = (actionId: MessageActionId) => {
-        recordMessageActionUse(actionId);
         closeMenu();
         setIsPickerOpen(false);
         const handlers: Record<MessageActionId, () => void> = {
