@@ -67,13 +67,11 @@ export default function NotebookTimeGrid({
     byDay,
     onOpenDay,
     onCreateAt,
-    onOpenNote,
 }: {
     days: Date[];
     byDay: Map<string, NotebookNote[]>;
     onOpenDay?: (day: Date) => void;
     onCreateAt: (at: Date, allDay: boolean) => void;
-    onOpenNote: (note: NotebookNote) => void;
 }) {
     const scrollRef = useRef<HTMLDivElement>(null);
     const headerRowsRef = useRef<Array<HTMLDivElement | null>>([]);
@@ -143,7 +141,7 @@ export default function NotebookTimeGrid({
                         {(byDay.get(dayKey(day)) ?? [])
                             .filter(isWholeDay)
                             .map(note => (
-                                <NoteChip key={note.id} note={note} onOpen={onOpenNote} />
+                                <NoteChip key={note.id} note={note} />
                             ))}
                     </div>
                 ))}
@@ -184,7 +182,7 @@ export default function NotebookTimeGrid({
                                         width: `${100 / count}%`,
                                     }}
                                 >
-                                    <NoteChip note={note} onOpen={onOpenNote} filled />
+                                    <NoteChip note={note} filled />
                                 </div>
                             ))}
                             {isToday(day) ? <NowLine /> : null}

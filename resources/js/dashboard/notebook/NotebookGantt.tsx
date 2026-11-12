@@ -5,6 +5,7 @@ import { t } from '../../i18n';
 import type { NotebookNote } from './api';
 import { dayKey, isToday, lunarDayLabel, monthDays, noteStart, weekdayLabel } from './notebookCalendar';
 import { WRAPPING_TEXT } from './NoteChip';
+import NotePreview from './NotePreview';
 import { noteTone } from './noteTone';
 
 // Bề rộng một ngày trên trục; tháng 31 ngày ≈ 1240px, màn hẹp thì cuộn ngang.
@@ -48,13 +49,11 @@ function GanttMark({
     offset,
     length,
     isMilestone,
-    onOpen,
 }: {
     note: NotebookNote;
     offset: number;
     length: number;
     isMilestone: boolean;
-    onOpen: (note: NotebookNote) => void;
 }) {
     const tone = noteTone(note);
     const done = Boolean(note.completed_at);
@@ -77,45 +76,39 @@ function GanttMark({
     return (
         <>
             {isMilestone ? (
-                <button
-                    type="button"
-                    title={note.content}
-                    aria-label={note.content}
-                    className={`absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full p-0 ring-2 ring-n-surface-panel hover:brightness-110 ${tone.dot} ${done ? 'opacity-50' : ''}`}
-                    style={{ left: `${(offset + 0.5) * DAY_WIDTH_REM}rem` }}
-                    onClick={() => onOpen(note)}
-                />
+                <NotePreview note={note} className="absolute top-1/2 flex size-3.5 -translate-x-1/2 -translate-y-1/2" style={{ left: `${(offset + 0.5) * DAY_WIDTH_REM}rem` }}>
+                    <button
+                        type="button"
+                        aria-label={note.content}
+                        className={`size-3.5 rounded-full p-0 ring-2 ring-n-surface-panel hover:brightness-110 ${tone.dot} ${done ? 'opacity-50' : ''}`}
+                    />
+                </NotePreview>
             ) : (
-                <button
-                    ref={barRef}
-                    type="button"
-                    title={note.content}
-                    aria-label={note.content}
-                    className={`absolute top-1/2 flex h-6 -translate-y-1/2 items-center overflow-hidden rounded-md px-2 text-xs font-semibold hover:brightness-110 ${tone.chip} ${done ? 'opacity-50' : ''}`}
-                    style={{ left: `${barLeft}rem`, width: `${barWidth}rem` }}
-                    onClick={() => onOpen(note)}
-                >
-                    {labelInside ? <span ref={labelRef}>{label}</span> : null}
-                </button>
+                <NotePreview note={note} className="absolute top-1/2 flex h-6 -translate-y-1/2" style={{ left: `${barLeft}rem`, width: `${barWidth}rem` }}>
+                    <button
+                        ref={barRef}
+                        type="button"
+                        aria-label={note.content}
+                        className={`flex size-full items-center overflow-hidden rounded-md px-2 text-xs font-semibold hover:brightness-110 ${tone.chip} ${done ? 'opacity-50' : ''}`}
+                    >
+                        {labelInside ? <span ref={labelRef}>{label}</span> : null}
+                    </button>
+                </NotePreview>
             )}
             {!labelInside || isMilestone ? (
-                <button
-                    type="button"
-                    tabIndex={-1}
-                    className="absolute top-1/2 -translate-y-1/2 text-xs font-medium text-n-slate-12 hover:underline"
-                    style={{ left: `${markEnd + LABEL_GAP_REM}rem` }}
-                    onClick={() => onOpen(note)}
-                >
-                    {label}
-                </button>
+                <NotePreview note={note} className="absolute top-1/2 flex -translate-y-1/2" style={{ left: `${markEnd + LABEL_GAP_REM}rem` }}>
+                    <button type="button" tabIndex={-1} className="text-xs font-medium text-n-slate-12 hover:underline">
+                        {label}
+                    </button>
+                </NotePreview>
             ) : null}
         </>
     );
 }
 
 // Gantt của tháng: mỗi việc một hàng, trục ngang là các ngày; việc có khoảng thời gian là thanh dài,
-// việc một mốc là chấm tròn ở ngày tới hạn. Bấm vào thanh hay tên việc là mở ghi chú.
-export default function NotebookGantt({ month, notes, onOpenNote }: { month: Date; notes: NotebookNote[]; onOpenNote: (note: NotebookNote) => void }) {
+// việc một mốc là chấm tròn ở ngày tới hạn. Bấm vào thanh hay tên việc là hiện thẻ xem nhanh.
+export default function NotebookGantt({ month, notes }: { month: Date; notes: NotebookNote[] }) {
     const scrollRef = useRef<HTMLDivElement>(null);
     const days = monthDays(month);
     const rows = rowsOf(notes, month);
@@ -173,17 +166,15 @@ export default function NotebookGantt({ month, notes, onOpenNote }: { month: Dat
 
                     return (
                         <div key={note.id} className="contents">
-                            <button
-                                type="button"
-                                className={`flex ${ROW_HEIGHT_CLASS} min-w-0 items-start gap-2 border-b border-e border-n-weak px-3 py-2 text-start text-sm leading-5 hover:bg-n-surface-hover ${STICKY_TASK_COLUMN}`}
-                                onClick={() => onOpenNote(note)}
-                            >
-                                <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${tone.dot}`} />
-                                <span className={`${WRAPPING_TEXT} ${done ? 'text-n-slate-10 line-through' : 'text-n-slate-12'}`}>{note.content}</span>
-                            </button>
+                            <NotePreview note={note} className={`flex ${ROW_HEIGHT_CLASS} min-w-0 border-b border-e border-n-weak ${STICKY_TASK_COLUMN}`}>
+                                <button type="button" className="flex w-full min-w-0 items-start gap-2 px-3 py-2 text-start text-sm leading-5 hover:bg-n-surface-hover">
+                                    <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${tone.dot}`} />
+                                    <span className={`${WRAPPING_TEXT} ${done ? 'text-n-slate-10 line-through' : 'text-n-slate-12'}`}>{note.content}</span>
+                                </button>
+                            </NotePreview>
                             <div className={`relative ${ROW_HEIGHT_CLASS} border-b border-n-weak`}>
                                 {/* Đổi độ dài hay nội dung thì dựng lại để đo lại xem tên có vừa trong thanh không. */}
-                                <GanttMark key={`${length}:${note.content}`} note={note} offset={offset} length={length} isMilestone={isMilestone} onOpen={onOpenNote} />
+                                <GanttMark key={`${length}:${note.content}`} note={note} offset={offset} length={length} isMilestone={isMilestone} />
                             </div>
                         </div>
                     );

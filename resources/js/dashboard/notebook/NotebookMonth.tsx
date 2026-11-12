@@ -21,7 +21,6 @@ export default function NotebookMonth({
     onSelectDay,
     onCreateOn,
     onOpenDay,
-    onOpenNote,
     agenda,
 }: {
     month: Date;
@@ -30,7 +29,6 @@ export default function NotebookMonth({
     onSelectDay: (day: Date) => void;
     onCreateOn: (day: Date) => void;
     onOpenDay: (day: Date) => void;
-    onOpenNote: (note: NotebookNote) => void;
     agenda: ReactNode;
 }) {
     const days = monthGrid(month);
@@ -96,7 +94,7 @@ export default function NotebookMonth({
                             </button>
                             <div className="flex min-w-0 flex-col gap-0.5 max-md:hidden">
                                 {notes.slice(0, VISIBLE_NOTES_PER_DAY).map(note => (
-                                    <NoteChip key={note.id} note={note} onOpen={onOpenNote} />
+                                    <NoteChip key={note.id} note={note} />
                                 ))}
                                 {hidden > 0 ? <span className="px-1.5 text-xs text-n-slate-11">{t('NOTEBOOK.MORE', { count: hidden })}</span> : null}
                             </div>

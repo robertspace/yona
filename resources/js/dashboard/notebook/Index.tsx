@@ -10,6 +10,7 @@ import { t } from '../../i18n';
 import { fetchNotesBetween, fetchUndatedNotes, onNotesChanged } from './api';
 import type { NotebookNote } from './api';
 import NoteDialog from './NoteDialog';
+import { NotebookActionsProvider } from './NotePreview';
 import type { NoteDialogTarget } from './NoteDialog';
 import NotebookAgenda from './NotebookAgenda';
 import NotebookMonth from './NotebookMonth';
@@ -68,6 +69,10 @@ export default function NotebookIndex() {
         if (url) router.visit(url);
     };
 
+    // openNote và openSource chỉ dùng setter của state và accountId, nên chỉ cần dựng lại khi đổi account.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const notebookActions = useMemo(() => ({ accountId, editNote: openNote, openSource }), [accountId]);
+
     const viewOptions = [
         { value: 'month', label: t('NOTEBOOK.VIEW_MONTH') },
         { value: 'week', label: t('NOTEBOOK.VIEW_WEEK') },
@@ -79,43 +84,44 @@ export default function NotebookIndex() {
 
     return (
         <Dashboard>
-            <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col bg-n-surface-app">
-                <header className="flex flex-none flex-wrap items-center gap-2 px-4 py-3 md:px-6">
-                    <Button slate faded label={t('NOTEBOOK.TODAY')} className="max-md:hidden" onClick={() => goTo(new Date())} />
-                    <Button slate ghost icon="i-lucide-chevron-left" aria-label={t(previousLabel)} title={t(previousLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, -1))} />
-                    <Button slate ghost icon="i-lucide-chevron-right" aria-label={t(nextLabel)} title={t(nextLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, 1))} />
-                    <h1 className="m-0 min-w-0 flex-1 truncate text-xl font-medium text-n-slate-12 max-md:text-lg">{viewTitle(view, selectedDay)}</h1>
-                    <div className="max-md:order-last max-md:w-full">
-                        <Segmented options={viewOptions} value={view} onChange={value => setView(value as NotebookView)} ariaLabel={t('NOTEBOOK.VIEW')} />
-                    </div>
-                    <Button icon="i-lucide-plus" label={t('NOTEBOOK.CREATE')} className="max-md:hidden" onClick={() => createOn(selectedDay)} />
-                </header>
+            <NotebookActionsProvider value={notebookActions}>
+                <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col bg-n-surface-app">
+                    <header className="flex flex-none flex-wrap items-center gap-2 px-4 py-3 md:px-6">
+                        <Button slate faded label={t('NOTEBOOK.TODAY')} className="max-md:hidden" onClick={() => goTo(new Date())} />
+                        <Button slate ghost icon="i-lucide-chevron-left" aria-label={t(previousLabel)} title={t(previousLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, -1))} />
+                        <Button slate ghost icon="i-lucide-chevron-right" aria-label={t(nextLabel)} title={t(nextLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, 1))} />
+                        <h1 className="m-0 min-w-0 flex-1 text-xl font-medium text-n-slate-12 max-md:text-lg">{viewTitle(view, selectedDay)}</h1>
+                        <div className="max-md:order-last max-md:w-full">
+                            <Segmented options={viewOptions} value={view} onChange={value => setView(value as NotebookView)} ariaLabel={t('NOTEBOOK.VIEW')} />
+                        </div>
+                        <Button icon="i-lucide-plus" label={t('NOTEBOOK.CREATE')} className="max-md:hidden" onClick={() => createOn(selectedDay)} />
+                    </header>
 
-                {view === 'gantt' ? (
-                    <NotebookGantt month={selectedDay} notes={datedNotes} onOpenNote={openNote} />
-                ) : view === 'week' || view === 'day' ? (
-                    <NotebookTimeGrid
-                        days={visibleDays(view, selectedDay)}
-                        byDay={byDay}
-                        onOpenDay={view === 'week' ? openDay : undefined}
-                        onCreateAt={createAt}
-                        onOpenNote={openNote}
-                    />
-                ) : view === 'month' ? (
-                    <NotebookMonth
-                        month={selectedDay}
-                        byDay={byDay}
-                        selectedDay={selectedDay}
-                        onSelectDay={setSelectedDay}
-                        onCreateOn={createOn}
-                        onOpenDay={openDay}
-                        onOpenNote={openNote}
-                        agenda={<NotebookAgenda title={selectedDay} notes={byDay.get(dayKey(selectedDay)) ?? []} onOpenNote={openNote} />}
-                    />
-                ) : (
-                    <NotebookAgenda.List byDay={byDay} undated={undatedNotes} onOpenNote={openNote} />
-                )}
-            </div>
+                    {view === 'gantt' ? (
+                        <NotebookGantt month={selectedDay} notes={datedNotes} />
+                    ) : view === 'week' || view === 'day' ? (
+                        <NotebookTimeGrid
+                            days={visibleDays(view, selectedDay)}
+                            byDay={byDay}
+                            onOpenDay={view === 'week' ? openDay : undefined}
+                            onCreateAt={createAt}
+                        />
+                    ) : view === 'month' ? (
+                        <NotebookMonth
+                            month={selectedDay}
+                            byDay={byDay}
+                            selectedDay={selectedDay}
+                            onSelectDay={setSelectedDay}
+                            onCreateOn={createOn}
+                            onOpenDay={openDay}
+                            agenda={<NotebookAgenda title={selectedDay} notes={byDay.get(dayKey(selectedDay)) ?? []} onOpenNote={openNote} />}
+                        />
+                    ) : (
+                        <NotebookAgenda.List byDay={byDay} undated={undatedNotes} onOpenNote={openNote} />
+                    )}
+                </div>
+
+            </NotebookActionsProvider>
 
             {/* Điện thoại: nút tạo nằm trong tầm ngón cái, trên thanh tab dưới (cao 60px). */}
             <Button
