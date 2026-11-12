@@ -224,6 +224,13 @@ return [
         'RENDER_ERROR' => 'Could not draw the chat snapshot. Please try again.',
     ],
     'MESSAGE_ACTIONS' => [
+        'SHOW_MORE' => 'More',
+        'PIN' => 'Pin message',
+        'UNPIN' => 'Unpin message',
+        'PINNED' => 'Message pinned',
+        'UNPINNED' => 'Message unpinned',
+        'PIN_FAILED' => 'Could not pin the message, try again later',
+        'SAVE_TO_NOTEBOOK' => 'Save to notebook',
         'SNAPSHOT' => 'Snapshot chat',
         'MAKE_STICKER' => 'Save as sticker',
         'REPLY' => 'Reply',

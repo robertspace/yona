@@ -79,6 +79,9 @@ interface MessageProps {
     onTranslate?: (message: ConversationMessage) => void;
     onMakeSticker?: (message: ConversationMessage) => void;
     onSnapshot?: (message: ConversationMessage) => void;
+    onSaveToNotebook?: (message: ConversationMessage) => void;
+    onTogglePin?: (message: ConversationMessage) => void;
+    isPinned?: boolean;
     onJumpToMessage?: (messageId: number) => void;
 }
 
@@ -147,6 +150,9 @@ export default function Message({
     onTranslate,
     onMakeSticker,
     onSnapshot,
+    onSaveToNotebook,
+    onTogglePin,
+    isPinned = false,
     onJumpToMessage,
 }: MessageProps) {
     const messageType = message.message_type;
@@ -291,6 +297,9 @@ export default function Message({
         onTranslate: onTranslate ? () => onTranslate(message) : undefined,
         onMakeSticker: onMakeSticker ? () => onMakeSticker(message) : undefined,
         onSnapshot: onSnapshot ? () => onSnapshot(message) : undefined,
+        onSaveToNotebook: onSaveToNotebook ? () => onSaveToNotebook(message) : undefined,
+        onTogglePin: onTogglePin ? () => onTogglePin(message) : undefined,
+        isPinned,
         onJumpToMessage,
     };
 

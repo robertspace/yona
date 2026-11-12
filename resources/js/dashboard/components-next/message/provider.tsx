@@ -56,6 +56,10 @@ export interface MessageContextValue {
     onTranslate?: () => void;
     onMakeSticker?: () => void;
     onSnapshot?: () => void;
+    // Lưu tin vào sổ tay (mở hộp ghi chú) và ghim/bỏ ghim tin ở đầu hội thoại.
+    onSaveToNotebook?: () => void;
+    onTogglePin?: () => void;
+    isPinned?: boolean;
     // Đưa khung chat tới một tin khác của hội thoại (bấm khối trích dẫn), kể cả
     // khi tin đó chưa được tải.
     onJumpToMessage?: (messageId: number) => void;

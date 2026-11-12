@@ -1,0 +1,98 @@
+import type { ReactNode } from 'react';
+import { isSameDay } from 'date-fns';
+
+import { t } from '../../i18n';
+import type { NotebookNote } from './api';
+import NoteChip from './NoteChip';
+import { dayKey, isInMonth, isToday, monthGrid, weekdayLabel } from './notebookCalendar';
+
+const VISIBLE_NOTES_PER_DAY = 3;
+const WIDE_SCREEN_QUERY = '(min-width: 768px)';
+
+const isWideScreen = () => window.matchMedia(WIDE_SCREEN_QUERY).matches;
+
+// Lịch tháng: máy tính hiện ghi chú ngay trong ô (bấm chỗ trống là viết ghi chú cho ngày đó);
+// điện thoại chỉ hiện chấm, bấm ngày thì danh sách ngày đó hiện bên dưới lưới.
+export default function NotebookMonth({
+    month,
+    byDay,
+    selectedDay,
+    onSelectDay,
+    onCreateOn,
+    onOpenNote,
+    agenda,
+}: {
+    month: Date;
+    byDay: Map<string, NotebookNote[]>;
+    selectedDay: Date;
+    onSelectDay: (day: Date) => void;
+    onCreateOn: (day: Date) => void;
+    onOpenNote: (note: NotebookNote) => void;
+    agenda: ReactNode;
+}) {
+    const days = monthGrid(month);
+
+    return (
+        <div className="flex min-h-0 flex-1 flex-col max-md:overflow-y-auto">
+            <div className="grid flex-none grid-cols-7 md:mx-6 md:flex-1 md:grid-rows-[auto_repeat(6,minmax(0,1fr))] md:mb-6 md:overflow-hidden md:rounded-xl md:border md:border-n-weak md:bg-n-surface-panel">
+                {days.slice(0, 7).map(day => (
+                    <span key={`label-${dayKey(day)}`} className="py-1.5 text-center text-xs font-medium text-n-slate-11 md:border-b md:border-n-weak">
+                        {weekdayLabel(day)}
+                    </span>
+                ))}
+                {days.map((day, index) => {
+                    const notes = byDay.get(dayKey(day)) ?? [];
+                    const hidden = notes.length - VISIBLE_NOTES_PER_DAY;
+                    const selected = isSameDay(day, selectedDay);
+                    const today = isToday(day);
+
+                    return (
+                        <div
+                            key={dayKey(day)}
+                            className={[
+                                'flex min-w-0 flex-col items-center gap-0.5 md:cursor-pointer md:items-stretch md:overflow-hidden md:p-1 md:hover:bg-n-surface-hover',
+                                index % 7 !== 6 ? 'md:border-e md:border-n-weak' : '',
+                                index < days.length - 7 ? 'md:border-b md:border-n-weak' : '',
+                            ].join(' ')}
+                            onClick={() => isWideScreen() && onCreateOn(day)}
+                        >
+                            <button
+                                type="button"
+                                aria-pressed={selected}
+                                aria-label={t('NOTEBOOK.DAY_LABEL', { day: day.getDate(), count: notes.length })}
+                                className="flex min-h-11 w-full flex-col items-center justify-center gap-1 md:min-h-0"
+                                onClick={event => {
+                                    event.stopPropagation();
+                                    onSelectDay(day);
+                                    if (isWideScreen()) onCreateOn(day);
+                                }}
+                            >
+                                <span
+                                    className={[
+                                        'grid size-7 place-content-center rounded-full text-xs font-medium tabular-nums',
+                                        today ? 'bg-n-brand text-white' : isInMonth(day, month) ? 'text-n-slate-12' : 'text-n-slate-10',
+                                        selected && !today ? 'max-md:bg-n-surface-selected max-md:text-n-blue-11' : '',
+                                    ].join(' ')}
+                                >
+                                    {day.getDate()}
+                                </span>
+                                <span className="flex h-1.5 gap-0.5 md:hidden" aria-hidden>
+                                    {notes.slice(0, VISIBLE_NOTES_PER_DAY).map(note => (
+                                        <span key={note.id} className={`size-1.5 rounded-full ${note.completed_at ? 'bg-n-slate-8' : 'bg-n-brand'}`} />
+                                    ))}
+                                </span>
+                            </button>
+                            <div className="flex min-w-0 flex-col gap-0.5 max-md:hidden">
+                                {notes.slice(0, VISIBLE_NOTES_PER_DAY).map(note => (
+                                    <NoteChip key={note.id} note={note} onOpen={onOpenNote} />
+                                ))}
+                                {hidden > 0 ? <span className="px-1.5 text-xs text-n-slate-11">{t('NOTEBOOK.MORE', { count: hidden })}</span> : null}
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+            <div className="md:hidden">{agenda}</div>
+        </div>
+    );
+}

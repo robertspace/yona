@@ -53,6 +53,10 @@ interface MessageListProps {
     onTranslate?: (message: ConversationMessage) => void;
     onMakeSticker?: (message: ConversationMessage) => void;
     onSnapshot?: (message: ConversationMessage) => void;
+    onSaveToNotebook?: (message: ConversationMessage) => void;
+    onTogglePin?: (message: ConversationMessage) => void;
+    // Tin đang được ghim ở đầu hội thoại: nút ghim trên menu đổi thành bỏ ghim.
+    pinnedMessageIds?: ReadonlySet<number>;
     onJumpToMessage?: (messageId: number) => void;
     // Danh bạ hội thoại nhóm: đặt tên cho người thả cảm xúc chưa từng nhắn tin.
     groupMembers?: readonly GroupMember[];
@@ -61,6 +65,7 @@ interface MessageListProps {
 }
 
 const NO_READERS: readonly ConversationReader[] = [];
+const NO_PINNED_MESSAGES: ReadonlySet<number> = new Set();
 
 const NO_GROUP_MEMBERS: readonly GroupMember[] = [];
 
@@ -133,6 +138,9 @@ const MessageList = forwardRef<HTMLUListElement, MessageListProps>(function Mess
         onTranslate,
         onMakeSticker,
         onSnapshot,
+        onSaveToNotebook,
+        onTogglePin,
+        pinnedMessageIds = NO_PINNED_MESSAGES,
         onJumpToMessage,
         groupMembers = NO_GROUP_MEMBERS,
         readers = NO_READERS,
@@ -187,6 +195,9 @@ const MessageList = forwardRef<HTMLUListElement, MessageListProps>(function Mess
                         onTranslate={onTranslate}
                         onMakeSticker={onMakeSticker}
                         onSnapshot={onSnapshot}
+                        onSaveToNotebook={onSaveToNotebook}
+                        onTogglePin={onTogglePin}
+                        isPinned={pinnedMessageIds.has(message.id)}
                         onJumpToMessage={onJumpToMessage}
                     />
                     {readMarkers.has(message.id) && <SeenBy readers={readMarkers.get(message.id)!} />}

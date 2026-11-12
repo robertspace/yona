@@ -225,6 +225,13 @@ return [
         'RENDER_ERROR' => 'Không vẽ được ảnh đoạn chat. Bạn hãy thử lại.',
     ],
     'MESSAGE_ACTIONS' => [
+        'SHOW_MORE' => 'Thêm',
+        'PIN' => 'Ghim tin',
+        'UNPIN' => 'Bỏ ghim tin',
+        'PINNED' => 'Đã ghim tin',
+        'UNPINNED' => 'Đã bỏ ghim tin',
+        'PIN_FAILED' => 'Chưa ghim được tin, thử lại sau',
+        'SAVE_TO_NOTEBOOK' => 'Lưu vào sổ tay',
         'SNAPSHOT' => 'Chụp đoạn chat',
         'MAKE_STICKER' => 'Lưu thành sticker',
         'REPLY' => 'Trả lời',

@@ -9,4 +9,13 @@ return [
     'THURSDAY' => 'Thursday',
     'FRIDAY' => 'Friday',
     'SATURDAY' => 'Saturday',
+    'SHORT' => [
+        'SUNDAY' => 'Sun',
+        'MONDAY' => 'Mon',
+        'TUESDAY' => 'Tue',
+        'WEDNESDAY' => 'Wed',
+        'THURSDAY' => 'Thu',
+        'FRIDAY' => 'Fri',
+        'SATURDAY' => 'Sat',
+    ],
 ];

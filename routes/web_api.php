@@ -54,6 +54,7 @@ use App\Http\Controllers\WebApi\InviteLinksController;
 use App\Http\Controllers\WebApi\LabelsController;
 use App\Http\Controllers\WebApi\MacrosController;
 use App\Http\Controllers\WebApi\MessengerPersonalConnectionsController;
+use App\Http\Controllers\WebApi\NotebookNotesController;
 use App\Http\Controllers\WebApi\NotificationsController;
 use App\Http\Controllers\WebApi\NotificationSettingsController;
 use App\Http\Controllers\WebApi\NotificationSubscriptionsController;
@@ -234,6 +235,13 @@ Route::middleware(['auth.api_token', 'auth', 'account.scope'])
         Route::post('/contacts/{contactId}/destroy_custom_attributes', [ContactsController::class, 'destroyCustomAttributes'])->whereNumber('contactId');
         Route::delete('/contacts/{contactId}/avatar', [ContactsController::class, 'destroyAvatar'])->whereNumber('contactId');
         Route::post('/contacts/{contactId}/contact_inboxes', [ContactInboxesController::class, 'store'])->whereNumber('contactId');
+        // Sổ tay: lịch theo khoảng ngày, ghi chú chưa có ngày, tin đã ghim của một hội thoại.
+        Route::get('/notebook/notes', [NotebookNotesController::class, 'index']);
+        Route::get('/notebook/notes/undated', [NotebookNotesController::class, 'undated']);
+        Route::post('/notebook/notes', [NotebookNotesController::class, 'store']);
+        Route::patch('/notebook/notes/{noteId}', [NotebookNotesController::class, 'update'])->whereNumber('noteId');
+        Route::delete('/notebook/notes/{noteId}', [NotebookNotesController::class, 'destroy'])->whereNumber('noteId');
+        Route::get('/conversations/{conversationId}/pinned_notes', [NotebookNotesController::class, 'pinned'])->whereNumber('conversationId');
         Route::get('/contacts/{contactId}/notes', [ContactNotesController::class, 'index'])->whereNumber('contactId');
         Route::post('/contacts/{contactId}/notes', [ContactNotesController::class, 'store'])->whereNumber('contactId');
         Route::match(['put', 'patch'], '/contacts/{contactId}/notes/{noteId}', [ContactNotesController::class, 'update'])

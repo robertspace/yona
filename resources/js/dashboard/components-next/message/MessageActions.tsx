@@ -15,13 +15,15 @@ import { singleImageUrl } from './helpers/attachments';
 import MessageActionMenu from './MessageActionMenu';
 import type { MessageActionMenuVariant } from './MessageActionMenu';
 import {
-    groupMessageActions,
+    MESSAGE_ACTIONS,
     hasAnyMessageAction,
+    rankMessageActions,
     messagePermalink,
     resolveMessageActions,
 } from './helpers/messageActions';
 import type { MessageActionDescriptor, MessageActionId } from './helpers/messageActions';
 import { QUICK_REACTIONS } from './helpers/reactions';
+import { readMessageActionUsage, recordMessageActionUse } from './helpers/messageActionUsage';
 
 // Vùng bong bóng kèm mọi cách mở thao tác trên tin: thanh rê chuột (cảm xúc,
 // trả lời, ⋯), chuột phải, và nhấn giữ trên máy cảm ứng. Cả ba đọc chung danh
@@ -172,6 +174,9 @@ export default function MessageActions({
         onTranslate,
         onMakeSticker,
         onSnapshot,
+        onSaveToNotebook,
+        onTogglePin,
+        isPinned,
     } = useMessageContext();
     const [isPickerOpen, setIsPickerOpen] = useState(false);
     const [isConfirmingDelete, setConfirmingDelete] = useState(false);
@@ -225,9 +230,13 @@ export default function MessageActions({
             translate: Boolean(onTranslate),
             makeSticker: Boolean(onMakeSticker),
             snapshot: Boolean(onSnapshot),
+            saveToNotebook: Boolean(onSaveToNotebook),
+            pin: Boolean(onTogglePin),
         },
     });
-    const menuGroups = groupMessageActions(flags);
+    const hasMenuActions = MESSAGE_ACTIONS.some(action => flags[action.id]);
+    // Thứ tự theo thói quen chỉ cần khi menu đang mở: mọi bong bóng đều có MessageActions.
+    const rankedActions = openMenu ? rankMessageActions(flags, readMessageActionUsage()) : null;
     const hasActions = hasAnyMessageAction(flags);
 
     // Endpoint xoá là MỘT; kênh khai `outbound_recall` thì thu hồi cả hai đầu,
@@ -245,6 +254,7 @@ export default function MessageActions({
 
     const labelOf = (action: MessageActionDescriptor) => {
         if (action.id === 'delete') return deleteLabel;
+        if (action.id === 'pin' && isPinned) return t('CONVERSATION.MESSAGE_ACTIONS.UNPIN');
         if (action.id === 'openSource') return t(action.labelKey, { name: sourceLink?.platform ?? '' });
 
         return t(action.labelKey);
@@ -264,11 +274,14 @@ export default function MessageActions({
     };
 
     const runAction = (actionId: MessageActionId) => {
+        recordMessageActionUse(actionId);
         closeMenu();
         setIsPickerOpen(false);
         const handlers: Record<MessageActionId, () => void> = {
             reply: () => onReplyTo?.(),
             forward: () => onForward?.(),
+            pin: () => onTogglePin?.(),
+            saveToNotebook: () => onSaveToNotebook?.(),
             copy: () =>
                 copyWithNotice(
                     { text: toCopyText(content), html: new MessageFormatter(content).formattedMessage },
@@ -365,7 +378,7 @@ export default function MessageActions({
         endGesture();
     };
 
-    const isBarVisible = !isHoverlessPointer && (flags.react || flags.reply || menuGroups.length > 0);
+    const isBarVisible = !isHoverlessPointer && (flags.react || flags.reply || hasMenuActions);
     // Vùng bấm 32px (WCAG 2.2 Target Size tối thiểu 24px, chuột cần ít nhất 32px mới thoải mái).
     const barButtonClass =
         'size-8 grid place-content-center rounded-md text-n-slate-11 hover:text-n-slate-12 hover:bg-n-alpha-2 cursor-pointer transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand';
@@ -404,7 +417,7 @@ export default function MessageActions({
                     <Icon icon="i-lucide-reply" className="size-4" />
                 </button>
             ) : null}
-            {menuGroups.length > 0 ? (
+            {hasMenuActions ? (
                 <button
                     ref={moreButtonRef}
                     type="button"
@@ -479,11 +492,12 @@ export default function MessageActions({
             {orientation === ORIENTATION.RIGHT ? bar : null}
             {children}
             {orientation === ORIENTATION.LEFT ? bar : null}
-            {openMenu ? (
+            {openMenu && rankedActions ? (
                 <MessageActionMenu
                     variant={openMenu.variant}
                     anchor={openMenu.anchor}
-                    groups={menuGroups}
+                    primary={rankedActions.primary}
+                    more={rankedActions.more}
                     labelOf={labelOf}
                     reactions={openMenu.variant === 'sheet' && flags.react ? QUICK_REACTIONS : []}
                     onReact={emoji => {

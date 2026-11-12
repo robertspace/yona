@@ -4661,6 +4661,13 @@ const messages: Record<string, unknown> = {
             "RENDER_ERROR": "Could not draw the chat snapshot. Please try again."
         },
         "MESSAGE_ACTIONS": {
+            "SHOW_MORE": "More",
+            "PIN": "Pin message",
+            "UNPIN": "Unpin message",
+            "PINNED": "Message pinned",
+            "UNPINNED": "Message unpinned",
+            "PIN_FAILED": "Could not pin the message, try again later",
+            "SAVE_TO_NOTEBOOK": "Save to notebook",
             "SNAPSHOT": "Snapshot chat",
             "MAKE_STICKER": "Save as sticker",
             "REPLY": "Reply",
@@ -5714,7 +5721,16 @@ const messages: Record<string, unknown> = {
         "WEDNESDAY": "Wednesday",
         "THURSDAY": "Thursday",
         "FRIDAY": "Friday",
-        "SATURDAY": "Saturday"
+        "SATURDAY": "Saturday",
+        "SHORT": {
+            "SUNDAY": "Sun",
+            "MONDAY": "Mon",
+            "TUESDAY": "Tue",
+            "WEDNESDAY": "Wed",
+            "THURSDAY": "Thu",
+            "FRIDAY": "Fri",
+            "SATURDAY": "Sat"
+        }
     },
     "DELETE_CONTACT": {
         "BUTTON_LABEL": "Remove from list",
@@ -10738,6 +10754,45 @@ const messages: Record<string, unknown> = {
             "GO_TO_CONVERSATION": "View",
             "ERROR_MESSAGE": "Couldn't send! try again"
         }
+    },
+    "NOTEBOOK": {
+        "MENU": "Notebook",
+        "TITLE": "Notebook",
+        "MONTH_TITLE": "{name} {year}",
+        "TODAY": "Today",
+        "PREVIOUS_MONTH": "Previous month",
+        "NEXT_MONTH": "Next month",
+        "VIEW": "View",
+        "VIEW_MONTH": "Month",
+        "VIEW_LIST": "List",
+        "CREATE": "Create",
+        "NEW_TITLE": "New note",
+        "EDIT_TITLE": "Note",
+        "CONTENT_PLACEHOLDER": "What do you need to remember?",
+        "DUE": "Due",
+        "CLEAR_DUE": "Clear due date",
+        "ALL_DAY": "All day",
+        "ALL_DAY_SHORT": "All day",
+        "PIN_IN_CONVERSATION": "Pin in conversation",
+        "DONE": "Done",
+        "SAVE": "Save",
+        "SAVED": "Saved to notebook",
+        "SAVED_WITH_DUE": "Saved to notebook, due {due}",
+        "EDIT": "Edit",
+        "SAVE_FAILED": "Could not save, try again later",
+        "DELETE": "Delete note",
+        "DELETED": "Note deleted",
+        "OPEN_SOURCE": "Open message",
+        "MESSAGE_AT": "message at {time}",
+        "ATTACHMENT_EXCERPT": "Message with attachment",
+        "PINNED": "Pinned message",
+        "PINNED_COUNT": "Pinned message · {index}/{count}",
+        "NEXT_PIN": "Next pinned message",
+        "DAY_LABEL": "Day {day}, {count} note | Day {day}, {count} notes",
+        "MORE": "+{count} more",
+        "EMPTY_DAY": "{day}: no notes",
+        "UNDATED": "No date",
+        "EMPTY": "Your notebook is empty. Save a message or press Create to note something down."
     },
     "NOTIFICATIONS": {
         "notification_title": {

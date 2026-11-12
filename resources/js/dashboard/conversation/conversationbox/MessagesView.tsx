@@ -31,6 +31,10 @@ import MessageTranslationDialog from './MessageTranslationDialog';
 import MessageRequestCard from './MessageRequestCard';
 import MakeStickerFromImage from './MakeStickerFromImage';
 import ChatSnapshotDialog from './snapshot/ChatSnapshotDialog';
+import NoteDialog from '../../notebook/NoteDialog';
+import type { NotebookNote } from '../../notebook/api';
+import PinnedNotesBar from '../../notebook/PinnedNotesBar';
+import { useMessageNotebook } from '../../notebook/useMessageNotebook';
 import ReplyBox from './ReplyBox';
 import ResizableEditorWrapper from './ResizableEditorWrapper';
 import type { ResizableEditorWrapperHandle } from './ResizableEditorWrapper';
@@ -80,6 +84,8 @@ export default function MessagesView() {
     const [translatingMessage, setTranslatingMessage] = useState<ConversationMessage | null>(null);
     const [stickerSourceUrl, setStickerSourceUrl] = useState<string | null>(null);
     const [snapshotAnchorId, setSnapshotAnchorId] = useState<number | null>(null);
+    const [editingNote, setEditingNote] = useState<NotebookNote | null>(null);
+    const messageNotebook = useMessageNotebook(accountId, conversationId, setEditingNote);
     const { apps: integrationApps } = useIntegrationApps(accountId);
     const isTranslationEnabled = Boolean(findIntegrationApp(integrationApps, 'google_translate')?.enabled);
     // Giữ vị trí scroll sau khi prepend tin cũ: đo scrollHeight trước/sau như bản gốc.
@@ -196,6 +202,7 @@ export default function MessagesView() {
         setForwardingMessage(null);
         setCannedSourceMessage(null);
         setTranslatingMessage(null);
+        setEditingNote(null);
     }, [conversationId]);
 
     // Đặt sau hai effect cuộn đáy ở trên: layout effect chạy theo thứ tự khai báo.
@@ -230,6 +237,7 @@ export default function MessagesView() {
             data-wallpaper={wallpaperBackground ? '' : undefined}
         >
             <div ref={topBannerRef}>
+                <PinnedNotesBar notes={messageNotebook.pinnedNotes} onJump={messageId => void focusMessage(messageId)} onUnpin={note => void messageNotebook.unpin(note)} />
                 {inbox?.reauthorization_required && (
                     <Banner
                         colorScheme="alert"
@@ -265,6 +273,9 @@ export default function MessagesView() {
                 onTranslate={isTranslationEnabled ? setTranslatingMessage : undefined}
                 onMakeSticker={message => setStickerSourceUrl(singleImageUrl(message.attachments as unknown as MessageAttachment[] | undefined))}
                 onSnapshot={message => setSnapshotAnchorId(message.id)}
+                onSaveToNotebook={message => void messageNotebook.saveMessage(message)}
+                onTogglePin={message => void messageNotebook.togglePin(message)}
+                pinnedMessageIds={messageNotebook.pinnedMessageIds}
                 onJumpToMessage={focusMessage}
                 groupMembers={groupMembers}
                 readers={readers}
@@ -327,6 +338,7 @@ export default function MessagesView() {
                     />
                 )}
             </Modal>
+            {editingNote && <NoteDialog accountId={accountId} target={{ kind: 'edit', note: editingNote }} onClose={() => setEditingNote(null)} />}
             {snapshotAnchorId !== null && (
                 <ChatSnapshotDialog
                     conversation={currentChat}

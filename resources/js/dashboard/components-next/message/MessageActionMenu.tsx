@@ -17,7 +17,9 @@ export interface MessageActionMenuProps {
     variant: MessageActionMenuVariant;
     // Điểm neo (toạ độ màn hình) cho popover; sheet bỏ qua.
     anchor: { x: number; y: number };
-    groups: MessageActionDescriptor[][];
+    // Thao tác hay dùng hiện sẵn; phần còn lại mở bằng mục "Thêm" ngay trong menu.
+    primary: MessageActionDescriptor[];
+    more: MessageActionDescriptor[][];
     labelOf: (action: MessageActionDescriptor) => string;
     reactions?: readonly string[];
     onReact?: (emoji: string) => void;
@@ -48,7 +50,8 @@ function focusSibling(menu: HTMLElement | null, step: number | 'first' | 'last')
 export default function MessageActionMenu({
     variant,
     anchor,
-    groups,
+    primary,
+    more,
     labelOf,
     reactions = [],
     onReact,
@@ -58,6 +61,7 @@ export default function MessageActionMenu({
     const panelRef = useRef<HTMLDivElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
     const [position, setPosition] = useState(anchor);
+    const [showsMore, setShowsMore] = useState(false);
     const isSheet = variant === 'sheet';
 
     // Popover không được tràn khỏi màn hình: thiếu chỗ bên phải thì dời sang
@@ -70,7 +74,7 @@ export default function MessageActionMenu({
         const fitsBelow = anchor.y + height + VIEWPORT_MARGIN <= window.innerHeight;
         const y = fitsBelow ? anchor.y : Math.max(VIEWPORT_MARGIN, anchor.y - height);
         setPosition({ x, y });
-    }, [anchor, isSheet]);
+    }, [anchor, isSheet, showsMore]);
 
     useEffect(() => {
         if (!isSheet) focusSibling(menuRef.current, 'first');
@@ -117,6 +121,23 @@ export default function MessageActionMenu({
         ? 'min-h-11 px-4 gap-3 text-sm'
         : 'min-h-8 px-2.5 gap-2 text-sm rounded-md';
 
+    const itemBaseClass = `flex w-full items-center text-start cursor-pointer outline-none transition-colors duration-150 hover:bg-n-alpha-2 focus-visible:bg-n-alpha-2 focus:bg-n-alpha-2 ${itemClass}`;
+
+    const renderItem = (action: MessageActionDescriptor) => (
+        <button
+            key={action.id}
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            data-action={action.id}
+            className={`${itemBaseClass} ${action.group === 'danger' ? 'text-n-ruby-11' : 'text-n-slate-12'}`}
+            onClick={() => onSelect(action.id)}
+        >
+            <Icon icon={action.icon} className="size-4 shrink-0" />
+            <span className="truncate">{labelOf(action)}</span>
+        </button>
+    );
+
     const menu = (
         <div
             ref={menuRef}
@@ -126,27 +147,31 @@ export default function MessageActionMenu({
             onKeyDown={onMenuKeyDown}
             className={isSheet ? 'flex flex-col py-1' : 'flex flex-col p-1 min-w-52'}
         >
-            {groups.map((items, index) => (
-                <Fragment key={items[0].id}>
-                    {index > 0 ? <div role="separator" className="my-1 h-px bg-n-weak" /> : null}
-                    {items.map(action => (
-                        <button
-                            key={action.id}
-                            type="button"
-                            role="menuitem"
-                            tabIndex={-1}
-                            data-action={action.id}
-                            className={`flex w-full items-center text-start cursor-pointer outline-none transition-colors duration-150 hover:bg-n-alpha-2 focus-visible:bg-n-alpha-2 focus:bg-n-alpha-2 ${itemClass} ${
-                                action.group === 'danger' ? 'text-n-ruby-11' : 'text-n-slate-12'
-                            }`}
-                            onClick={() => onSelect(action.id)}
-                        >
-                            <Icon icon={action.icon} className="size-4 shrink-0" />
-                            <span className="truncate">{labelOf(action)}</span>
-                        </button>
-                    ))}
-                </Fragment>
-            ))}
+            {primary.map(renderItem)}
+            {more.length > 0 && !showsMore ? (
+                <button
+                    type="button"
+                    role="menuitem"
+                    tabIndex={-1}
+                    aria-expanded={false}
+                    className={`${itemBaseClass} text-n-slate-11`}
+                    onClick={() => {
+                        setShowsMore(true);
+                        requestAnimationFrame(() => menuItemsOf(menuRef.current)[primary.length]?.focus());
+                    }}
+                >
+                    <Icon icon="i-lucide-ellipsis" className="size-4 shrink-0" />
+                    <span className="truncate">{t('CONVERSATION.MESSAGE_ACTIONS.SHOW_MORE')}</span>
+                </button>
+            ) : null}
+            {showsMore
+                ? more.map(items => (
+                      <Fragment key={items[0].id}>
+                          <div role="separator" className="my-1 h-px bg-n-weak" />
+                          {items.map(renderItem)}
+                      </Fragment>
+                  ))
+                : null}
         </div>
     );
 

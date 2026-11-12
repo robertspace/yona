@@ -4661,6 +4661,13 @@ const messages: Record<string, unknown> = {
             "RENDER_ERROR": "Không vẽ được ảnh đoạn chat. Bạn hãy thử lại."
         },
         "MESSAGE_ACTIONS": {
+            "SHOW_MORE": "Thêm",
+            "PIN": "Ghim tin",
+            "UNPIN": "Bỏ ghim tin",
+            "PINNED": "Đã ghim tin",
+            "UNPINNED": "Đã bỏ ghim tin",
+            "PIN_FAILED": "Chưa ghim được tin, thử lại sau",
+            "SAVE_TO_NOTEBOOK": "Lưu vào sổ tay",
             "SNAPSHOT": "Chụp đoạn chat",
             "MAKE_STICKER": "Lưu thành sticker",
             "REPLY": "Trả lời",
@@ -5714,7 +5721,16 @@ const messages: Record<string, unknown> = {
         "WEDNESDAY": "Thứ tư",
         "THURSDAY": "Thứ năm",
         "FRIDAY": "Thứ sáu",
-        "SATURDAY": "Thứ bảy"
+        "SATURDAY": "Thứ bảy",
+        "SHORT": {
+            "SUNDAY": "CN",
+            "MONDAY": "T2",
+            "TUESDAY": "T3",
+            "WEDNESDAY": "T4",
+            "THURSDAY": "T5",
+            "FRIDAY": "T6",
+            "SATURDAY": "T7"
+        }
     },
     "DELETE_CONTACT": {
         "BUTTON_LABEL": "Xoá khỏi danh sách",
@@ -10738,6 +10754,45 @@ const messages: Record<string, unknown> = {
             "GO_TO_CONVERSATION": "Xem",
             "ERROR_MESSAGE": "Không thể gửi! xin thử lại"
         }
+    },
+    "NOTEBOOK": {
+        "MENU": "Sổ tay",
+        "TITLE": "Sổ tay",
+        "MONTH_TITLE": "Tháng {month}, {year}",
+        "TODAY": "Hôm nay",
+        "PREVIOUS_MONTH": "Tháng trước",
+        "NEXT_MONTH": "Tháng sau",
+        "VIEW": "Kiểu xem",
+        "VIEW_MONTH": "Tháng",
+        "VIEW_LIST": "Danh sách",
+        "CREATE": "Tạo",
+        "NEW_TITLE": "Ghi chú mới",
+        "EDIT_TITLE": "Ghi chú",
+        "CONTENT_PLACEHOLDER": "Cần nhớ điều gì?",
+        "DUE": "Hẹn",
+        "CLEAR_DUE": "Bỏ hẹn",
+        "ALL_DAY": "Cả ngày",
+        "ALL_DAY_SHORT": "Cả ngày",
+        "PIN_IN_CONVERSATION": "Ghim trong hội thoại",
+        "DONE": "Đã xong",
+        "SAVE": "Lưu",
+        "SAVED": "Đã lưu vào sổ tay",
+        "SAVED_WITH_DUE": "Đã lưu vào sổ tay, hẹn {due}",
+        "EDIT": "Sửa",
+        "SAVE_FAILED": "Chưa lưu được, thử lại sau",
+        "DELETE": "Xoá ghi chú",
+        "DELETED": "Đã xoá ghi chú",
+        "OPEN_SOURCE": "Mở tin gốc",
+        "MESSAGE_AT": "tin lúc {time}",
+        "ATTACHMENT_EXCERPT": "Tin có tệp đính kèm",
+        "PINNED": "Tin đã ghim",
+        "PINNED_COUNT": "Tin đã ghim · {index}/{count}",
+        "NEXT_PIN": "Tin ghim tiếp theo",
+        "DAY_LABEL": "Ngày {day}, {count} ghi chú",
+        "MORE": "+{count} ghi chú khác",
+        "EMPTY_DAY": "{day}: chưa có ghi chú",
+        "UNDATED": "Chưa có ngày",
+        "EMPTY": "Sổ tay còn trống. Lưu một tin nhắn hoặc bấm Tạo để ghi điều cần nhớ."
     },
     "NOTIFICATIONS": {
         "notification_title": {

@@ -327,6 +327,13 @@ export function buildMenuItems(
             ],
         },
         {
+            name: 'Notebook',
+            label: t('NOTEBOOK.MENU'),
+            icon: 'i-lucide-notebook-pen',
+            to: scoped('notebook'),
+            activeOn: [scoped('notebook')],
+        },
+        {
             name: 'Theater',
             label: t('THEATER.MENU'),
             icon: 'i-lucide-clapperboard',

@@ -124,6 +124,8 @@ export const ICON_BOLT = `<svg role="img" class="ninja-icon" width="18" height="
 
 export const ICON_CLAPPERBOARD = `<svg role="img" class="ninja-icon" width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></g></svg>`;
 
+export const ICON_NOTEBOOK_PEN = `<svg role="img" class="ninja-icon" width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4m-4 4h4m-4 4h4m-4 4h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></g></svg>`;
+
 // Icon của mục sidebar (class iconify) → SVG cho ninja-keys: shadow DOM của
 // ninja-keys không nhận class CSS nên phải có SVG riêng cho từng icon điều hướng.
 export const NAVIGATION_ICONS: Record<string, string> = {
@@ -134,6 +136,7 @@ export const NAVIGATION_ICONS: Record<string, string> = {
     'i-lucide-clock-alert': ICON_CLOCK_ALERT,
     'i-lucide-contact': ICON_CONTACT,
     'i-lucide-clapperboard': ICON_CLAPPERBOARD,
+    'i-lucide-notebook-pen': ICON_NOTEBOOK_PEN,
     'i-lucide-chart-spline': ICON_CHART,
     'i-lucide-megaphone': ICON_MEGAPHONE,
     'i-lucide-library-big': ICON_LIBRARY,

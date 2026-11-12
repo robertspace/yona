@@ -344,3 +344,12 @@ Founder chốt: tính năng dành cho đội ngũ doanh nghiệp (nhân viên, t
 - **Phụ đề là lựa chọn riêng của từng người xem**, không đồng bộ cả phòng: chọn ngôn ngữ video có sẵn (kể cả phụ đề tự tạo) và cỡ chữ ở bảng Màn chiếu; trình duyệt nhớ cho lần sau.
 - **Nút nổi trên cảnh 3D dùng bề mặt `surface-floating`**: ở chế độ tối là xám sáng hơn bề mặt thường, vì cảnh rạp luôn tối nên bề mặt tối của portal làm nút chìm hẳn.
 - **Thu nhỏ rạp để đi trang khác**: nút thu nhỏ ở đầu phòng (hoặc rời trang phòng bằng bất kỳ cách nào khác ngoài "Rời phòng") đưa phòng xuống cửa sổ nhỏ ở góc màn hình, máy quay nhìn thẳng vào màn chiếu như cửa sổ video nổi; vẫn ở trong phòng, vẫn nghe thoại, có nút mic. Bấm vào cửa sổ để quay lại phòng, nút X để rời phòng. Trên điện thoại cửa sổ nằm trên thanh tab.
+
+## Sổ tay (12/11/2026)
+
+- **Sổ tay là một mục riêng trên sidebar** (dưới Bạn bè), dạng lịch tháng gọn: thanh đầu chỉ có Hôm nay, hai mũi tên, tên tháng, Tháng/Danh sách và Tạo. Không cột phụ, không bảng chi tiết bên phải. Ghi chú có giờ hiện trong ô ngày với logo kênh và giờ; ghi chú cả ngày là thanh nền brand nhạt. Bấm chỗ trống trong ô là viết ghi chú cho ngày đó. Kiểu Danh sách gom các ngày có ghi chú của tháng đang xem và mục "Chưa có ngày".
+- **Điện thoại**: lưới tháng chỉ hiện chấm, bấm ngày thì ghi chú của ngày đó hiện bên dưới. Nút tạo là nút tròn + ở góc phải dưới, ngay trên thanh tab, cho vừa tầm ngón cái.
+- **Ghi chú, ghim tin và tab Ghi chú của hồ sơ là một thứ**: cùng bảng `notes`. Ghim tin là ghi chú được ghim; bỏ ghim giữ ghi chú lại trong sổ tay, chỉ gỡ khỏi đầu hội thoại. Ghi chú và ghim là của riêng người lưu, kể cả trong nhóm.
+- **Lưu vào sổ tay một chạm**: không mở hộp. Ghi chú mang nguyên chữ của tin; lời hẹn trong câu ("mai 9h", "thứ 6 tuần sau 14:30", "5 giờ chiều", "20/11") được đọc theo giờ gửi tin, không theo lúc bấm lưu. Thông báo nói rõ hẹn đã đọc được và có nút Sửa (6 giây) để chỉnh hoặc bỏ hẹn.
+- **Dải tin đã ghim ở đầu khung chat**: bấm là cuộn tới tin gốc, mũi tên đổi sang ghim kế tiếp, nút bỏ ghim ngay trên dải.
+- **Menu thao tác tin xếp theo thói quen của từng người**: chỉ hiện 4 thao tác người đó dùng nhiều nhất, còn lại nằm sau "Thêm" (xoá/thu hồi luôn ở cuối phần đó). Chưa có thói quen thì thứ tự mặc định là Trả lời, Sao chép, Lưu vào sổ tay, Ghim tin. Số lần dùng lưu theo trình duyệt.

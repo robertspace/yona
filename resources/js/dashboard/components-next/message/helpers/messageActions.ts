@@ -17,6 +17,8 @@ export interface MessageActionHandlers {
     translate?: boolean;
     makeSticker?: boolean;
     snapshot?: boolean;
+    saveToNotebook?: boolean;
+    pin?: boolean;
 }
 
 export interface MessageActionInput {
@@ -52,11 +54,14 @@ export interface MessageActionFlags {
     makeSticker: boolean;
     // Vẽ tin này cùng vài tin liền sau thành ảnh để gửi đi nơi khác.
     snapshot: boolean;
+    // Lưu tin thành ghi chú trong sổ tay; ghim tin ở đầu hội thoại (cũng là một ghi chú).
+    saveToNotebook: boolean;
+    pin: boolean;
     // Kênh thu hồi được ở cả hai đầu → nút xoá mang nhãn "thu hồi".
     recall: boolean;
 }
 
-export type MessageActionId = 'reply' | 'forward' | 'copy' | 'copyImage' | 'copyLink' | 'openSource' | 'createCannedResponse' | 'translate' | 'makeSticker' | 'snapshot' | 'delete';
+export type MessageActionId = 'reply' | 'forward' | 'pin' | 'saveToNotebook' | 'copy' | 'copyImage' | 'copyLink' | 'openSource' | 'createCannedResponse' | 'translate' | 'makeSticker' | 'snapshot' | 'delete';
 
 export type MessageActionGroup = 'respond' | 'content' | 'danger';
 
@@ -64,15 +69,17 @@ export interface MessageActionDescriptor {
     id: MessageActionId;
     group: MessageActionGroup;
     icon: string;
-    // Nhãn của "xoá" đổi theo cờ recall nên tính ở nơi vẽ, không cố định ở đây.
+    // Nhãn của "xoá" (theo cờ recall) và "ghim" (theo tin đã ghim chưa) tính ở nơi vẽ.
     labelKey: string;
 }
 
-// Thứ tự trong mảng là thứ tự hiện trên menu; nhóm `danger` luôn cuối, chữ đỏ.
+// Thứ tự trong mảng là thứ tự ưu tiên khi người dùng chưa có thói quen; nhóm `danger` luôn cuối, chữ đỏ.
 export const MESSAGE_ACTIONS: readonly MessageActionDescriptor[] = [
     { id: 'reply', group: 'respond', icon: 'i-lucide-reply', labelKey: 'CONVERSATION.MESSAGE_ACTIONS.REPLY' },
-    { id: 'forward', group: 'respond', icon: 'i-lucide-forward', labelKey: 'CONVERSATION.MESSAGE_ACTIONS.FORWARD' },
     { id: 'copy', group: 'content', icon: 'i-lucide-copy', labelKey: 'CONVERSATION.CONTEXT_MENU.COPY' },
+    { id: 'saveToNotebook', group: 'content', icon: 'i-lucide-notebook-pen', labelKey: 'CONVERSATION.MESSAGE_ACTIONS.SAVE_TO_NOTEBOOK' },
+    { id: 'pin', group: 'content', icon: 'i-lucide-pin', labelKey: 'CONVERSATION.MESSAGE_ACTIONS.PIN' },
+    { id: 'forward', group: 'respond', icon: 'i-lucide-forward', labelKey: 'CONVERSATION.MESSAGE_ACTIONS.FORWARD' },
     { id: 'copyImage', group: 'content', icon: 'i-lucide-image', labelKey: 'CONVERSATION.CONTEXT_MENU.COPY_IMAGE' },
     { id: 'copyLink', group: 'content', icon: 'i-lucide-link', labelKey: 'CONVERSATION.CONTEXT_MENU.COPY_PERMALINK' },
     { id: 'openSource', group: 'content', icon: 'i-lucide-external-link', labelKey: 'CONVERSATION.CONTEXT_MENU.OPEN_IN_SOURCE' },
@@ -128,17 +135,34 @@ export function resolveMessageActions({
         translate: Boolean(handlers.translate) && hasText && id > 0 && messageType !== MESSAGE_TYPES.ACTIVITY,
         makeSticker: Boolean(handlers.makeSticker) && !isDeleted && hasCopyableImage && id > 0,
         snapshot: Boolean(handlers.snapshot) && isSettledChatMessage,
+        saveToNotebook: Boolean(handlers.saveToNotebook) && isSettledChatMessage,
+        pin: Boolean(handlers.pin) && isSettledChatMessage,
         recall: inboxSupports(inbox, 'outbound_recall'),
     };
 }
 
-// Thao tác hiện trên menu, giữ thứ tự nguồn và chia nhóm; nhóm rỗng bị bỏ để
-// không vẽ vạch ngăn thừa. Thao tác kênh không hỗ trợ thì không có mặt.
-export function groupMessageActions(flags: MessageActionFlags): MessageActionDescriptor[][] {
-    const visible = MESSAGE_ACTIONS.filter(action => flags[action.id]);
-    const groups: MessageActionGroup[] = ['respond', 'content', 'danger'];
+// Menu chỉ hiện vài thao tác hay dùng nhất của người này; còn lại nằm sau "Thêm" (xoá/thu hồi luôn ở cuối
+// phần đó). Cùng số lần dùng thì giữ thứ tự ưu tiên của MESSAGE_ACTIONS.
+export const PRIMARY_ACTION_COUNT = 4;
 
-    return groups.map(group => visible.filter(action => action.group === group)).filter(items => items.length > 0);
+export interface RankedMessageActions {
+    primary: MessageActionDescriptor[];
+    more: MessageActionDescriptor[][];
+}
+
+export function rankMessageActions(flags: MessageActionFlags, usage: Partial<Record<MessageActionId, number>>): RankedMessageActions {
+    const visible = MESSAGE_ACTIONS.filter(action => flags[action.id]);
+    const ranked = visible
+        .filter(action => action.group !== 'danger')
+        .map((action, order) => ({ action, order, uses: usage[action.id] ?? 0 }))
+        .sort((first, second) => second.uses - first.uses || first.order - second.order)
+        .map(({ action }) => action);
+    const danger = visible.filter(action => action.group === 'danger');
+
+    return {
+        primary: ranked.slice(0, PRIMARY_ACTION_COUNT),
+        more: [ranked.slice(PRIMARY_ACTION_COUNT), danger].filter(items => items.length > 0),
+    };
 }
 
 export function hasAnyMessageAction(flags: MessageActionFlags): boolean {

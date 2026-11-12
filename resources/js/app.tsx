@@ -17,6 +17,7 @@ const pages = import.meta.glob([
     './dashboard/helpcenter/pages/*.tsx',
     './dashboard/conversation/*.tsx',
     './dashboard/notifications/*.tsx',
+    './dashboard/notebook/Index.tsx',
     './dashboard/reports/*.tsx',
     './theater/*.tsx',
     // Test đặt cạnh trang; không loại thì mỗi file test thành một chunk trong bản build.

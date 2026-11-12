@@ -6,7 +6,8 @@ use App\Models\Note;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-// Port từ api/v1/models/_note.json.jbuilder.
+// Port từ api/v1/models/_note.json.jbuilder, thêm phần sổ tay: hẹn, xong, ghim và nguồn
+// (hội thoại, kênh, người, giờ của tin gốc) để bấm về được đúng tin.
 /** @mixin Note */
 class NoteResource extends JsonResource
 {
@@ -18,6 +19,11 @@ class NoteResource extends JsonResource
             'content' => $this->content,
             'account_id' => $this->account_id,
             'contact_id' => $this->contact_id,
+            'due_at' => $this->due_at?->toIso8601String(),
+            'all_day' => $this->all_day,
+            'completed_at' => $this->completed_at?->toIso8601String(),
+            'pinned_at' => $this->pinned_at?->toIso8601String(),
+            'source' => $this->source(),
             'created_at' => $this->created_at?->timestamp,
             'updated_at' => $this->updated_at?->timestamp,
         ];
@@ -27,5 +33,29 @@ class NoteResource extends JsonResource
         }
 
         return $payload;
+    }
+
+    /** @return array<string, mixed>|null */
+    private function source(): ?array
+    {
+        $conversation = $this->relationLoaded('conversation') ? $this->conversation : null;
+
+        if ($conversation === null) {
+            return null;
+        }
+
+        $message = $this->relationLoaded('message') ? $this->message : null;
+
+        return [
+            'conversation_id' => $conversation->display_id,
+            'message_id' => $this->message_id,
+            'message_at' => $message?->created_at?->toIso8601String(),
+            'name' => $conversation->contact?->name,
+            'inbox' => $conversation->inbox === null ? null : [
+                'id' => $conversation->inbox->id,
+                'name' => $conversation->inbox->name,
+                'channel_type' => $conversation->inbox->channel_type,
+            ],
+        ];
     }
 }
