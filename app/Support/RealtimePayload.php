@@ -6,6 +6,7 @@ use App\Http\Resources\ConversationResource;
 use App\Models\Conversation;
 use App\Models\Friendship;
 use App\Models\Message;
+use App\Models\Note;
 use App\Models\User;
 use Illuminate\Support\Str;
 
@@ -94,6 +95,20 @@ final class RealtimePayload
                     'thumbnail' => $contact?->avatarUrl(),
                 ],
             ],
+        ];
+    }
+
+    // notification.primary_actor của ghi chú tới hạn: đủ để thẻ thông báo hiện nội dung và bấm về tin gốc.
+    /** @return array<string, mixed> */
+    public static function notificationNoteActor(Note $note): array
+    {
+        return [
+            'id' => $note->id,
+            'content' => $note->content,
+            'due_at' => $note->due_at?->toIso8601String(),
+            'all_day' => $note->all_day,
+            'conversation_id' => $note->conversation?->display_id,
+            'message_id' => $note->message_id,
         ];
     }
 

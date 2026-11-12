@@ -10,6 +10,7 @@ use App\Jobs\Notification\PushNotificationJob;
 use App\Jobs\Notification\RemoveDuplicateNotificationJob;
 use App\Messaging\MessagePreview;
 use App\Models\Concerns\SharesRequestModels;
+use App\Services\Notebook\NoteLinks;
 use App\Support\Notifications\DoNotDisturb;
 use App\Support\RealtimePayload;
 use Database\Factories\NotificationFactory;
@@ -38,10 +39,11 @@ class Notification extends Model
         'friend_request' => 9,
         'friend_request_accepted' => 10,
         'conversation_reminder' => 11,
+        'note_due' => 12,
     ];
 
     // Người nhận tự hẹn thông báo này nên luôn được đẩy, không cần bật trong cài đặt.
-    public const SELF_REQUESTED_PUSH_TYPES = ['conversation_reminder'];
+    public const SELF_REQUESTED_PUSH_TYPES = ['conversation_reminder', 'note_due'];
 
     // Tin dùng làm nội dung xem trước của từng loại thông báo.
     private const PREVIEW_MESSAGE_SOURCES = [
@@ -182,6 +184,33 @@ class Notification extends Model
         return $actor instanceof Conversation ? $actor : null;
     }
 
+    public function note(): ?Note
+    {
+        $actor = $this->primaryActor;
+
+        return $actor instanceof Note ? $actor : null;
+    }
+
+    /**
+     * Thông báo đẩy về máy mở tới đâu và gom vào ô nào trong khay. Ghi chú tới hạn mở tin gốc
+     * (không có tin gốc thì mở sổ tay); thông báo kết bạn không đẩy về máy.
+     *
+     * @return array{tag: string, url: string}|null
+     */
+    public function pushDestination(): ?array
+    {
+        if ($note = $this->note()) {
+            return ['tag' => "note_{$note->id}", 'url' => app(NoteLinks::class)->openUrl($note)];
+        }
+
+        $conversation = $this->conversation();
+
+        return $conversation === null ? null : [
+            'tag' => "conversation_{$conversation->account_id}_{$conversation->display_id}",
+            'url' => route('inbox_conversation', ['account' => $conversation->account_id, 'conversationId' => $conversation->display_id]),
+        ];
+    }
+
     // Payload đẩy qua Reverb — rút gọn qua RealtimePayload::class.
     public function pushEventData(): array
     {
@@ -208,9 +237,11 @@ class Notification extends Model
 
         return [
             ...$payload,
-            'primary_actor' => $primaryActor instanceof Friendship
-                ? RealtimePayload::notificationFriendshipActor($primaryActor, $this->friendshipCounterpart())
-                : RealtimePayload::notificationPrimaryActor($primaryActor),
+            'primary_actor' => match (true) {
+                $primaryActor instanceof Friendship => RealtimePayload::notificationFriendshipActor($primaryActor, $this->friendshipCounterpart()),
+                $primaryActor instanceof Note => RealtimePayload::notificationNoteActor($primaryActor),
+                default => RealtimePayload::notificationPrimaryActor($primaryActor),
+            },
             // TODO gốc: "Rename push_message_title to push_message_body" — hai khóa
             // cùng nội dung, FE đọc push_message_body.
             'push_message_title' => $this->pushMessageBody(),
@@ -243,6 +274,7 @@ class Notification extends Model
             'conversation_reminder' => __("notifications.notification_title.$type", [
                 'display_id' => $conversation?->display_id,
             ]),
+            'note_due' => __('notifications.notification_title.note_due'),
             'friend_request',
             'friend_request_accepted' => __("notifications.notification_title.$type", [
                 'name' => $this->friendshipCounterpart()?->availableName(),
@@ -253,6 +285,10 @@ class Notification extends Model
 
     public function pushMessageBody(): string
     {
+        if ($this->isNoteDue()) {
+            return $this->pushMessagePreview();
+        }
+
         if ($this->isFriendshipType()) {
             return $this->friendshipCounterpart()?->availableName().': '.$this->pushMessagePreview();
         }
@@ -272,6 +308,10 @@ class Notification extends Model
      */
     public function pushHeadline(): array
     {
+        if ($this->isNoteDue()) {
+            return ['title' => __('notifications.note_due_title'), 'body' => $this->pushMessagePreview(), 'avatar' => ''];
+        }
+
         if ($this->isFriendshipType()) {
             $counterpart = $this->friendshipCounterpart();
 
@@ -311,6 +351,10 @@ class Notification extends Model
     // Nội dung không kèm tên người gửi, cho chỗ đã hiện tên riêng (hộp báo tin mới).
     public function pushMessagePreview(): string
     {
+        if ($this->isNoteDue()) {
+            return (string) $this->note()?->content;
+        }
+
         if ($this->isFriendshipType()) {
             return __("notifications.friendship.{$this->typeName()}");
         }
@@ -332,6 +376,11 @@ class Notification extends Model
     private function isReminder(): bool
     {
         return $this->typeName() === 'conversation_reminder';
+    }
+
+    private function isNoteDue(): bool
+    {
+        return $this->typeName() === 'note_due';
     }
 
     private function isFriendshipType(): bool

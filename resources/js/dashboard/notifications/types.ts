@@ -12,7 +12,18 @@ export type NotificationType =
     | 'sla_missed_resolution'
     | 'friend_request'
     | 'friend_request_accepted'
-    | 'conversation_reminder';
+    | 'conversation_reminder'
+    | 'note_due';
+
+// primary_actor của thông báo ghi chú tới hạn (primary_actor_type 'Note').
+export interface NoteNotificationActor {
+    id: number;
+    content: string;
+    due_at: string | null;
+    all_day: boolean;
+    conversation_id: number | null;
+    message_id: number | null;
+}
 
 export interface NotificationRecord {
     id: number;

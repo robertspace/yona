@@ -7530,6 +7530,7 @@ const messages: Record<string, unknown> = {
             "FRIEND_REQUEST": "Friend request",
             "FRIEND_REQUEST_ACCEPTED": "New friend",
             "CONVERSATION_REMINDER": "Reminder",
+            "NOTE_DUE": "Note due",
             "SNOOZED_UNTIL": "Snoozed for {time}",
             "SNOOZED_ENDS": "Snooze ended"
         },
@@ -7603,7 +7604,8 @@ const messages: Record<string, unknown> = {
             "CLOSE": "Close notification",
             "DISMISS": "Dismiss",
             "REPLY": "Reply",
-            "OPEN_FRIENDS": "Open Friends"
+            "OPEN_FRIENDS": "Open Friends",
+            "OPEN_NOTE": "Open note"
         }
     },
     "INBOX_MGMT": {
@@ -10805,7 +10807,8 @@ const messages: Record<string, unknown> = {
             "sla_missed_resolution": "SLA target resolution missed for conversation (#{display_id})",
             "friend_request": "{name} sent you a friend request",
             "friend_request_accepted": "{name} accepted your friend request",
-            "conversation_reminder": "Time to get back to conversation (#{display_id})"
+            "conversation_reminder": "Time to get back to conversation (#{display_id})",
+            "note_due": "Notebook: due now"
         },
         "friendship": {
             "friend_request": "sent you a friend request",
@@ -10813,6 +10816,7 @@ const messages: Record<string, unknown> = {
         },
         "attachment": "Attachment",
         "reminder_body": "Reminder · {preview}",
+        "note_due_title": "Notebook",
         "no_content": "No content",
         "email": {
             "conversation_creation": "{agent_name}, A new conversation [ID - {display_id}] has been created in {inbox_name}.",

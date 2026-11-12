@@ -8,6 +8,7 @@ use App\Jobs\Conversations\SweepOutboundOrderJob;
 use App\Jobs\Inboxes\FetchImapEmailInboxesJob;
 use App\Jobs\Inboxes\RenewMailboxPushSubscriptionsJob;
 use App\Jobs\MessengerPersonal\HealthSweepJob as MessengerPersonalHealthSweepJob;
+use App\Jobs\Notebook\RemindDueNotesJob;
 use App\Jobs\Notification\RemoveOldNotificationJob;
 use App\Jobs\Notification\ReopenSnoozedNotificationsJob;
 use App\Jobs\Search\ProcessSearchOutboxJob;
@@ -26,6 +27,7 @@ Artisan::command('inspire', function () {
 // config/schedule.yml gốc: trigger_scheduled_items_job cron '*/5 * * * *' —
 // một cron duy nhất rải mọi job định kỳ ở dưới.
 Schedule::job(new ReopenSnoozedConversationsJob)->cron('*/5 * * * *');
+Schedule::job(new RemindDueNotesJob)->everyMinute()->withoutOverlapping();
 Schedule::job(new ReopenSnoozedNotificationsJob)->cron('*/5 * * * *');
 // config/schedule.yml gốc: remove_old_notification_job cron '30 22 * * *'.
 Schedule::job(new RemoveOldNotificationJob)->cron('30 22 * * *');

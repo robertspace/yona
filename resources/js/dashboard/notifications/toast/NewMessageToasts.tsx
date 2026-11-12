@@ -9,7 +9,7 @@ import { avatarSeed } from 'shared/avatar/avatarSeed';
 import type { DashboardPageProps } from 'dashboard/types';
 import { t } from '../../../i18n';
 import { fetchNotificationSettings } from '../api';
-import { notificationTargetUrl } from '../helpers';
+import { isNoteNotification, notificationTargetUrl } from '../helpers';
 import type { NotificationRealtimePayload, NotificationRecord } from '../types';
 import { MESSAGE_TOAST_POSITION_CLASSES, messageToastPositionOf } from './messageToastPosition';
 
@@ -102,6 +102,7 @@ function MessageToastCard({ toast }: { toast: MessageToast }) {
     const { notification, url } = toast;
     const sender = notification.primary_actor?.meta?.sender;
     const isFriendship = notification.primary_actor_type === 'Friendship';
+    const openLabel = isNoteNotification(notification) ? 'INBOX.TOAST.OPEN_NOTE' : isFriendship ? 'INBOX.TOAST.OPEN_FRIENDS' : 'INBOX.TOAST.REPLY';
     const senderName = sender?.name ?? notification.push_message_title;
     const timer = useRef<number | undefined>(undefined);
     const close = () => dismissToast(notification.id);
@@ -156,7 +157,7 @@ function MessageToastCard({ toast }: { toast: MessageToast }) {
                 <div className="flex items-center gap-2 mt-3">
                     <Button sm outline slate label={t('INBOX.TOAST.DISMISS')} onClick={close} />
                     {url ? (
-                        <Button sm solid blue label={t(isFriendship ? 'INBOX.TOAST.OPEN_FRIENDS' : 'INBOX.TOAST.REPLY')} onClick={open} />
+                        <Button sm solid blue label={t(openLabel)} onClick={open} />
                     ) : null}
                 </div>
             </div>

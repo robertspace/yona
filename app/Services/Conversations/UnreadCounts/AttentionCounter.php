@@ -5,7 +5,6 @@ namespace App\Services\Conversations\UnreadCounts;
 use App\Models\Account;
 use App\Models\AccountUser;
 use App\Models\Conversation;
-use App\Models\Friendship;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -24,17 +23,17 @@ final class AttentionCounter
 
     public function count(): int
     {
-        return array_sum($this->countByInbox()) + $this->unreadFriendshipCount();
+        return array_sum($this->countByInbox()) + $this->unreadPersonalCount();
     }
 
-    // Lời mời kết bạn chưa đọc cũng cần để mắt, nhưng không thuộc kênh nào.
-    private function unreadFriendshipCount(): int
+    // Thông báo không gắn hội thoại (lời mời kết bạn, ghi chú tới hạn) cũng cần để mắt, nhưng không thuộc kênh nào.
+    private function unreadPersonalCount(): int
     {
         return DB::table('notifications')
             ->where('user_id', $this->user->id)
             ->where('account_id', $this->account->id)
             ->whereNull('read_at')
-            ->where('primary_actor_type', (new Friendship)->getMorphClass())
+            ->where('primary_actor_type', '!=', (new Conversation)->getMorphClass())
             ->count();
     }
 
@@ -49,7 +48,7 @@ final class AttentionCounter
         $byInbox = $this->countByInbox();
 
         return [
-            'unread_count' => array_sum($byInbox) + $this->unreadFriendshipCount(),
+            'unread_count' => array_sum($byInbox) + $this->unreadPersonalCount(),
             'unread_inbox_counts' => (object) $byInbox,
         ];
     }

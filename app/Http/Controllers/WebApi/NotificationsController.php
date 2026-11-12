@@ -9,6 +9,7 @@ use App\Jobs\Notification\DeleteNotificationJob;
 use App\Models\Account;
 use App\Models\Conversation;
 use App\Models\Friendship;
+use App\Models\Note;
 use App\Models\Notification;
 use App\Services\Conversations\UnreadCounts\AttentionCounter;
 use App\Services\Conversations\UnreadCounts\UnreadConversations;
@@ -132,7 +133,7 @@ class NotificationsController extends Controller
             ->where('account_id', $account->id);
     }
 
-    private function primaryActor(Request $request, Account $account): Conversation|Friendship|null
+    private function primaryActor(Request $request, Account $account): Conversation|Friendship|Note|null
     {
         $type = $request->input('primary_actor_type');
         $actorId = $request->input('primary_actor_id');
@@ -140,6 +141,7 @@ class NotificationsController extends Controller
         return match ($type) {
             'Conversation' => $account->conversations()->find($actorId),
             'Friendship' => Friendship::query()->involving($request->user()->id)->find($actorId),
+            'Note' => Note::query()->where('account_id', $account->id)->where('user_id', $request->user()->id)->find($actorId),
             default => null,
         };
     }

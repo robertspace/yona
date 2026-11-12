@@ -7530,6 +7530,7 @@ const messages: Record<string, unknown> = {
             "FRIEND_REQUEST": "Lời mời kết bạn",
             "FRIEND_REQUEST_ACCEPTED": "Đã thành bạn bè",
             "CONVERSATION_REMINDER": "Đến giờ nhắc",
+            "NOTE_DUE": "Ghi chú tới hạn",
             "SNOOZED_UNTIL": "Tạm ẩn {time}",
             "SNOOZED_ENDS": "Đã hết thời gian tạm ẩn"
         },
@@ -7603,7 +7604,8 @@ const messages: Record<string, unknown> = {
             "CLOSE": "Đóng thông báo",
             "DISMISS": "Bỏ qua",
             "REPLY": "Trả lời",
-            "OPEN_FRIENDS": "Mở Bạn bè"
+            "OPEN_FRIENDS": "Mở Bạn bè",
+            "OPEN_NOTE": "Mở ghi chú"
         }
     },
     "INBOX_MGMT": {
@@ -10805,7 +10807,8 @@ const messages: Record<string, unknown> = {
             "sla_missed_resolution": "Hội thoại (#{display_id}) đã trễ SLA xử lý xong",
             "friend_request": "{name} đã gửi lời mời kết bạn",
             "friend_request_accepted": "{name} đã chấp nhận lời mời kết bạn",
-            "conversation_reminder": "Đến giờ quay lại hội thoại (#{display_id})"
+            "conversation_reminder": "Đến giờ quay lại hội thoại (#{display_id})",
+            "note_due": "Sổ tay: tới hạn"
         },
         "friendship": {
             "friend_request": "đã gửi lời mời kết bạn",
@@ -10813,6 +10816,7 @@ const messages: Record<string, unknown> = {
         },
         "attachment": "Tệp đính kèm",
         "reminder_body": "Đến giờ nhắc · {preview}",
+        "note_due_title": "Sổ tay",
         "no_content": "Không có nội dung",
         "email": {
             "conversation_creation": "{agent_name}, một hội thoại mới [ID - {display_id}] vừa được tạo trong {inbox_name}.",

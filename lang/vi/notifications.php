@@ -14,6 +14,7 @@ return [
         'friend_request' => '{name} đã gửi lời mời kết bạn',
         'friend_request_accepted' => '{name} đã chấp nhận lời mời kết bạn',
         'conversation_reminder' => 'Đến giờ quay lại hội thoại (#{display_id})',
+        'note_due' => 'Sổ tay: tới hạn',
     ],
     'friendship' => [
         'friend_request' => 'đã gửi lời mời kết bạn',
@@ -21,6 +22,7 @@ return [
     ],
     'attachment' => 'Tệp đính kèm',
     'reminder_body' => 'Đến giờ nhắc · {preview}',
+    'note_due_title' => 'Sổ tay',
     'no_content' => 'Không có nội dung',
     'email' => [
         'conversation_creation' => '{agent_name}, một hội thoại mới [ID - {display_id}] vừa được tạo trong {inbox_name}.',

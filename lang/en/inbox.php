@@ -42,6 +42,7 @@ return [
         'FRIEND_REQUEST' => 'Friend request',
         'FRIEND_REQUEST_ACCEPTED' => 'New friend',
         'CONVERSATION_REMINDER' => 'Reminder',
+        'NOTE_DUE' => 'Note due',
         'SNOOZED_UNTIL' => 'Snoozed for {time}',
         'SNOOZED_ENDS' => 'Snooze ended',
     ],
@@ -116,5 +117,6 @@ return [
         'DISMISS' => 'Dismiss',
         'REPLY' => 'Reply',
         'OPEN_FRIENDS' => 'Open Friends',
+        'OPEN_NOTE' => 'Open note',
     ],
 ];

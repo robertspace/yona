@@ -33,6 +33,7 @@ use App\Models\Conversation;
 use App\Models\Friendship;
 use App\Models\Inbox;
 use App\Models\Message;
+use App\Models\Note;
 use App\Models\PlatformApp;
 use App\Models\User;
 use App\Models\YonaGroup;
@@ -164,6 +165,7 @@ class AppServiceProvider extends ServiceProvider
             'Message' => Message::class,
             'Conversation' => Conversation::class,
             'Friendship' => Friendship::class,
+            'Note' => Note::class,
             'AgentBot' => AgentBot::class,
             'Account' => Account::class,
             'PlatformApp' => PlatformApp::class,

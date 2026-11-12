@@ -24,6 +24,8 @@ final class Notebook
 
     private const RELATIONS = ['conversation.inbox', 'conversation.contact', 'message'];
 
+    public function __construct(private readonly NoteReminders $reminders) {}
+
     /** @return Collection<int, Note> */
     public function between(Account $account, User $user, CarbonInterface $from, CarbonInterface $to): Collection
     {
@@ -84,6 +86,7 @@ final class Notebook
 
     public function erase(Note $note): void
     {
+        $this->reminders->forget($note);
         $note->delete();
     }
 
@@ -103,6 +106,11 @@ final class Notebook
 
         if ($note->due_at === null) {
             $note->all_day = false;
+        }
+
+        // Đổi giờ hẹn là một lời hẹn mới: nhắc lại theo giờ mới.
+        if ($note->isDirty(['due_at', 'all_day'])) {
+            $note->reminded_at = null;
         }
 
         $note->save();

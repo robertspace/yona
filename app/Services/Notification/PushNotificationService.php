@@ -2,7 +2,6 @@
 
 namespace App\Services\Notification;
 
-use App\Models\Conversation;
 use App\Models\Notification;
 use App\Services\Branding\BrandAssets;
 use App\Services\Conversations\UnreadCounts\AttentionCounter;
@@ -29,9 +28,9 @@ class PushNotificationService
             return;
         }
 
-        $conversation = $this->notification->conversation();
+        $destination = $this->notification->pushDestination();
 
-        if ($conversation === null) {
+        if ($destination === null) {
             return;
         }
 
@@ -41,7 +40,7 @@ class PushNotificationService
             return;
         }
 
-        $payload = $this->pushMessage($conversation);
+        $payload = $this->pushMessage($destination);
 
         foreach ($subscriptions as $subscription) {
             if ($this->gateway->send($subscription, $payload, $payload['url']) === PushDeliveryResult::SubscriptionGone) {
@@ -50,8 +49,8 @@ class PushNotificationService
         }
     }
 
-    // tag gom mọi thông báo của một hội thoại vào một ô trong khay (cái sau thay cái
-    // trước). badge_count dùng cùng luật đếm với realtime. data mang đúng tên trường
+    // tag gom mọi thông báo của cùng một đối tượng (hội thoại, ghi chú) vào một ô trong khay
+    // (cái sau thay cái trước). badge_count dùng cùng luật đếm với realtime. data mang đúng tên trường
     // của payload realtime để trình duyệt đóng thông báo khi hội thoại được đọc.
     /**
      * @return array{
@@ -64,7 +63,8 @@ class PushNotificationService
      *     data: array{account_id: int, notification_id: int, primary_actor_type: string, primary_actor_id: int},
      * }
      */
-    private function pushMessage(Conversation $conversation): array
+    /** @param  array{tag: string, url: string}  $destination */
+    private function pushMessage(array $destination): array
     {
         $notification = $this->notification;
         $headline = $notification->pushHeadline();
@@ -72,11 +72,8 @@ class PushNotificationService
         return [
             'title' => Str::limit($headline['title'], self::TITLE_MAX_CHARACTERS, '…'),
             'body' => Str::limit($headline['body'], self::BODY_MAX_CHARACTERS, '…'),
-            'tag' => "conversation_{$conversation->account_id}_{$conversation->display_id}",
-            'url' => route('inbox_conversation', [
-                'account' => $conversation->account_id,
-                'conversationId' => $conversation->display_id,
-            ]),
+            'tag' => $destination['tag'],
+            'url' => $destination['url'],
             'icon' => url($headline['avatar'] ?: app(BrandAssets::class)->logoThumbnail()),
             'badge_count' => (new AttentionCounter($notification->account, $notification->user))->count(),
             'data' => [

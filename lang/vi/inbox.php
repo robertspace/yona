@@ -42,6 +42,7 @@ return [
         'FRIEND_REQUEST' => 'Lời mời kết bạn',
         'FRIEND_REQUEST_ACCEPTED' => 'Đã thành bạn bè',
         'CONVERSATION_REMINDER' => 'Đến giờ nhắc',
+        'NOTE_DUE' => 'Ghi chú tới hạn',
         'SNOOZED_UNTIL' => 'Tạm ẩn {time}',
         'SNOOZED_ENDS' => 'Đã hết thời gian tạm ẩn',
     ],
@@ -116,5 +117,6 @@ return [
         'DISMISS' => 'Bỏ qua',
         'REPLY' => 'Trả lời',
         'OPEN_FRIENDS' => 'Mở Bạn bè',
+        'OPEN_NOTE' => 'Mở ghi chú',
     ],
 ];
