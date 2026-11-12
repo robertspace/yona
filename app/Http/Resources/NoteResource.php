@@ -56,6 +56,8 @@ class NoteResource extends JsonResource
                 'id' => $conversation->inbox->id,
                 'name' => $conversation->inbox->name,
                 'channel_type' => $conversation->inbox->channel_type,
+                // Logo và tên nền tảng do kênh tự khai, để lịch vẽ đúng logo (Zalo, Gmail…).
+                'platform' => $conversation->inbox->platform()->toArray(),
             ],
         ];
     }

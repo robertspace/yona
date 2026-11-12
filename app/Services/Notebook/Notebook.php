@@ -22,7 +22,7 @@ final class Notebook
 
     public const MAX_UNDATED = 200;
 
-    private const RELATIONS = ['conversation.inbox', 'conversation.contact', 'message'];
+    private const RELATIONS = ['conversation.inbox.channel', 'conversation.contact', 'message'];
 
     public function __construct(private readonly NoteReminders $reminders) {}
 

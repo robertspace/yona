@@ -1,11 +1,12 @@
 import { deleteJson, getJson, patchJson, postJson } from 'dashboard/helper/apiClient';
+import type { ChannelPlatform } from 'shared/constants/channelPlatform';
 
 export interface NoteSource {
     conversation_id: number;
     message_id: number | null;
     message_at: string | null;
     name: string | null;
-    inbox: { id: number; name: string; channel_type: string } | null;
+    inbox: { id: number; name: string; channel_type: string; platform?: ChannelPlatform | null } | null;
 }
 
 export interface NotebookNote {

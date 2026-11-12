@@ -17,7 +17,8 @@ export const WRAPPING_TEXT = 'min-w-0 whitespace-normal break-words [overflow-wr
 type ChipFit = 'full' | 'title' | 'time';
 const WRAP_ALLOWED_FROM_PX = 88;
 
-const MARKER_WIDTH_PX = 12;
+// Logo nền tảng nằm trên ô trắng nhỏ để không chìm vào nền màu của thẻ.
+const MARKER_WIDTH_PX = 14;
 
 // Đo trên bản ẩn của nội dung và giờ (không phụ thuộc thẻ đang hiện dạng nào), nên đổi dạng không đo lệch.
 function useTitleFits(filled: boolean, hasMarker: boolean): {
@@ -67,7 +68,9 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
     const hasMarker = Boolean(note.source?.inbox || note.pinned_at);
     const { chipRef, measureRef, timeMeasureRef, fit } = useTitleFits(filled, hasMarker);
     const marker = note.source?.inbox ? (
-        <ChannelIcon inbox={note.source.inbox} className="size-3 shrink-0" />
+        <span className="grid size-3.5 shrink-0 place-content-center rounded-sm bg-white text-n-slate-11">
+            <ChannelIcon inbox={note.source.inbox} className="size-3" />
+        </span>
     ) : note.pinned_at ? (
         <Icon icon="i-lucide-pin" className="size-3 shrink-0" />
     ) : null;
