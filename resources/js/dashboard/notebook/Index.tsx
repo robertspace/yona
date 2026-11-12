@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
-import { addMonths, setHours, startOfDay, startOfMonth } from 'date-fns';
+import { setHours, startOfDay } from 'date-fns';
 
 import Dashboard from 'dashboard/Dashboard';
 import Button from 'dashboard/components-next/button/Button';
@@ -13,9 +13,16 @@ import NoteDialog from './NoteDialog';
 import type { NoteDialogTarget } from './NoteDialog';
 import NotebookAgenda from './NotebookAgenda';
 import NotebookMonth from './NotebookMonth';
-import { dayKey, gridRange, monthTitle, noteSourceUrl, notesByDay } from './notebookCalendar';
+import NotebookTimeGrid from './NotebookTimeGrid';
+import { dayKey, noteSourceUrl, notesByDay, stepAnchor, viewRange, viewTitle, visibleDays } from './notebookCalendar';
+import type { NotebookView } from './notebookCalendar';
 
-type NotebookView = 'month' | 'list';
+const STEP_LABELS: Record<NotebookView, [string, string]> = {
+    month: ['NOTEBOOK.PREVIOUS_MONTH', 'NOTEBOOK.NEXT_MONTH'],
+    list: ['NOTEBOOK.PREVIOUS_MONTH', 'NOTEBOOK.NEXT_MONTH'],
+    week: ['NOTEBOOK.PREVIOUS_WEEK', 'NOTEBOOK.NEXT_WEEK'],
+    day: ['NOTEBOOK.PREVIOUS_DAY', 'NOTEBOOK.NEXT_DAY'],
+};
 
 const NEW_NOTE_HOUR = 9;
 
@@ -23,17 +30,19 @@ export default function NotebookIndex() {
     const { currentAccount } = usePage<DashboardPageProps>().props;
     const accountId = currentAccount.id;
     const [view, setView] = useState<NotebookView>('month');
-    const [month, setMonth] = useState(() => startOfMonth(new Date()));
+    // Ngày đang chọn: quyết định tháng/tuần/ngày đang xem và ngày mặc định của ghi chú mới.
     const [selectedDay, setSelectedDay] = useState(() => startOfDay(new Date()));
     const [datedNotes, setDatedNotes] = useState<NotebookNote[]>([]);
     const [undatedNotes, setUndatedNotes] = useState<NotebookNote[]>([]);
     const [dialogTarget, setDialogTarget] = useState<NoteDialogTarget | null>(null);
 
     const reload = useCallback(() => {
-        const { from, to } = gridRange(month);
+        const { from, to } = viewRange(view === 'list' ? 'month' : view, selectedDay);
         fetchNotesBetween(accountId, from, to).then(setDatedNotes).catch(() => setDatedNotes([]));
         fetchUndatedNotes(accountId).then(setUndatedNotes).catch(() => setUndatedNotes([]));
-    }, [accountId, month]);
+        // Chỉ nạp lại khi khoảng ngày đổi, không phải mỗi lần chọn một ngày trong cùng khoảng.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [accountId, view, dayKey(visibleDays(view === 'list' ? 'month' : view, selectedDay)[0])]);
 
     useEffect(() => {
         reload();
@@ -43,12 +52,14 @@ export default function NotebookIndex() {
 
     const byDay = useMemo(() => notesByDay(datedNotes), [datedNotes]);
 
-    const goToMonth = (next: Date) => {
-        setMonth(startOfMonth(next));
-        setSelectedDay(startOfDay(next));
+    const goTo = (day: Date) => setSelectedDay(startOfDay(day));
+    const openDay = (day: Date) => {
+        goTo(day);
+        setView('day');
     };
 
     const createOn = (day: Date) => setDialogTarget({ kind: 'new', dueAt: setHours(startOfDay(day), NEW_NOTE_HOUR), allDay: true });
+    const createAt = (at: Date, allDay: boolean) => setDialogTarget({ kind: 'new', dueAt: allDay ? setHours(at, NEW_NOTE_HOUR) : at, allDay });
     const openNote = (note: NotebookNote) => setDialogTarget({ kind: 'edit', note });
     const openSource = (note: NotebookNote) => {
         const url = noteSourceUrl(accountId, note);
@@ -57,30 +68,42 @@ export default function NotebookIndex() {
 
     const viewOptions = [
         { value: 'month', label: t('NOTEBOOK.VIEW_MONTH') },
+        { value: 'week', label: t('NOTEBOOK.VIEW_WEEK') },
+        { value: 'day', label: t('NOTEBOOK.VIEW_DAY') },
         { value: 'list', label: t('NOTEBOOK.VIEW_LIST') },
     ];
+    const [previousLabel, nextLabel] = STEP_LABELS[view];
 
     return (
         <Dashboard>
             <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col bg-n-surface-app">
                 <header className="flex flex-none flex-wrap items-center gap-2 px-4 py-3 md:px-6">
-                    <Button slate faded label={t('NOTEBOOK.TODAY')} className="max-md:hidden" onClick={() => goToMonth(new Date())} />
-                    <Button slate ghost icon="i-lucide-chevron-left" aria-label={t('NOTEBOOK.PREVIOUS_MONTH')} title={t('NOTEBOOK.PREVIOUS_MONTH')} onClick={() => goToMonth(addMonths(month, -1))} />
-                    <Button slate ghost icon="i-lucide-chevron-right" aria-label={t('NOTEBOOK.NEXT_MONTH')} title={t('NOTEBOOK.NEXT_MONTH')} onClick={() => goToMonth(addMonths(month, 1))} />
-                    <h1 className="m-0 min-w-0 flex-1 truncate text-xl font-medium text-n-slate-12">{monthTitle(month)}</h1>
+                    <Button slate faded label={t('NOTEBOOK.TODAY')} className="max-md:hidden" onClick={() => goTo(new Date())} />
+                    <Button slate ghost icon="i-lucide-chevron-left" aria-label={t(previousLabel)} title={t(previousLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, -1))} />
+                    <Button slate ghost icon="i-lucide-chevron-right" aria-label={t(nextLabel)} title={t(nextLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, 1))} />
+                    <h1 className="m-0 min-w-0 flex-1 truncate text-xl font-medium text-n-slate-12 max-md:text-lg">{viewTitle(view, selectedDay)}</h1>
                     <div className="max-md:order-last max-md:w-full">
                         <Segmented options={viewOptions} value={view} onChange={value => setView(value as NotebookView)} ariaLabel={t('NOTEBOOK.VIEW')} />
                     </div>
                     <Button icon="i-lucide-plus" label={t('NOTEBOOK.CREATE')} className="max-md:hidden" onClick={() => createOn(selectedDay)} />
                 </header>
 
-                {view === 'month' ? (
+                {view === 'week' || view === 'day' ? (
+                    <NotebookTimeGrid
+                        days={visibleDays(view, selectedDay)}
+                        byDay={byDay}
+                        onOpenDay={view === 'week' ? openDay : undefined}
+                        onCreateAt={createAt}
+                        onOpenNote={openNote}
+                    />
+                ) : view === 'month' ? (
                     <NotebookMonth
-                        month={month}
+                        month={selectedDay}
                         byDay={byDay}
                         selectedDay={selectedDay}
                         onSelectDay={setSelectedDay}
                         onCreateOn={createOn}
+                        onOpenDay={openDay}
                         onOpenNote={openNote}
                         agenda={<NotebookAgenda title={selectedDay} notes={byDay.get(dayKey(selectedDay)) ?? []} onOpenNote={openNote} />}
                     />

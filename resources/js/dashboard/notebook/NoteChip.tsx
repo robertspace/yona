@@ -2,9 +2,11 @@ import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon';
 import Icon from 'dashboard/components-next/icon/Icon';
 import type { NotebookNote } from './api';
 import { noteTime } from './notebookCalendar';
+import { noteTone } from './noteTone';
 
-// Một ghi chú trong ô lịch: cả ngày là thanh nền brand nhạt, có giờ thì kênh + giờ + nội dung.
-export default function NoteChip({ note, onOpen }: { note: NotebookNote; onOpen: (note: NotebookNote) => void }) {
+// Một ghi chú trên lịch: thẻ nền nhạt theo màu kênh, kênh + nội dung bên trái, giờ bên phải.
+// `filled`: khối trong lưới giờ (Tuần/Ngày), phủ hết ô nửa giờ của nó.
+export default function NoteChip({ note, onOpen, filled = false }: { note: NotebookNote; onOpen: (note: NotebookNote) => void; filled?: boolean }) {
     const time = noteTime(note);
     const done = Boolean(note.completed_at);
 
@@ -13,8 +15,9 @@ export default function NoteChip({ note, onOpen }: { note: NotebookNote; onOpen:
             type="button"
             title={note.content}
             className={[
-                'flex h-6 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-start text-xs',
-                note.all_day ? 'bg-n-brand/10 text-n-blue-11 hover:bg-n-brand/20' : 'text-n-slate-12 hover:bg-n-surface-hover',
+                'flex min-w-0 items-center gap-1.5 rounded-md border border-solid px-1.5 text-start text-xs font-medium transition-colors',
+                filled ? 'size-full' : 'h-6 flex-none',
+                noteTone(note).chip,
                 done ? 'opacity-60' : '',
             ].join(' ')}
             onClick={event => {
@@ -27,8 +30,8 @@ export default function NoteChip({ note, onOpen }: { note: NotebookNote; onOpen:
             ) : note.pinned_at ? (
                 <Icon icon="i-lucide-pin" className="size-3 shrink-0" />
             ) : null}
-            {time ? <span className="shrink-0 tabular-nums text-n-slate-11">{time}</span> : null}
-            <span className={`truncate ${done ? 'line-through' : ''}`}>{note.content}</span>
+            <span className={`min-w-0 flex-1 truncate ${done ? 'line-through' : ''}`}>{note.content}</span>
+            {time ? <span className="shrink-0 font-normal tabular-nums opacity-80">{time}</span> : null}
         </button>
     );
 }

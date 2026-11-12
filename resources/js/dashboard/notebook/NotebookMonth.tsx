@@ -4,6 +4,7 @@ import { isSameDay } from 'date-fns';
 import { t } from '../../i18n';
 import type { NotebookNote } from './api';
 import NoteChip from './NoteChip';
+import { noteTone } from './noteTone';
 import { dayKey, isInMonth, isToday, lunarDayLabel, monthGrid, weekdayLabel } from './notebookCalendar';
 
 const VISIBLE_NOTES_PER_DAY = 3;
@@ -11,7 +12,7 @@ const WIDE_SCREEN_QUERY = '(min-width: 768px)';
 
 const isWideScreen = () => window.matchMedia(WIDE_SCREEN_QUERY).matches;
 
-// Lịch tháng: máy tính hiện ghi chú ngay trong ô (bấm chỗ trống là viết ghi chú cho ngày đó);
+// Lịch tháng: máy tính hiện ghi chú ngay trong ô (bấm số ngày mở kiểu Ngày, bấm chỗ trống là viết ghi chú cho ngày đó);
 // điện thoại chỉ hiện chấm, bấm ngày thì danh sách ngày đó hiện bên dưới lưới.
 export default function NotebookMonth({
     month,
@@ -19,6 +20,7 @@ export default function NotebookMonth({
     selectedDay,
     onSelectDay,
     onCreateOn,
+    onOpenDay,
     onOpenNote,
     agenda,
 }: {
@@ -27,6 +29,7 @@ export default function NotebookMonth({
     selectedDay: Date;
     onSelectDay: (day: Date) => void;
     onCreateOn: (day: Date) => void;
+    onOpenDay: (day: Date) => void;
     onOpenNote: (note: NotebookNote) => void;
     agenda: ReactNode;
 }) {
@@ -64,8 +67,9 @@ export default function NotebookMonth({
                                 className="flex min-h-11 w-full flex-col items-center justify-center gap-1 md:min-h-0"
                                 onClick={event => {
                                     event.stopPropagation();
-                                    onSelectDay(day);
-                                    if (isWideScreen()) onCreateOn(day);
+                                    // Máy tính: bấm số ngày là mở kiểu Ngày; điện thoại: chọn ngày, danh sách hiện bên dưới.
+                                    if (isWideScreen()) onOpenDay(day);
+                                    else onSelectDay(day);
                                 }}
                             >
                                 <span
@@ -85,7 +89,7 @@ export default function NotebookMonth({
                                 </span>
                                 <span className="flex h-1.5 gap-0.5 md:hidden" aria-hidden>
                                     {notes.slice(0, VISIBLE_NOTES_PER_DAY).map(note => (
-                                        <span key={note.id} className={`size-1.5 rounded-full ${note.completed_at ? 'bg-n-slate-8' : 'bg-n-brand'}`} />
+                                        <span key={note.id} className={`size-1.5 rounded-full ${noteTone(note).dot} ${note.completed_at ? 'opacity-40' : ''}`} />
                                     ))}
                                 </span>
                             </button>

@@ -4,6 +4,7 @@ import Icon from 'dashboard/components-next/icon/Icon';
 import { t } from '../../i18n';
 import type { NotebookNote } from './api';
 import NoteSourceLine from './NoteSourceLine';
+import { noteTone } from './noteTone';
 import { dayTitle, lunarDateTitle, noteTime } from './notebookCalendar';
 
 function NoteRow({ note, onOpen }: { note: NotebookNote; onOpen: (note: NotebookNote) => void }) {
@@ -13,6 +14,7 @@ function NoteRow({ note, onOpen }: { note: NotebookNote; onOpen: (note: Notebook
     return (
         <li>
             <button type="button" className="flex min-h-11 w-full items-start gap-3 rounded-lg px-2 py-2 text-start hover:bg-n-surface-hover" onClick={() => onOpen(note)}>
+                <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${noteTone(note).dot} ${done ? 'opacity-40' : ''}`} />
                 <span className="w-12 shrink-0 pt-px text-sm tabular-nums text-n-slate-11">{time ?? (note.due_at ? t('NOTEBOOK.ALL_DAY_SHORT') : '')}</span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className={`text-sm ${done ? 'text-n-slate-10 line-through' : 'text-n-slate-12'}`}>{note.content}</span>

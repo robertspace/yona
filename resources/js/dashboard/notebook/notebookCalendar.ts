@@ -1,4 +1,4 @@
-import { addDays, endOfMonth, format, isSameDay, startOfMonth, startOfWeek } from 'date-fns';
+import { addDays, addMonths, addWeeks, endOfMonth, format, isSameDay, isSameMonth, startOfDay, startOfMonth, startOfWeek } from 'date-fns';
 
 import { formatInLocale } from 'shared/helpers/timeHelper';
 import { lunarDateOf } from 'shared/helpers/lunarCalendar';
@@ -22,10 +22,47 @@ export function monthGrid(month: Date): Date[] {
     return Array.from({ length: WEEKS_IN_GRID * DAYS_IN_WEEK }, (_, offset) => addDays(first, offset));
 }
 
-export function gridRange(month: Date): { from: Date; to: Date } {
-    const days = monthGrid(month);
+export type NotebookView = 'month' | 'week' | 'day' | 'list';
+
+export const weekDays = (anchor: Date) => {
+    const first = startOfWeek(anchor, { weekStartsOn: WEEK_STARTS_ON });
+
+    return Array.from({ length: DAYS_IN_WEEK }, (_, offset) => addDays(first, offset));
+};
+
+// Những ngày kiểu xem đang hiện; Danh sách dùng cùng khoảng của tháng.
+export function visibleDays(view: NotebookView, anchor: Date): Date[] {
+    if (view === 'week') return weekDays(anchor);
+    if (view === 'day') return [startOfDay(anchor)];
+
+    return monthGrid(anchor);
+}
+
+export function viewRange(view: NotebookView, anchor: Date): { from: Date; to: Date } {
+    const days = visibleDays(view, anchor);
 
     return { from: days[0], to: addDays(days[days.length - 1], 1) };
+}
+
+// Mũi tên trước/sau đi một tháng, một tuần hay một ngày theo kiểu xem.
+export function stepAnchor(view: NotebookView, anchor: Date, direction: 1 | -1): Date {
+    if (view === 'week') return addWeeks(anchor, direction);
+    if (view === 'day') return addDays(anchor, direction);
+
+    return startOfMonth(addMonths(anchor, direction));
+}
+
+export function viewTitle(view: NotebookView, anchor: Date): string {
+    if (view === 'day') return `${dayTitle(anchor)}/${anchor.getFullYear()} · ${lunarDateTitle(anchor)}`;
+    if (view !== 'week') return monthTitle(anchor);
+
+    const days = weekDays(anchor);
+    const first = days[0];
+    const last = days[days.length - 1];
+
+    return isSameMonth(first, last)
+        ? t('NOTEBOOK.WEEK_TITLE_SAME_MONTH', { from: first.getDate(), to: last.getDate(), month: monthTitle(last) })
+        : t('NOTEBOOK.WEEK_TITLE', { from: format(first, 'dd/MM'), to: format(last, 'dd/MM/yyyy') });
 }
 
 // Ghi chú cả ngày trước, rồi theo giờ hẹn.
