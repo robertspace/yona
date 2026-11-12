@@ -17,7 +17,8 @@ const NOW_TICK_MS = 60_000;
 const SCROLLBAR_ALIGNED = 'overflow-hidden [scrollbar-gutter:stable]';
 // Cột ngày không hẹp hơn mức này; màn hẹp thì cả lưới cuộn ngang, cột giờ đứng yên bên trái.
 const MIN_DAY_COLUMN = '7rem';
-const STICKY_GUTTER = 'sticky start-0 z-10 bg-n-surface-panel';
+// Cột giờ cố định nằm trên mọi thẻ và huy hiệu khi lưới cuộn ngang.
+const STICKY_GUTTER = 'sticky start-0 z-30 bg-n-surface-panel';
 
 const minutesOfDay = (at: Date) => at.getHours() * 60 + at.getMinutes();
 const topOf = (minutes: number) => (minutes / 60) * HOUR_HEIGHT_PX;
@@ -135,7 +136,7 @@ export default function NotebookTimeGrid({
                 {days.map(day => (
                     <div
                         key={dayKey(day)}
-                        className="flex min-h-8 min-w-0 cursor-pointer flex-col gap-0.5 border-s border-n-weak p-0.5 hover:bg-n-surface-hover"
+                        className="flex min-h-8 min-w-0 cursor-pointer flex-col gap-0.5 border-s border-n-weak p-0.5 pe-2 hover:bg-n-surface-hover"
                         onClick={() => onCreateAt(startOfDay(day), true)}
                     >
                         {(byDay.get(dayKey(day)) ?? [])
@@ -175,7 +176,7 @@ export default function NotebookTimeGrid({
                             {placeTimedNotes((byDay.get(dayKey(day)) ?? []).filter(note => !isWholeDay(note))).map(({ note, column, columns: count }) => (
                                 <div
                                     key={note.id}
-                                    className="absolute z-[5] flex px-0.5 py-px hover:z-20"
+                                    className="absolute z-[5] flex py-px ps-0.5 pe-1.5 hover:z-20"
                                     style={{
                                         ...blockOf(note),
                                         left: `${(column / count) * 100}%`,

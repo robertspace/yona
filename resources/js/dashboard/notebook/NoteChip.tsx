@@ -11,68 +11,38 @@ import { formatInLocale } from 'shared/helpers/timeHelper';
 // Nội dung xuống dòng thay vì cắt "…".
 export const WRAPPING_TEXT = 'min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]';
 
-// Nội dung chỉ hiện khi vừa trọn trong thẻ (khối lưới giờ đủ rộng thì được xuống dòng, thẻ một dòng thì
-// phải vừa một dòng). Thẻ một dòng chọn dạng đầu tiên vừa: tên + giờ, chỉ tên, chỉ giờ bắt đầu;
-// đủ chữ luôn có ở thẻ xem nhanh.
-type ChipFit = 'full' | 'title' | 'time';
-const WRAP_ALLOWED_FROM_PX = 88;
+// Thẻ hẹp hơn mức này thì một dòng không đủ hai từ, chữ sẽ rớt từng từ: thẻ chỉ còn màu và giờ,
+// đủ chữ ở thẻ xem nhanh. Rộng hơn thì giờ (in đậm) đứng đầu và nội dung xuống dòng theo từ.
+const TEXT_MIN_WIDTH_PX = 56;
 
-// Biểu tượng ghim của ghi chú tự viết (không có logo nền tảng) nằm ngay trong dòng chữ.
-const MARKER_WIDTH_PX = 12;
-
-// Đo trên bản ẩn của nội dung và giờ (không phụ thuộc thẻ đang hiện dạng nào), nên đổi dạng không đo lệch.
-function useTitleFits(
-    chipRef: React.RefObject<HTMLButtonElement | null>,
-    filled: boolean,
-    hasMarker: boolean,
-): {
-    measureRef: React.RefObject<HTMLSpanElement | null>;
-    timeMeasureRef: React.RefObject<HTMLSpanElement | null>;
-    fit: ChipFit;
-} {
-    const measureRef = useRef<HTMLSpanElement>(null);
-    const timeMeasureRef = useRef<HTMLSpanElement>(null);
-    const [fit, setFit] = useState<ChipFit>('full');
+function useIsWideEnough(ref: React.RefObject<HTMLElement | null>): boolean {
+    const [isWide, setIsWide] = useState(true);
 
     useLayoutEffect(() => {
-        const chip = chipRef.current;
-        if (!chip) return undefined;
-        const measure = () => {
-            if (filled) {
-                setFit(chip.offsetWidth >= WRAP_ALLOWED_FROM_PX ? 'full' : 'time');
-                return;
-            }
-            const styles = getComputedStyle(chip);
-            const gap = parseFloat(styles.columnGap) || 0;
-            const timeWidth = timeMeasureRef.current?.offsetWidth ?? 0;
-            const titleWidth = measureRef.current?.offsetWidth ?? 0;
-            const room = chip.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight) - (hasMarker ? MARKER_WIDTH_PX + gap : 0);
-            if (titleWidth + (timeWidth > 0 ? timeWidth + gap : 0) <= room) setFit('full');
-            else if (titleWidth <= room) setFit('title');
-            else setFit('time');
-        };
+        const element = ref.current;
+        if (!element) return undefined;
+        const measure = () => setIsWide(element.offsetWidth >= TEXT_MIN_WIDTH_PX);
         measure();
         const observer = new ResizeObserver(measure);
-        observer.observe(chip);
+        observer.observe(element);
 
         return () => observer.disconnect();
-    }, [chipRef, filled, hasMarker]);
+    }, [ref]);
 
-    return { measureRef, timeMeasureRef, fit };
+    return isWide;
 }
 
 // Logo nền tảng là huy hiệu: chấm tròn trắng có bóng gắn ở góc trên phải thẻ, như huy hiệu thông báo.
-// Thẻ một dòng chừa lề phải và khoảng trên cho huy hiệu; khối lưới giờ đặt huy hiệu bên trong góc,
-// để không đè sang cột bên cạnh.
+// Chỉ dòng chữ đầu chừa chỗ cho huy hiệu (khoảng đệm nổi bên phải), các dòng sau dùng hết bề ngang.
+// Khối lưới giờ đặt huy hiệu bên trong góc để không đè sang cột bên cạnh.
 const BADGE_PX = 18;
 const BADGE_LOGO_PX = 12;
-const ONE_LINE_HEIGHT_PX = 26;
 
 function PlatformBadge({ inbox, inset }: { inbox: NonNullable<NonNullable<NotebookNote['source']>['inbox']>; inset: boolean }) {
     return (
         <span
             aria-hidden
-            className={`pointer-events-none absolute z-10 grid place-content-center rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.2)] ${inset ? 'end-0.5 top-0.5' : '-end-1 top-0'}`}
+            className={`pointer-events-none absolute z-[1] grid place-content-center rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.2)] ${inset ? 'end-0.5 top-0.5' : '-end-1 top-0'}`}
             style={{ width: BADGE_PX, height: BADGE_PX }}
         >
             <span className="flex" style={{ width: BADGE_LOGO_PX, height: BADGE_LOGO_PX }}>
@@ -83,46 +53,39 @@ function PlatformBadge({ inbox, inset }: { inbox: NonNullable<NonNullable<Notebo
 }
 
 // Một ghi chú trên lịch: thẻ màu đặc theo kênh, huy hiệu logo nền tảng ở góc, bấm vào là hiện thẻ xem nhanh.
-// Thường (ô Tháng, hàng cả ngày): nội dung + giờ trên một dòng, theo dạng đầu tiên vừa trọn.
-// `filled` (khối trong lưới giờ Tuần/Ngày): giờ dòng trên, nội dung dòng dưới; hẹp thì chỉ còn giờ.
+// Thường (ô Tháng, hàng cả ngày): giờ in đậm + nội dung, xuống dòng theo từ.
+// `filled` (khối lưới giờ Tuần/Ngày): giờ in đậm dòng trên, nội dung lớn hơn dòng dưới.
 export default function NoteChip({ note, filled = false }: { note: NotebookNote; filled?: boolean }) {
     const time = noteTime(note);
     const done = Boolean(note.completed_at);
     const tone = noteTone(note);
     const inbox = note.source?.inbox ?? null;
-    const pinIcon = !inbox && note.pinned_at ? <Icon icon="i-lucide-pin" className="size-3 shrink-0" /> : null;
     const chipRef = useRef<HTMLButtonElement>(null);
-    const { measureRef, timeMeasureRef, fit } = useTitleFits(chipRef, filled, Boolean(pinIcon));
+    const isWide = useIsWideEnough(chipRef);
     const startClock = note.due_at && !note.all_day ? formatInLocale(noteStart(note), 'h:mm a') : null;
     const doneText = done ? 'line-through' : '';
+    const badgeRoom = inbox ? <span aria-hidden className="float-right ms-1 h-3 w-3" /> : null;
+    const pin = !inbox && note.pinned_at ? <Icon icon="i-lucide-pin" className="me-1 inline-block size-3 align-[-2px]" /> : null;
 
-    const body = filled ? (
-        fit === 'full' ? (
-            <>
-                <span className="flex min-w-0 flex-wrap items-center gap-x-1 font-normal tabular-nums opacity-90">
-                    {pinIcon}
-                    {time ? <span className="whitespace-nowrap">{time}</span> : null}
-                </span>
-                <span className={`${WRAPPING_TEXT} ${doneText}`}>{note.content}</span>
-            </>
-        ) : inbox ? null : (
-            // Khối hẹp: giờ đã có ở cột giờ bên trái, khối có huy hiệu thì chỉ giữ màu và huy hiệu.
-            <span className="whitespace-nowrap font-normal tabular-nums">{startClock}</span>
-        )
-    ) : (
-        <>
-            {/* Bản đo bề rộng nội dung và giờ trên một dòng, không hiện ra. */}
-            <span ref={measureRef} aria-hidden className="pointer-events-none invisible absolute whitespace-nowrap">
+    const body = !isWide ? (
+        // Thẻ quá hẹp: chỉ giữ giờ (khối có huy hiệu thì giờ đã có ở cột giờ bên trái).
+        !inbox || !filled ? <span className="whitespace-nowrap font-bold tabular-nums">{startClock}</span> : null
+    ) : filled ? (
+        <span className="block min-w-0">
+            {badgeRoom}
+            {time ? <span className="block font-bold tabular-nums">{time}</span> : null}
+            <span className={`block ${WRAPPING_TEXT} text-[0.8125rem] font-semibold leading-[1.125rem] ${doneText}`}>
+                {pin}
                 {note.content}
             </span>
-            <span ref={timeMeasureRef} aria-hidden className="pointer-events-none invisible absolute whitespace-nowrap font-normal tabular-nums">
-                {time}
-            </span>
-            {pinIcon}
-            {fit === 'time' && startClock ? <span className="whitespace-nowrap font-normal tabular-nums">{startClock}</span> : null}
-            {fit !== 'time' ? <span className={`min-w-0 flex-1 whitespace-nowrap ${doneText}`}>{note.content}</span> : null}
-            {fit === 'full' && time ? <span className="shrink-0 whitespace-nowrap font-normal tabular-nums opacity-90">{time}</span> : null}
-        </>
+        </span>
+    ) : (
+        <span className={`block min-w-0 ${WRAPPING_TEXT}`}>
+            {badgeRoom}
+            {pin}
+            {time ? <span className="me-1 font-bold tabular-nums">{startClock}</span> : null}
+            <span className={`font-semibold ${doneText}`}>{note.content}</span>
+        </span>
     );
 
     return (
@@ -132,11 +95,9 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
                     ref={chipRef}
                     type="button"
                     aria-label={note.content}
-                    style={filled ? undefined : { height: ONE_LINE_HEIGHT_PX }}
                     className={[
-                        'relative flex w-full min-w-0 overflow-hidden rounded-lg ps-2 text-start text-xs font-semibold leading-4 transition-[filter] hover:brightness-110',
-                        inbox ? 'pe-5' : 'pe-2',
-                        filled ? 'flex-1 flex-col gap-0.5 py-1' : 'flex-none items-center gap-1.5',
+                        'relative flex w-full min-w-0 overflow-hidden rounded-lg px-2 text-start text-xs leading-4 transition-[filter] hover:brightness-110',
+                        filled ? 'flex-1 flex-col py-1' : 'min-h-[1.625rem] flex-none items-center py-1',
                         tone.chip,
                         done ? 'opacity-60' : '',
                     ].join(' ')}

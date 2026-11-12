@@ -90,7 +90,7 @@ export default function NotebookIndex() {
                         <Button slate faded label={t('NOTEBOOK.TODAY')} className="max-md:hidden" onClick={() => goTo(new Date())} />
                         <Button slate ghost icon="i-lucide-chevron-left" aria-label={t(previousLabel)} title={t(previousLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, -1))} />
                         <Button slate ghost icon="i-lucide-chevron-right" aria-label={t(nextLabel)} title={t(nextLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, 1))} />
-                        <h1 className="m-0 min-w-0 flex-1 text-xl font-medium text-n-slate-12 max-md:text-lg">{viewTitle(view, selectedDay)}</h1>
+                        <h1 className="m-0 min-w-[13rem] flex-1 text-xl font-medium text-n-slate-12 max-md:text-lg">{viewTitle(view, selectedDay)}</h1>
                         <div className="max-md:order-last max-md:w-full">
                             <Segmented options={viewOptions} value={view} onChange={value => setView(value as NotebookView)} ariaLabel={t('NOTEBOOK.VIEW')} />
                         </div>
