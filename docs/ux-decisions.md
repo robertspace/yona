@@ -348,6 +348,7 @@ Founder chốt: tính năng dành cho đội ngũ doanh nghiệp (nhân viên, t
 ## Sổ tay (12/11/2026)
 
 - **Sổ tay là một mục riêng trên sidebar** (dưới Bạn bè), dạng lịch tháng gọn: thanh đầu chỉ có Hôm nay, hai mũi tên, tên tháng, Tháng/Danh sách và Tạo. Không cột phụ, không bảng chi tiết bên phải. Ghi chú có giờ hiện trong ô ngày với logo kênh và giờ; ghi chú cả ngày là thanh nền brand nhạt. Bấm chỗ trống trong ô là viết ghi chú cho ngày đó. Kiểu Danh sách gom các ngày có ghi chú của tháng đang xem và mục "Chưa có ngày".
+- **Âm lịch trong lịch Sổ tay** (12/11/2026): mỗi ô có ngày âm nhỏ dưới ngày dương; mùng 1 ghi kèm tháng ("1/10", tháng nhuận có chữ N), mùng 1 và rằm tô đỏ như lịch treo tường. Tiêu đề ngày đang chọn ghi thêm ngày âm. Tính theo giờ Hà Nội (UTC+7), không dùng âm lịch Trung Quốc vì có năm lệch ngày Tết.
 - **Điện thoại**: lưới tháng chỉ hiện chấm, bấm ngày thì ghi chú của ngày đó hiện bên dưới. Nút tạo là nút tròn + ở góc phải dưới, ngay trên thanh tab, cho vừa tầm ngón cái.
 - **Ghi chú, ghim tin và tab Ghi chú của hồ sơ là một thứ**: cùng bảng `notes`. Ghim tin là ghi chú được ghim; bỏ ghim giữ ghi chú lại trong sổ tay, chỉ gỡ khỏi đầu hội thoại. Ghi chú và ghim là của riêng người lưu, kể cả trong nhóm.
 - **Lưu vào sổ tay một chạm**: không mở hộp. Ghi chú mang nguyên chữ của tin; lời hẹn trong câu ("mai 9h", "thứ 6 tuần sau 14:30", "5 giờ chiều", "20/11") được đọc theo giờ gửi tin, không theo lúc bấm lưu. Thông báo nói rõ hẹn đã đọc được và có nút Sửa (6 giây) để chỉnh hoặc bỏ hẹn.

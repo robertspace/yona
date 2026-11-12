@@ -4,7 +4,7 @@ import { isSameDay } from 'date-fns';
 import { t } from '../../i18n';
 import type { NotebookNote } from './api';
 import NoteChip from './NoteChip';
-import { dayKey, isInMonth, isToday, monthGrid, weekdayLabel } from './notebookCalendar';
+import { dayKey, isInMonth, isToday, lunarDayLabel, monthGrid, weekdayLabel } from './notebookCalendar';
 
 const VISIBLE_NOTES_PER_DAY = 3;
 const WIDE_SCREEN_QUERY = '(min-width: 768px)';
@@ -45,6 +45,7 @@ export default function NotebookMonth({
                     const hidden = notes.length - VISIBLE_NOTES_PER_DAY;
                     const selected = isSameDay(day, selectedDay);
                     const today = isToday(day);
+                    const lunar = lunarDayLabel(day);
 
                     return (
                         <div
@@ -75,6 +76,12 @@ export default function NotebookMonth({
                                     ].join(' ')}
                                 >
                                     {day.getDate()}
+                                </span>
+                                <span
+                                    aria-hidden
+                                    className={`text-[0.6875rem] leading-none tabular-nums ${lunar.isHighlighted ? 'text-n-ruby-11' : 'text-n-slate-10'} ${isInMonth(day, month) ? '' : 'opacity-60'}`}
+                                >
+                                    {lunar.label}
                                 </span>
                                 <span className="flex h-1.5 gap-0.5 md:hidden" aria-hidden>
                                     {notes.slice(0, VISIBLE_NOTES_PER_DAY).map(note => (

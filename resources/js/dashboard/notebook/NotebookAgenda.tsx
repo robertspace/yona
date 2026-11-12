@@ -4,7 +4,7 @@ import Icon from 'dashboard/components-next/icon/Icon';
 import { t } from '../../i18n';
 import type { NotebookNote } from './api';
 import NoteSourceLine from './NoteSourceLine';
-import { dayTitle, noteTime } from './notebookCalendar';
+import { dayTitle, lunarDateTitle, noteTime } from './notebookCalendar';
 
 function NoteRow({ note, onOpen }: { note: NotebookNote; onOpen: (note: NotebookNote) => void }) {
     const done = Boolean(note.completed_at);
@@ -37,14 +37,16 @@ function Section({ title, notes, onOpenNote }: { title: string; notes: NotebookN
     );
 }
 
+const dayWithLunarTitle = (day: Date) => `${dayTitle(day)} · ${lunarDateTitle(day)}`;
+
 // Ghi chú của một ngày, dưới lưới tháng trên điện thoại.
 function NotebookAgenda({ title, notes, onOpenNote }: { title: Date; notes: NotebookNote[]; onOpenNote: (note: NotebookNote) => void }) {
     return (
         <div className="border-t border-n-weak px-2 py-3">
             {notes.length > 0 ? (
-                <Section title={dayTitle(title)} notes={notes} onOpenNote={onOpenNote} />
+                <Section title={dayWithLunarTitle(title)} notes={notes} onOpenNote={onOpenNote} />
             ) : (
-                <p className="m-0 px-2 py-3 text-sm text-n-slate-11">{t('NOTEBOOK.EMPTY_DAY', { day: dayTitle(title) })}</p>
+                <p className="m-0 px-2 py-3 text-sm text-n-slate-11">{t('NOTEBOOK.EMPTY_DAY', { day: dayWithLunarTitle(title) })}</p>
             )}
         </div>
     );
@@ -66,7 +68,7 @@ function NotebookList({
         <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-2 pb-6 md:px-6">
                 {days.map(([key, notes]) => (
-                    <Section key={key} title={dayTitle(new Date(`${key}T00:00`))} notes={notes} onOpenNote={onOpenNote} />
+                    <Section key={key} title={dayWithLunarTitle(new Date(`${key}T00:00`))} notes={notes} onOpenNote={onOpenNote} />
                 ))}
                 {undated.length > 0 ? <Section title={t('NOTEBOOK.UNDATED')} notes={undated} onOpenNote={onOpenNote} /> : null}
                 {days.length === 0 && undated.length === 0 ? <p className="m-0 px-2 py-6 text-center text-sm text-n-slate-11">{t('NOTEBOOK.EMPTY')}</p> : null}

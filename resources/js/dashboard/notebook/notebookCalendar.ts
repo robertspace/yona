@@ -1,6 +1,7 @@
 import { addDays, endOfMonth, format, isSameDay, startOfMonth, startOfWeek } from 'date-fns';
 
 import { formatInLocale } from 'shared/helpers/timeHelper';
+import { lunarDateOf } from 'shared/helpers/lunarCalendar';
 import { accountScopedUrl, conversationUrl } from 'dashboard/helper/URLHelper';
 import { withFocusMessage } from 'dashboard/conversation/chatlist/listSearch';
 import { t } from '../../i18n';
@@ -57,6 +58,24 @@ export function dayTitle(day: Date): string {
     const title = formatInLocale(day, DAY_TITLE_PATTERN);
 
     return title.charAt(0).toUpperCase() + title.slice(1);
+}
+
+const LUNAR_NEW_MONTH_DAY = 1;
+const LUNAR_FULL_MOON_DAY = 15;
+
+// Ngày âm trong ô lịch: mùng 1 ghi kèm tháng (tháng nhuận có dấu nhuận), các ngày khác chỉ ghi ngày.
+export function lunarDayLabel(day: Date): { label: string; isHighlighted: boolean } {
+    const lunar = lunarDateOf(day);
+    const isNewMonth = lunar.day === LUNAR_NEW_MONTH_DAY;
+    const month = `${lunar.month}${lunar.isLeapMonth ? t('NOTEBOOK.LUNAR_LEAP_SHORT') : ''}`;
+
+    return { label: isNewMonth ? `${lunar.day}/${month}` : String(lunar.day), isHighlighted: isNewMonth || lunar.day === LUNAR_FULL_MOON_DAY };
+}
+
+export function lunarDateTitle(day: Date): string {
+    const lunar = lunarDateOf(day);
+
+    return t(lunar.isLeapMonth ? 'NOTEBOOK.LUNAR_DATE_LEAP' : 'NOTEBOOK.LUNAR_DATE', { day: lunar.day, month: lunar.month });
 }
 
 export const monthTitle = (month: Date) =>
