@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon';
 import Icon from 'dashboard/components-next/icon/Icon';
@@ -17,8 +18,8 @@ export const WRAPPING_TEXT = 'min-w-0 whitespace-normal break-words [overflow-wr
 type ChipFit = 'full' | 'title' | 'time';
 const WRAP_ALLOWED_FROM_PX = 88;
 
-// Logo nền tảng nằm trên ô trắng nhỏ để không chìm vào nền màu của thẻ.
-const MARKER_WIDTH_PX = 14;
+// Biểu tượng ghim của ghi chú tự viết (không có logo nền tảng) nằm ngay trong dòng chữ.
+const MARKER_WIDTH_PX = 12;
 
 // Đo trên bản ẩn của nội dung và giờ (không phụ thuộc thẻ đang hiện dạng nào), nên đổi dạng không đo lệch.
 function useTitleFits(filled: boolean, hasMarker: boolean): {
@@ -59,21 +60,28 @@ function useTitleFits(filled: boolean, hasMarker: boolean): {
     return { chipRef, measureRef, timeMeasureRef, fit };
 }
 
-// Một ghi chú trên lịch: thẻ màu đặc theo kênh, bấm vào là hiện thẻ xem nhanh.
-// Thường (ô Tháng, hàng cả ngày): kênh + nội dung + giờ trên một dòng, dài thì xuống dòng.
-// `filled` (khối trong lưới giờ Tuần/Ngày): giờ dòng trên, nội dung dòng dưới.
+// Khấc chứa logo nền tảng: một vết lõm tròn khoét vào mép trái thẻ (khối lưới giờ: góc trên trái),
+// logo nằm trong vết lõm, ngay trên nền trang, như thẻ chỉ số bên admin.
+const NOTCH_RADIUS_PX = 10;
+const NOTCH_CENTER_TOP_PX = 12;
+
+function notchMask(filled: boolean): CSSProperties {
+    const center = `${NOTCH_RADIUS_PX}px ${filled ? `${NOTCH_CENTER_TOP_PX}px` : '50%'}`;
+    const mask = `radial-gradient(circle ${NOTCH_RADIUS_PX}px at ${center}, transparent ${NOTCH_RADIUS_PX - 0.5}px, #000 ${NOTCH_RADIUS_PX}px)`;
+
+    return { maskImage: mask, WebkitMaskImage: mask };
+}
+
+// Một ghi chú trên lịch: thẻ màu đặc theo kênh, logo nền tảng trong khấc, bấm vào là hiện thẻ xem nhanh.
+// Thường (ô Tháng, hàng cả ngày): nội dung + giờ trên một dòng, theo dạng đầu tiên vừa trọn.
+// `filled` (khối trong lưới giờ Tuần/Ngày): giờ dòng trên, nội dung dòng dưới; hẹp thì chỉ còn logo hoặc giờ.
 export default function NoteChip({ note, filled = false }: { note: NotebookNote; filled?: boolean }) {
     const time = noteTime(note);
     const done = Boolean(note.completed_at);
-    const hasMarker = Boolean(note.source?.inbox || note.pinned_at);
-    const { chipRef, measureRef, timeMeasureRef, fit } = useTitleFits(filled, hasMarker);
-    const marker = note.source?.inbox ? (
-        <span className="grid size-3.5 shrink-0 place-content-center rounded-sm bg-white text-n-slate-11">
-            <ChannelIcon inbox={note.source.inbox} className="size-3" />
-        </span>
-    ) : note.pinned_at ? (
-        <Icon icon="i-lucide-pin" className="size-3 shrink-0" />
-    ) : null;
+    const tone = noteTone(note);
+    const inbox = note.source?.inbox ?? null;
+    const pinIcon = !inbox && note.pinned_at ? <Icon icon="i-lucide-pin" className="size-3 shrink-0" /> : null;
+    const { chipRef, measureRef, timeMeasureRef, fit } = useTitleFits(filled, Boolean(pinIcon));
     const startClock = note.due_at && !note.all_day ? formatInLocale(noteStart(note), 'h:mm a') : null;
     const doneText = done ? 'line-through' : '';
 
@@ -81,13 +89,13 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
         fit === 'full' ? (
             <>
                 <span className="flex min-w-0 flex-wrap items-center gap-x-1 font-normal tabular-nums opacity-90">
-                    {marker}
+                    {pinIcon}
                     {time ? <span className="whitespace-nowrap">{time}</span> : null}
                 </span>
                 <span className={`${WRAPPING_TEXT} ${doneText}`}>{note.content}</span>
             </>
-        ) : (
-            <span className="whitespace-nowrap font-normal tabular-nums">{startClock ?? marker}</span>
+        ) : inbox ? null : (
+            <span className="whitespace-nowrap font-normal tabular-nums">{startClock}</span>
         )
     ) : (
         <>
@@ -98,7 +106,7 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
             <span ref={timeMeasureRef} aria-hidden className="pointer-events-none invisible absolute whitespace-nowrap font-normal tabular-nums">
                 {time}
             </span>
-            {marker}
+            {pinIcon}
             {fit === 'time' && startClock ? <span className="whitespace-nowrap font-normal tabular-nums">{startClock}</span> : null}
             {fit !== 'time' ? <span className={`min-w-0 flex-1 whitespace-nowrap ${doneText}`}>{note.content}</span> : null}
             {fit === 'full' && time ? <span className="shrink-0 whitespace-nowrap font-normal tabular-nums opacity-90">{time}</span> : null}
@@ -112,12 +120,24 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
                 type="button"
                 aria-label={note.content}
                 className={[
-                    'relative flex w-full min-w-0 overflow-hidden rounded-md px-1.5 text-start text-xs font-semibold leading-4 transition-[filter] hover:brightness-110',
+                    'group/chip relative isolate flex w-full min-w-0 overflow-hidden rounded-md pe-1.5 text-start text-xs font-semibold leading-4',
+                    inbox ? 'ps-6' : 'ps-1.5',
                     filled ? 'flex-1 flex-col gap-0.5 py-1' : 'h-6 flex-none items-center gap-1.5',
-                    noteTone(note).chip,
+                    tone.text,
                     done ? 'opacity-60' : '',
                 ].join(' ')}
             >
+                <span
+                    aria-hidden
+                    className={`absolute inset-0 -z-10 rounded-md transition-[filter] group-hover/chip:brightness-110 ${tone.dot}`}
+                    style={inbox ? notchMask(filled) : undefined}
+                />
+                {inbox ? (
+                    <ChannelIcon
+                        inbox={inbox}
+                        className={`absolute start-[3px] size-3.5 ${filled ? 'top-[5px]' : 'top-1/2 -translate-y-1/2'}`}
+                    />
+                ) : null}
                 {body}
             </button>
         </NotePreview>
