@@ -24,12 +24,13 @@ const topOf = (minutes: number) => (minutes / 60) * HOUR_HEIGHT_PX;
 
 const isWholeDay = (note: NotebookNote) => note.all_day || spansDays(note);
 
-// Khối trong lưới giờ: từ giờ bắt đầu tới giờ kết thúc; một mốc thì cao nửa giờ.
-function blockOf(note: NotebookNote): { top: number; height: number } {
+// Khối trong lưới giờ: từ giờ bắt đầu tới giờ kết thúc (một mốc thì nửa giờ). Đó là chiều cao tối thiểu:
+// chữ dài hơn thì khối cao thêm cho đủ chữ, không cắt.
+function blockOf(note: NotebookNote): { top: number; minHeight: number } {
     const startMinutes = minutesOfDay(noteStart(note));
     const endMinutes = note.starts_at ? minutesOfDay(new Date(note.due_at!)) : startMinutes + NOTE_SLOT_MINUTES;
 
-    return { top: topOf(startMinutes), height: topOf(Math.max(endMinutes - startMinutes, NOTE_SLOT_MINUTES)) };
+    return { top: topOf(startMinutes), minHeight: topOf(Math.max(endMinutes - startMinutes, NOTE_SLOT_MINUTES)) };
 }
 
 // Ghi chú bắt đầu cùng nửa giờ đứng cạnh nhau, chia đều bề ngang cột.
@@ -176,7 +177,7 @@ export default function NotebookTimeGrid({
                             {placeTimedNotes((byDay.get(dayKey(day)) ?? []).filter(note => !isWholeDay(note))).map(({ note, column, columns: count }) => (
                                 <div
                                     key={note.id}
-                                    className="absolute z-[5] px-0.5 py-px"
+                                    className="absolute z-[5] flex px-0.5 py-px hover:z-20"
                                     style={{
                                         ...blockOf(note),
                                         left: `${(column / count) * 100}%`,

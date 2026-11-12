@@ -36,8 +36,9 @@ export default function NotebookMonth({
     const days = monthGrid(month);
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col max-md:overflow-y-auto">
-            <div className="grid flex-none grid-cols-7 md:mx-6 md:flex-1 md:grid-rows-[auto_repeat(6,minmax(0,1fr))] md:mb-6 md:overflow-hidden md:rounded-xl md:border md:border-n-weak md:bg-n-surface-panel">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            {/* Ô ngày cao ít nhất 7rem, chữ dài thì cao thêm (không cắt chữ); lịch cuộn dọc khi cần. */}
+            <div className="grid flex-none grid-cols-7 md:mx-6 md:flex-1 md:grid-rows-[auto_repeat(6,minmax(min-content,1fr))] md:mb-6 md:rounded-xl md:border md:border-n-weak md:bg-n-surface-panel">
                 {days.slice(0, 7).map(day => (
                     <span key={`label-${dayKey(day)}`} className="py-1.5 text-center text-xs font-medium text-n-slate-11 md:border-b md:border-n-weak">
                         {weekdayLabel(day)}
@@ -54,7 +55,7 @@ export default function NotebookMonth({
                         <div
                             key={dayKey(day)}
                             className={[
-                                'flex min-w-0 flex-col items-center gap-0.5 md:cursor-pointer md:items-stretch md:overflow-hidden md:p-1 md:hover:bg-n-surface-hover',
+                                'flex min-w-0 flex-col items-center gap-0.5 md:min-h-28 md:cursor-pointer md:items-stretch md:p-1 md:hover:bg-n-surface-hover',
                                 index % 7 !== 6 ? 'md:border-e md:border-n-weak' : '',
                                 index < days.length - 7 ? 'md:border-b md:border-n-weak' : '',
                             ].join(' ')}

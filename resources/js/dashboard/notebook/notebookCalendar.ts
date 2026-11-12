@@ -103,11 +103,14 @@ export const isToday = (day: Date) => isSameDay(day, new Date());
 
 const clock = (at: Date) => formatInLocale(at, 'h:mm a');
 
+// Chỗ duy nhất giờ của khoảng thời gian được phép xuống dòng; mỗi mốc giờ giữ nguyên một khối.
+export const TIME_RANGE_SEPARATOR = '–';
+
 // Giờ hiện trên thẻ: một mốc là giờ hẹn, khoảng thời gian trong ngày là "giờ đầu–giờ cuối".
 export function noteTime(note: NotebookNote): string | null {
     if (!note.due_at || note.all_day || spansDays(note)) return null;
 
-    return note.starts_at ? `${clock(new Date(note.starts_at))}–${clock(new Date(note.due_at))}` : clock(new Date(note.due_at));
+    return note.starts_at ? `${clock(new Date(note.starts_at))}${TIME_RANGE_SEPARATOR}${clock(new Date(note.due_at))}` : clock(new Date(note.due_at));
 }
 
 const DAY_TITLE_PATTERN = 'EEEE, dd/MM';
