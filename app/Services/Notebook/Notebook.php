@@ -91,10 +91,7 @@ final class Notebook
     public function erase(Note $note): void
     {
         $this->reminders->forget($note);
-        DB::transaction(function () use ($note) {
-            $note->attachments->each->delete();
-            $note->delete();
-        });
+        DB::transaction(fn () => $note->delete());
     }
 
     /** @param  array<string, mixed>  $attributes */

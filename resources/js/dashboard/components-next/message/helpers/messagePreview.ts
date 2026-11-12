@@ -8,7 +8,7 @@ export type MessagePreviewBody =
     | { kind: 'sticker' }
     | { kind: 'call'; call: CallLogData }
     | { kind: 'text'; text: string }
-    | { kind: 'attachment'; fileType: string }
+    | { kind: 'attachment'; fileType: string; extension?: string | null }
     | { kind: 'empty' };
 
 /**
@@ -30,11 +30,15 @@ export function messagePreviewBody(message: Partial<ConversationMessage>): Messa
         return { kind: 'text', text: message.preview_text || getPlainText(subject || message.content) };
     }
 
-    if (message.attachments?.length) return { kind: 'attachment', fileType: String(message.attachments[0]?.file_type ?? '') };
+    if (message.attachments?.length) {
+        const first = message.attachments[0];
+
+        return { kind: 'attachment', fileType: String(first?.file_type ?? ''), extension: typeof first?.extension === 'string' ? first.extension : null };
+    }
 
     // Tệp còn đang dựng ở worker: xem trước như tin có tệp.
     if ((message.content_attributes as { pending_document?: unknown } | null | undefined)?.pending_document) {
-        return { kind: 'attachment', fileType: 'file' };
+        return { kind: 'attachment', fileType: 'file', extension: 'pdf' };
     }
 
     return { kind: 'empty' };

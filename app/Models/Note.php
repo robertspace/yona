@@ -50,6 +50,9 @@ class Note extends Model
         static::saving(function (Note $note) {
             $note->account_id = $note->conversation?->account_id ?? $note->contact?->account_id ?? $note->account_id;
         });
+
+        // Xoá ghi chú từ bất kỳ đâu (sổ tay, tab ghi chú của hồ sơ) đều xoá tệp đính kèm và tệp đã lưu của nó.
+        static::deleting(fn (Note $note) => $note->attachments()->get()->each->delete());
     }
 
     public function account(): BelongsTo

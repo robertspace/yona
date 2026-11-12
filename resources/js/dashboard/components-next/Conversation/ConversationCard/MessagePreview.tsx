@@ -1,4 +1,5 @@
 import { t } from '../../../../i18n';
+import AttachmentKindIcon from 'dashboard/components-next/icon/AttachmentKindIcon';
 import Icon from 'dashboard/components-next/icon/Icon';
 import { messagePreviewBody } from 'dashboard/components-next/message/helpers/messagePreview';
 import { MESSAGE_TYPES } from 'dashboard/conversation/constants';
@@ -7,14 +8,6 @@ import { ICONS } from 'dashboard/icons';
 import CallPreview from 'dashboard/calls/CallPreview';
 
 // Port từ components-next/Conversation/ConversationCard/MessagePreview.vue.
-const ATTACHMENT_ICONS: Record<string, string> = {
-    image: 'i-lucide-image',
-    audio: 'i-lucide-headphones',
-    video: 'i-lucide-video',
-    file: 'i-lucide-file',
-    location: 'i-lucide-map-pin',
-    fallback: 'i-lucide-link-2',
-};
 
 interface MessagePreviewProps {
     message: Partial<ConversationMessage>;
@@ -74,9 +67,10 @@ export default function MessagePreview({
                     body.text
                 ) : body.kind === 'attachment' ? (
                     <span className="inline-block align-middle truncate">
-                        {ATTACHMENT_ICONS[body.fileType] && showMessageType ? (
-                            <Icon
-                                icon={ATTACHMENT_ICONS[body.fileType]}
+                        {showMessageType ? (
+                            <AttachmentKindIcon
+                                fileType={body.fileType}
+                                extension={body.extension}
                                 className="inline-block align-middle size-3.5 ltr:mr-1 rtl:ml-1"
                             />
                         ) : null}

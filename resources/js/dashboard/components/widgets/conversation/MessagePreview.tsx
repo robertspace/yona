@@ -1,21 +1,12 @@
 import { t } from '../../../../i18n';
 import { messagePreviewBody } from 'dashboard/components-next/message/helpers/messagePreview';
+import AttachmentKindIcon from 'dashboard/components-next/icon/AttachmentKindIcon';
 import Icon from 'dashboard/components-next/icon/Icon';
 import HighlightedText from 'dashboard/components-next/highlighted-text/HighlightedText';
 import { MESSAGE_TYPES } from '../../../conversation/constants';
 import type { ConversationMessage } from '../../../conversation/types';
 import { ICONS } from 'dashboard/icons';
 import CallPreview from 'dashboard/calls/CallPreview';
-
-// Trích ATTACHMENT_ICONS của shared/constants/messages.js.
-const ATTACHMENT_ICONS: Record<string, string> = {
-    image: ICONS.attachmentImage,
-    audio: ICONS.attachmentAudio,
-    video: ICONS.attachmentVideo,
-    file: ICONS.attachmentFile,
-    location: ICONS.attachmentLocation,
-    fallback: ICONS.attachmentLink,
-};
 
 // Port từ dashboard/components/widgets/conversation/MessagePreview.vue
 interface MessagePreviewProps {
@@ -70,8 +61,12 @@ export default function MessagePreview({
                 )
             ) : body.kind === 'attachment' ? (
                 <span>
-                    {ATTACHMENT_ICONS[body.fileType] && showMessageType ? (
-                        <span className={`${ATTACHMENT_ICONS[body.fileType]} size-4 -mt-0.5 align-middle inline-block text-n-slate-11`} aria-hidden="true" />
+                    {showMessageType ? (
+                        <AttachmentKindIcon
+                            fileType={body.fileType}
+                            extension={body.extension}
+                            className="size-4 -mt-0.5 align-middle inline-block text-n-slate-11"
+                        />
                     ) : null}{' '}
                     {t(`CHAT_LIST.ATTACHMENTS.${body.fileType}.CONTENT`)}
                 </span>

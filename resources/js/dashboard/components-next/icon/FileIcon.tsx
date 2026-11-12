@@ -82,11 +82,23 @@ interface FileIconProps {
 
 export const extensionOf = (filename: string) => (filename.includes('.') ? filename.split('.').pop()!.toLowerCase() : '');
 
+// Icon nằm trên ô trắng bo góc (như icon ứng dụng) để luôn rõ trên mọi nền: bong bóng gửi đi màu xanh,
+// chế độ tối, thẻ màu. className của nơi gọi quyết định cỡ ô; icon bên trong chiếm phần lớn ô.
+const TILE = '!inline-flex shrink-0 items-center justify-center rounded-[22%] bg-white align-middle shadow-[0_0_0_1px_rgba(0,0,0,0.06)]';
+const GLYPH_SIZE = 'size-[78%]';
+
 export default function FileIcon({ fileType, className = '' }: FileIconProps) {
     const extension = fileType.toLowerCase();
     const brand = BRAND_ICONS[extension];
-    if (brand) return <img src={`${BRAND_ICON_DIRECTORY}/${brand}.svg`} alt="" aria-hidden className={`object-contain ${className}`} />;
     const { icon, tint } = TINTED_ICONS[extension] ?? OTHER;
 
-    return <Icon icon={icon} className={`${className} ${tint}`} />;
+    return (
+        <span aria-hidden className={`${className} ${TILE}`}>
+            {brand ? (
+                <img src={`${BRAND_ICON_DIRECTORY}/${brand}.svg`} alt="" className={`${GLYPH_SIZE} object-contain`} />
+            ) : (
+                <Icon icon={icon} className={`${GLYPH_SIZE} shrink-0 ${tint}`} />
+            )}
+        </span>
+    );
 }

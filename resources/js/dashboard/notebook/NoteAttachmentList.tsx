@@ -36,10 +36,12 @@ export default function NoteAttachmentList({ files, onRemove }: { files: NoteFil
             {files.map(file => {
                 const preview = file.isImage && file.thumbUrl ? (
                     <img src={file.thumbUrl} alt="" className="size-10 shrink-0 rounded-md object-cover" />
-                ) : (
+                ) : file.isUploading ? (
                     <span className="grid size-10 shrink-0 place-content-center rounded-md bg-n-surface-panel text-n-slate-11">
-                        {file.isUploading ? <Icon icon="i-lucide-loader-circle" className="size-4 animate-spin" /> : <FileIcon fileType={extensionOf(file.filename)} className="size-6" />}
+                        <Icon icon="i-lucide-loader-circle" className="size-4 animate-spin" />
                     </span>
+                ) : (
+                    <FileIcon fileType={extensionOf(file.filename)} className="size-10" />
                 );
                 const details = (
                     <span className="flex min-w-0 flex-1 flex-col">
