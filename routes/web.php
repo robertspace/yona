@@ -221,7 +221,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/profile/settings', fn (Account $account) => Inertia::render('dashboard/settings/profile/Index'))
             ->name('profile_settings');
 
-        Route::get('/notebook', fn (Account $account) => Inertia::render('dashboard/notebook/Index'))->name('notebook');
+        Route::get('/calendar', fn (Account $account) => Inertia::render('dashboard/notebook/Index'))->name('notebook');
+        // Đường dẫn cũ của Sổ tay (link nhắc hạn, đánh dấu trang) chuyển sang đường dẫn mới.
+        Route::get('/notebook', fn (Request $request, Account $account) => redirect()->route('notebook', ['account' => $account, ...$request->query()]));
 
         // Yona Theater: sảnh chọn không gian, phòng công khai tự chia, phòng riêng theo mã mời.
         Route::get('/theater', [TheaterController::class, 'index'])->name('theater');

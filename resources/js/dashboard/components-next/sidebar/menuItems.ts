@@ -11,6 +11,7 @@ import { clockOf } from 'dashboard/notifications/components/DoNotDisturbControl'
 import { channelLevelOf, channelMuteStateAt } from 'dashboard/notifications/channelNotifications';
 import type { ChannelMuteState, ChannelNotificationLevel, useChannelNotifications } from 'dashboard/notifications/channelNotifications';
 import { inboxSupports } from 'shared/composables/useInboxCapabilities';
+import { NOTEBOOK_PAGE_PATH } from 'dashboard/notebook/notebookCalendar';
 import { SidebarChannelLeafContent } from './SidebarGroupLeaf';
 import type { SidebarLeafAction } from './SidebarGroupLeaf';
 import type { SidebarMenuItem } from './provider';
@@ -330,8 +331,8 @@ export function buildMenuItems(
             name: 'Notebook',
             label: t('NOTEBOOK.MENU'),
             icon: 'i-lucide-notebook-pen',
-            to: scoped('notebook'),
-            activeOn: [scoped('notebook')],
+            to: scoped(NOTEBOOK_PAGE_PATH),
+            activeOn: [scoped(NOTEBOOK_PAGE_PATH)],
         },
         {
             name: 'Theater',

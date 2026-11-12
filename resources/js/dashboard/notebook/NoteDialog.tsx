@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { format, startOfDay } from 'date-fns';
+import { addDays, addHours, format, startOfDay } from 'date-fns';
 
 import Button from 'dashboard/components-next/button/Button';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox';
@@ -11,6 +11,7 @@ import { useAlert } from 'dashboard/composables/useAlert';
 import { t } from '../../i18n';
 import { announceNotesChanged, createNote, deleteNote, updateNote } from './api';
 import type { NotebookNote, NoteChanges, NoteOrigin } from './api';
+import NoteDateTimeField from './NoteDateTimeField';
 import NoteSourceLine from './NoteSourceLine';
 
 const DATETIME_INPUT_FORMAT = "yyyy-MM-dd'T'HH:mm";
@@ -55,7 +56,7 @@ export default function NoteDialog({
     const [dueValue, setDueValue] = useState(initialDue ? toInputValue(initialDue, initialAllDay) : '');
     // Ô "Bắt đầu" chỉ hiện khi ghi chú đã có khoảng thời gian hoặc người dùng mở nó ra.
     const [startValue, setStartValue] = useState(editing?.starts_at ? toInputValue(new Date(editing.starts_at), initialAllDay) : '');
-    const [showsStart, setShowsStart] = useState(Boolean(editing?.starts_at));
+    const [hasEnd, setHasEnd] = useState(Boolean(editing?.starts_at));
     const [pinned, setPinned] = useState(Boolean(editing?.pinned_at));
     const [completed, setCompleted] = useState(Boolean(editing?.completed_at));
     const [saving, setSaving] = useState(false);
@@ -65,7 +66,7 @@ export default function NoteDialog({
         dialogRef.current?.open();
     }, []);
 
-    const startAt = showsStart ? dueAtOf(startValue, allDay) : null;
+    const startAt = hasEnd ? dueAtOf(startValue, allDay) : null;
     const dueAt = dueAtOf(dueValue, allDay);
     const isRangeReversed = Boolean(startAt && dueAt && startAt >= dueAt);
 
@@ -81,9 +82,20 @@ export default function NoteDialog({
         setStartValue(convert);
     };
 
-    const removeStart = () => {
-        setShowsStart(false);
+    // Ghi chú một mốc thêm giờ kết thúc: mốc đang có thành giờ bắt đầu, kết thúc mặc định sau đó một tiếng
+    // (cả ngày thì hôm sau). Bỏ giờ kết thúc thì ghi chú quay về một mốc là giờ bắt đầu.
+    const addEnd = () => {
+        const start = new Date(allDay ? `${dueValue}T00:00` : dueValue);
+        if (Number.isNaN(start.getTime())) return;
+        setStartValue(dueValue);
+        setDueValue(toInputValue(allDay ? addDays(start, 1) : addHours(start, 1), allDay));
+        setHasEnd(true);
+    };
+
+    const removeEnd = () => {
+        setDueValue(startValue);
         setStartValue('');
+        setHasEnd(false);
     };
 
     const save = async () => {
@@ -170,31 +182,22 @@ export default function NoteDialog({
                 />
 
                 <div className="flex flex-col gap-2">
-                    {showsStart ? (
+                    {hasEnd ? (
                         <>
                             <span className="text-sm font-medium text-n-slate-12">{t('NOTEBOOK.STARTS')}</span>
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type={allDay ? 'date' : 'datetime-local'}
-                                    aria-label={t('NOTEBOOK.STARTS')}
-                                    value={startValue}
-                                    className="field-base !mb-0 h-10 max-md:h-11 min-w-0 flex-1"
-                                    onChange={event => setStartValue(event.target.value)}
-                                />
-                                <Button type="button" sm slate ghost icon="i-lucide-x" title={t('NOTEBOOK.REMOVE_START')} aria-label={t('NOTEBOOK.REMOVE_START')} onClick={removeStart} />
+                            {/* Chừa chỗ bằng nút bỏ giờ kết thúc để hai hàng ngày giờ thẳng cột. */}
+                            <div className="flex items-start gap-2">
+                                <NoteDateTimeField label={t('NOTEBOOK.STARTS')} value={startValue} allDay={allDay} onChange={setStartValue} />
+                                <span aria-hidden className="w-8 shrink-0" />
                             </div>
                         </>
                     ) : null}
-                    <span className="text-sm font-medium text-n-slate-12">{showsStart ? t('NOTEBOOK.ENDS') : t('NOTEBOOK.DUE')}</span>
-                    <div className="flex items-center gap-2">
-                        <input
-                            type={allDay ? 'date' : 'datetime-local'}
-                            aria-label={showsStart ? t('NOTEBOOK.ENDS') : t('NOTEBOOK.DUE')}
-                            value={dueValue}
-                            className="field-base !mb-0 h-10 max-md:h-11 min-w-0 flex-1"
-                            onChange={event => setDueValue(event.target.value)}
-                        />
-                        {dueValue ? (
+                    <span className="text-sm font-medium text-n-slate-12">{hasEnd ? t('NOTEBOOK.ENDS') : t('NOTEBOOK.DUE')}</span>
+                    <div className="flex items-start gap-2">
+                        <NoteDateTimeField label={hasEnd ? t('NOTEBOOK.ENDS') : t('NOTEBOOK.DUE')} value={dueValue} allDay={allDay} onChange={setDueValue} />
+                        {hasEnd ? (
+                            <Button type="button" sm slate ghost icon="i-lucide-x" title={t('NOTEBOOK.REMOVE_END')} aria-label={t('NOTEBOOK.REMOVE_END')} onClick={removeEnd} />
+                        ) : dueValue ? (
                             <Button type="button" sm slate ghost icon="i-lucide-x" title={t('NOTEBOOK.CLEAR_DUE')} aria-label={t('NOTEBOOK.CLEAR_DUE')} onClick={() => setDueValue('')} />
                         ) : null}
                     </div>
@@ -204,8 +207,8 @@ export default function NoteDialog({
                             <Checkbox checked={allDay} onChange={toggleAllDay} />
                             {t('NOTEBOOK.ALL_DAY')}
                         </label>
-                        {!showsStart && dueValue ? (
-                            <Button type="button" sm link icon="i-lucide-plus" label={t('NOTEBOOK.ADD_START')} onClick={() => setShowsStart(true)} />
+                        {!hasEnd && dueValue ? (
+                            <Button type="button" sm link icon="i-lucide-plus" label={t('NOTEBOOK.ADD_END')} onClick={addEnd} />
                         ) : null}
                     </div>
                 </div>

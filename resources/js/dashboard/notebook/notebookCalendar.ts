@@ -1,4 +1,4 @@
-import { addDays, addMonths, addWeeks, eachDayOfInterval, endOfMonth, format, isSameDay, isSameMonth, startOfDay, startOfMonth, startOfWeek } from 'date-fns';
+import { addDays, addMonths, addWeeks, eachDayOfInterval, endOfMonth, format, isSameDay, isSameMonth, isValid, parse, startOfDay, startOfMonth, startOfWeek } from 'date-fns';
 
 import { formatInLocale } from 'shared/helpers/timeHelper';
 import { lunarDateOf } from 'shared/helpers/lunarCalendar';
@@ -154,4 +154,25 @@ export function noteSourceUrl(accountId: number, note: NotebookNote): string | n
     return source.message_id ? withFocusMessage(path, source.message_id) : path;
 }
 
-export const notebookUrl = (accountId: number) => accountScopedUrl(accountId, 'notebook');
+// Đường dẫn trang Sổ tay trong account; route PHP cùng tên đường dẫn (routes/web.php).
+export const NOTEBOOK_PAGE_PATH = 'calendar';
+
+export const notebookUrl = (accountId: number) => accountScopedUrl(accountId, NOTEBOOK_PAGE_PATH);
+
+const NOTEBOOK_VIEWS: readonly NotebookView[] = ['month', 'week', 'day', 'gantt', 'list'];
+
+// Kiểu xem và ngày đang xem nằm trên URL (?view=week&date=2026-12-05) để tải lại trang vẫn ở đúng chỗ.
+export function readNotebookLocation(search: string): { view: NotebookView; day: Date } {
+    const params = new URLSearchParams(search);
+    const view = NOTEBOOK_VIEWS.find(candidate => candidate === params.get('view')) ?? 'month';
+    const day = params.get('date') ? parse(params.get('date')!, DAY_KEY_FORMAT, new Date()) : new Date();
+
+    return { view, day: startOfDay(isValid(day) ? day : new Date()) };
+}
+
+export function writeNotebookLocation(view: NotebookView, day: Date): void {
+    const url = new URL(window.location.href);
+    url.searchParams.set('view', view);
+    url.searchParams.set('date', dayKey(day));
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
+}

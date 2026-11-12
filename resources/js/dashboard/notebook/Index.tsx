@@ -16,7 +16,7 @@ import NotebookAgenda from './NotebookAgenda';
 import NotebookMonth from './NotebookMonth';
 import NotebookGantt from './NotebookGantt';
 import NotebookTimeGrid from './NotebookTimeGrid';
-import { dayKey, noteSourceUrl, notesByDay, stepAnchor, viewRange, viewTitle, visibleDays } from './notebookCalendar';
+import { dayKey, noteSourceUrl, notesByDay, readNotebookLocation, stepAnchor, viewRange, viewTitle, visibleDays, writeNotebookLocation } from './notebookCalendar';
 import type { NotebookView } from './notebookCalendar';
 
 const STEP_LABELS: Record<NotebookView, [string, string]> = {
@@ -32,9 +32,10 @@ const NEW_NOTE_HOUR = 9;
 export default function NotebookIndex() {
     const { currentAccount } = usePage<DashboardPageProps>().props;
     const accountId = currentAccount.id;
-    const [view, setView] = useState<NotebookView>('month');
+    const [initialLocation] = useState(() => readNotebookLocation(window.location.search));
+    const [view, setView] = useState<NotebookView>(initialLocation.view);
     // Ngày đang chọn: quyết định tháng/tuần/ngày đang xem và ngày mặc định của ghi chú mới.
-    const [selectedDay, setSelectedDay] = useState(() => startOfDay(new Date()));
+    const [selectedDay, setSelectedDay] = useState(initialLocation.day);
     const [datedNotes, setDatedNotes] = useState<NotebookNote[]>([]);
     const [undatedNotes, setUndatedNotes] = useState<NotebookNote[]>([]);
     const [dialogTarget, setDialogTarget] = useState<NoteDialogTarget | null>(null);
@@ -52,6 +53,8 @@ export default function NotebookIndex() {
 
         return onNotesChanged(reload);
     }, [reload]);
+
+    useEffect(() => writeNotebookLocation(view, selectedDay), [view, selectedDay]);
 
     const byDay = useMemo(() => notesByDay(datedNotes), [datedNotes]);
 
@@ -101,7 +104,6 @@ export default function NotebookIndex() {
                         <div className="max-md:order-last max-md:w-full">
                             <Segmented options={viewOptions} value={view} onChange={value => setView(value as NotebookView)} ariaLabel={t('NOTEBOOK.VIEW')} />
                         </div>
-                        <Button icon="i-lucide-plus" label={t('NOTEBOOK.CREATE')} className="max-md:hidden" onClick={() => createOn(selectedDay)} />
                     </header>
 
                     {view === 'gantt' ? (
@@ -130,13 +132,13 @@ export default function NotebookIndex() {
 
             </NotebookActionsProvider>
 
-            {/* Điện thoại: nút tạo nằm trong tầm ngón cái, trên thanh tab dưới (cao 60px). */}
+            {/* Nút tạo tròn ở góc phải dưới; điện thoại đặt trên thanh tab dưới (cao 60px) cho vừa tầm ngón cái. */}
             <Button
                 lg
                 icon="i-lucide-plus"
                 aria-label={t('NOTEBOOK.CREATE')}
                 title={t('NOTEBOOK.CREATE')}
-                className="md:hidden fixed end-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 !rounded-full shadow-overlay"
+                className="fixed end-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 !rounded-full shadow-overlay md:end-8 md:bottom-8 md:!size-14"
                 onClick={() => createOn(selectedDay)}
             />
 

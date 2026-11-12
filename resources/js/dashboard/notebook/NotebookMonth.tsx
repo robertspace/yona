@@ -66,8 +66,9 @@ export default function NotebookMonth({
                                 className="flex min-h-11 w-full flex-col items-center justify-center gap-1 md:min-h-0"
                                 onClick={event => {
                                     event.stopPropagation();
-                                    // Máy tính: bấm số ngày là mở kiểu Ngày; điện thoại: chọn ngày, danh sách hiện bên dưới.
-                                    if (isWideScreen()) onOpenDay(day);
+                                    // Máy tính: bấm số ngày trong tháng là mở kiểu Ngày, ngày của tháng trước/sau thì chuyển
+                                    // lịch sang tháng đó; điện thoại: chọn ngày, danh sách hiện bên dưới.
+                                    if (isWideScreen() && isInMonth(day, month)) onOpenDay(day);
                                     else onSelectDay(day);
                                 }}
                             >

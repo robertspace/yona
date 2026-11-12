@@ -1,5 +1,6 @@
 import { accountScopedUrl, conversationUrl } from 'dashboard/helper/URLHelper';
 import { withFocusMessage } from 'dashboard/conversation/chatlist/listSearch';
+import { notebookUrl } from 'dashboard/notebook/notebookCalendar';
 import type { NoteNotificationActor, NotificationRecord } from './types';
 
 // Port từ store/modules/notifications/helpers.js + routes/dashboard/inbox/helpers/InboxViewHelpers.js.
@@ -36,7 +37,7 @@ export const isNoteNotification = (notification: NotificationRecord) => notifica
 
 // Ghi chú tới hạn mở tin gốc; ghi chú tự viết (hoặc tin gốc đã mất) mở sổ tay.
 function noteTargetUrl(accountId: number, actor: NoteNotificationActor | null): string {
-    if (!actor?.conversation_id) return accountScopedUrl(accountId, 'notebook');
+    if (!actor?.conversation_id) return notebookUrl(accountId);
     const path = conversationUrl({ accountId, id: actor.conversation_id });
 
     return actor.message_id ? withFocusMessage(path, actor.message_id) : path;
