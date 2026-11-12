@@ -10,6 +10,7 @@ use App\Services\Theater\TheaterRoom;
 use App\Services\Theater\TheaterRooms;
 use App\Services\Theater\VenueCatalog;
 use App\Services\Theater\Venues\Venue;
+use App\Services\Theater\YoutubeSearch;
 use App\Services\Theater\YoutubeTitles;
 use App\Services\Theater\YoutubeVideoId;
 use Illuminate\Http\JsonResponse;
@@ -30,6 +31,7 @@ final class TheaterRoomsController extends Controller
         private readonly VenueCatalog $venues,
         private readonly TheaterMedia $media,
         private readonly YoutubeTitles $titles,
+        private readonly YoutubeSearch $search,
     ) {}
 
     public function venues(): JsonResponse
@@ -140,9 +142,20 @@ final class TheaterRoomsController extends Controller
     /** @return list<array{videoId: string, title: ?string}> */
     private function requestedVideos(array $validated): array
     {
-        $videoIds = $validated['videoIds'] ?? [YoutubeVideoId::from((string) ($validated['url'] ?? '')) ?? abort(422)];
+        if (isset($validated['videoIds'])) {
+            return array_map(fn (string $videoId) => ['videoId' => $videoId, 'title' => null], array_values($validated['videoIds']));
+        }
 
-        return array_map(fn (string $videoId) => ['videoId' => $videoId, 'title' => null], array_values($videoIds));
+        // Không phải link hay mã video thì coi là tên bài, tìm trên YouTube và lấy video đầu.
+        $input = (string) ($validated['url'] ?? '');
+        $videoId = YoutubeVideoId::from($input);
+        $video = match (true) {
+            $videoId !== null => ['videoId' => $videoId, 'title' => null],
+            preg_match('~^\w+://~', trim($input)) === 1 => null,
+            default => $this->search->firstVideo($input),
+        };
+
+        return [$video ?? abort(422)];
     }
 
     // Chiếu ngay video đầu; các video còn lại (playlist) đứng đầu hàng chờ, trước hàng chờ cũ.

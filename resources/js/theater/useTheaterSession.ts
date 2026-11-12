@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
+import { ApiError } from 'dashboard/helper/apiClient';
+
 import { t } from '../i18n';
+import { playRequestOf } from './chatCommands';
 import { claimSeat, controlScreen, fetchMediaTicket, releaseSeat } from './api';
 import type { ScreenCommand } from './api';
 import { SUPER_JUMP_POWER } from './engine/Avatar';
@@ -42,6 +45,8 @@ let nextChatLineId = 1;
 const VOLUME_REFRESH_MS = 250;
 
 export const MAX_SAY_LENGTH = 140;
+
+const UNPROCESSABLE = 422;
 
 interface SessionInput {
     room: TheaterRoomInfo;
@@ -357,14 +362,6 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
         connectionRef.current?.send({ type: 'emote', emote: name });
     }, []);
 
-    const say = useCallback((text: string) => {
-        const message = text.trim().slice(0, MAX_SAY_LENGTH);
-        if (!message) return;
-        stageRef.current?.myAvatar?.say(message);
-        connectionRef.current?.send({ type: 'say', text: message });
-        appendChat(me.id, message);
-    }, [appendChat, me.id]);
-
     const runScreenAction = useCallback(
         async (screenId: string, action: ScreenAction, command: ScreenCommand = {}) => {
             const voice = voiceRef.current;
@@ -391,6 +388,35 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
         },
         [room.id, me.id, updateScreen],
     );
+
+    // Lệnh /play trong ô trò chuyện thêm vào màn chung (màn trống thì chiếu luôn), như dán ở bảng Màn chiếu.
+    const queueFromChat = useCallback(
+        (request: string) => {
+            const screen = venue.screens.find(candidate => candidate.kind === 'shared');
+            if (!screen) {
+                setNotice(t('THEATER.ROOM.SCREEN.NO_SHARED_SCREEN'));
+                return;
+            }
+            setNotice(t('THEATER.ROOM.SCREEN.SEARCHING', { request }));
+            runScreenAction(screen.id, 'queue', { url: request })
+                .then(() => setNotice(t('THEATER.ROOM.SCREEN.QUEUED_FROM_CHAT', { request })))
+                .catch(reason => setNotice(t(reason instanceof ApiError && reason.status === UNPROCESSABLE ? 'THEATER.ROOM.SCREEN.NOT_FOUND' : 'THEATER.ROOM.SCREEN.FAILED')));
+        },
+        [venue.screens, runScreenAction],
+    );
+
+    const say = useCallback((text: string) => {
+        const playRequest = playRequestOf(text);
+        if (playRequest) {
+            queueFromChat(playRequest);
+            return;
+        }
+        const message = text.trim().slice(0, MAX_SAY_LENGTH);
+        if (!message) return;
+        stageRef.current?.myAvatar?.say(message);
+        connectionRef.current?.send({ type: 'say', text: message });
+        appendChat(me.id, message);
+    }, [appendChat, me.id, queueFromChat]);
 
     // Cửa sổ thu nhỏ không nhận phím đi lại (đang gõ ở trang khác).
     const setInteractive = useCallback((interactive: boolean) => {
