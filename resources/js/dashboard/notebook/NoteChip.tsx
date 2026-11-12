@@ -60,16 +60,28 @@ function useTitleFits(filled: boolean, hasMarker: boolean): {
     return { chipRef, measureRef, timeMeasureRef, fit };
 }
 
-// Khấc chứa logo nền tảng: một vết lõm tròn khoét vào mép trái thẻ (khối lưới giờ: góc trên trái),
-// logo nằm trong vết lõm, ngay trên nền trang, như thẻ chỉ số bên admin.
-const NOTCH_RADIUS_PX = 10;
-const NOTCH_CENTER_TOP_PX = 12;
+// Logo nền tảng và thẻ là hai phần tử riêng, như thẻ chỉ số bên admin: logo là một ô tròn có nền và viền
+// riêng ở mép trái (khối lưới giờ: góc trên trái); thẻ khoét một khấc tròn lớn hơn ô đó, chừa khe hở quanh logo.
+const LOGO_TILE_PX = 24;
+const NOTCH_GAP_PX = 2;
+const NOTCH_RADIUS_PX = LOGO_TILE_PX / 2 + NOTCH_GAP_PX;
 
 function notchMask(filled: boolean): CSSProperties {
-    const center = `${NOTCH_RADIUS_PX}px ${filled ? `${NOTCH_CENTER_TOP_PX}px` : '50%'}`;
+    const center = `${LOGO_TILE_PX / 2}px ${filled ? `${LOGO_TILE_PX / 2}px` : '50%'}`;
     const mask = `radial-gradient(circle ${NOTCH_RADIUS_PX}px at ${center}, transparent ${NOTCH_RADIUS_PX - 0.5}px, #000 ${NOTCH_RADIUS_PX}px)`;
 
     return { maskImage: mask, WebkitMaskImage: mask };
+}
+
+function LogoTile({ inbox, filled }: { inbox: NonNullable<NonNullable<NotebookNote['source']>['inbox']>; filled: boolean }) {
+    return (
+        <span
+            className={`pointer-events-none absolute start-0 z-10 grid place-content-center rounded-full bg-n-surface-panel shadow-sm ring-1 ring-n-weak ${filled ? 'top-0' : 'top-1/2 -translate-y-1/2'}`}
+            style={{ width: LOGO_TILE_PX, height: LOGO_TILE_PX }}
+        >
+            <ChannelIcon inbox={inbox} className="size-3.5" />
+        </span>
+    );
 }
 
 // Một ghi chú trên lịch: thẻ màu đặc theo kênh, logo nền tảng trong khấc, bấm vào là hiện thẻ xem nhanh.
@@ -115,31 +127,28 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
 
     return (
         <NotePreview note={note} className={filled ? 'flex min-w-0 flex-1' : 'flex min-w-0'}>
-            <button
-                ref={chipRef}
-                type="button"
-                aria-label={note.content}
-                className={[
-                    'group/chip relative isolate flex w-full min-w-0 overflow-hidden rounded-md pe-1.5 text-start text-xs font-semibold leading-4',
-                    inbox ? 'ps-6' : 'ps-1.5',
-                    filled ? 'flex-1 flex-col gap-0.5 py-1' : 'h-6 flex-none items-center gap-1.5',
-                    tone.text,
-                    done ? 'opacity-60' : '',
-                ].join(' ')}
-            >
-                <span
-                    aria-hidden
-                    className={`absolute inset-0 -z-10 rounded-md transition-[filter] group-hover/chip:brightness-110 ${tone.dot}`}
-                    style={inbox ? notchMask(filled) : undefined}
-                />
-                {inbox ? (
-                    <ChannelIcon
-                        inbox={inbox}
-                        className={`absolute start-[3px] size-3.5 ${filled ? 'top-[5px]' : 'top-1/2 -translate-y-1/2'}`}
+            <span className="relative flex w-full min-w-0">
+                {inbox ? <LogoTile inbox={inbox} filled={filled} /> : null}
+                <button
+                    ref={chipRef}
+                    type="button"
+                    aria-label={note.content}
+                    className={[
+                        'group/chip relative isolate flex w-full min-w-0 overflow-hidden rounded-md pe-1.5 text-start text-xs font-semibold leading-4',
+                        inbox ? 'ps-[1.875rem]' : 'ps-1.5',
+                        filled ? 'flex-1 flex-col gap-0.5 py-1' : 'h-6 flex-none items-center gap-1.5',
+                        tone.text,
+                        done ? 'opacity-60' : '',
+                    ].join(' ')}
+                >
+                    <span
+                        aria-hidden
+                        className={`absolute inset-0 -z-10 rounded-md transition-[filter] group-hover/chip:brightness-110 ${tone.dot}`}
+                        style={inbox ? notchMask(filled) : undefined}
                     />
-                ) : null}
-                {body}
-            </button>
+                    {body}
+                </button>
+            </span>
         </NotePreview>
     );
 }
