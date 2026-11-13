@@ -1,13 +1,40 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePage } from '@inertiajs/react';
 
 import Button from 'dashboard/components-next/button/Button';
 import Dialog from 'dashboard/components-next/dialog/Dialog';
+import Icon from 'dashboard/components-next/icon/Icon';
+import Popover from 'dashboard/components-next/popover/Popover';
 import type { DialogHandle } from 'dashboard/components-next/dialog/Dialog';
 import { useAlert } from 'dashboard/composables/useAlert';
 import { t } from '../../i18n';
 import { fetchCalendarAccounts, removeCalendarAccount, updateCalendar } from './calendarAccountsApi';
 import type { CalendarAccount, CalendarAccountsPayload, ConnectedCalendar } from './calendarAccountsApi';
+
+// Bật/tắt ghi chú Yona trên lịch là tuỳ chọn hiển thị của riêng trình duyệt này.
+function useNotesVisibility(accountId: number): [boolean, () => void] {
+    const storageKey = `yona.calendar.notes-hidden.${accountId}`;
+    const [visible, setVisible] = useState(() => {
+        try {
+            return window.localStorage.getItem(storageKey) !== '1';
+        } catch {
+            return true;
+        }
+    });
+
+    const toggle = () =>
+        setVisible(current => {
+            try {
+                window.localStorage.setItem(storageKey, current ? '1' : '0');
+            } catch {
+                // Không lưu được thì chỉ giữ cho lần xem này.
+            }
+
+            return !current;
+        });
+
+    return [visible, toggle];
+}
 
 /** Trạng thái các lịch đã nối, dùng chung cho cột trái (máy tính) và bảng trượt (điện thoại). */
 export function useCalendarAccounts(accountId: number) {
@@ -42,44 +69,114 @@ export function useCalendarAccounts(accountId: number) {
             });
     };
 
+    const changeColor = (calendar: ConnectedCalendar, color: string) => {
+        replaceCalendar({ ...calendar, color });
+        updateCalendar(accountId, calendar.id, { color })
+            .then(replaceCalendar)
+            .catch(() => {
+                replaceCalendar(calendar);
+                useAlert(t('CALENDARS.UPDATE_FAILED'));
+            });
+    };
+
     const removeAccount = async (calendarAccount: CalendarAccount) => {
         await removeCalendarAccount(accountId, calendarAccount.id);
         setPayload(current => ({ ...current, accounts: current.accounts.filter(account => account.id !== calendarAccount.id) }));
     };
 
     const connectUrlOf = (provider: string) => payload.providers.find(option => option.key === provider)?.connect_url;
-    const hasContent = payload.accounts.length > 0 || payload.providers.length > 0;
+    const calendars = useMemo(() => payload.accounts.flatMap(account => account.calendars), [payload.accounts]);
+    const [notesVisible, toggleNotes] = useNotesVisibility(accountId);
 
-    return { ...payload, hasContent, connectUrlOf, toggleCalendar, removeAccount };
+    return { ...payload, calendars, notesVisible, toggleNotes, connectUrlOf, toggleCalendar, changeColor, removeAccount };
 }
 
 export type CalendarAccountsState = ReturnType<typeof useCalendarAccounts>;
 
-function CalendarRow({ calendar, onToggle }: { calendar: ConnectedCalendar; onToggle: () => void }) {
-    const color = calendar.color ?? 'rgb(var(--blue-9))';
+// Bảng màu lịch quen thuộc của Google Calendar, để màu đổi ở Yona cũng là màu người dùng đã quen.
+const CALENDAR_COLORS = [
+    '#ac725e', '#d06b64', '#f83a22', '#fa573c', '#ff7537', '#ffad46', '#42d692', '#16a765',
+    '#7bd148', '#b3dc6c', '#fbe983', '#fad165', '#92e1c0', '#9fe1e7', '#9fc6e7', '#4986e7',
+    '#9a9cff', '#b99aff', '#c2c2c2', '#cabdbf', '#cca6ac', '#f691b2', '#cd74e6', '#a47ae2',
+];
+
+const YONA_CALENDAR_COLOR = 'rgb(var(--blue-9))';
+
+function ColorMenu({ calendar, onChange }: { calendar: ConnectedCalendar; onChange: (color: string) => void }) {
+    const label = t('CALENDARS.CHANGE_COLOR', { name: calendar.name });
 
     return (
-        <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm text-n-slate-12 hover:bg-n-surface-hover md:min-h-8">
-            <input
-                type="checkbox"
-                checked={calendar.is_visible}
-                aria-label={t('CALENDARS.SHOW_CALENDAR', { name: calendar.name })}
-                className="peer size-4 flex-none cursor-pointer appearance-none rounded border-2 transition-colors"
-                style={{ borderColor: color, backgroundColor: calendar.is_visible ? color : 'transparent' }}
-                onChange={onToggle}
-            />
-            <span className="min-w-0 flex-1 truncate" title={calendar.name}>{calendar.name}</span>
-            {calendar.writable ? null : (
-                <span className="i-lucide-eye size-3.5 flex-none text-n-slate-10" title={t('CALENDARS.READ_ONLY')} aria-label={t('CALENDARS.READ_ONLY')} />
+        <Popover
+            align="end"
+            trigger={() => (
+                <span
+                    role="button"
+                    tabIndex={0}
+                    aria-label={label}
+                    title={label}
+                    className="grid size-10 place-content-center rounded-lg text-n-slate-11 hover:bg-n-surface-hover group-hover:visible md:invisible md:size-7 md:focus-visible:visible"
+                >
+                    <Icon icon="i-lucide-palette" className="size-4" />
+                </span>
             )}
-        </label>
+            content={({ hide }) => (
+                <div role="radiogroup" aria-label={label} className="grid grid-cols-6 gap-2 p-3">
+                    {CALENDAR_COLORS.map(color => (
+                        <button
+                            key={color}
+                            type="button"
+                            role="radio"
+                            aria-checked={calendar.color === color}
+                            aria-label={color}
+                            className="grid size-8 place-content-center rounded-full transition-transform hover:scale-110 max-md:size-9"
+                            style={{ backgroundColor: color }}
+                            onClick={() => {
+                                onChange(color);
+                                hide();
+                            }}
+                        >
+                            {calendar.color === color ? <Icon icon="i-lucide-check" className="size-4 text-white" /> : null}
+                        </button>
+                    ))}
+                </div>
+            )}
+        />
     );
 }
 
-function AccountSection({ calendarAccount, connectUrl, onToggle, onRemove }: {
+// Một dòng lịch: ô tick mang màu lịch kiêm công tắc hiện, tên, dấu chỉ xem, nút đổi màu (hiện khi rê chuột).
+function CalendarRow({ name, color, checked, readOnly = false, onToggle, colorMenu }: {
+    name: string;
+    color: string;
+    checked: boolean;
+    readOnly?: boolean;
+    onToggle: () => void;
+    colorMenu?: React.ReactNode;
+}) {
+    return (
+        <div className="group flex min-h-10 items-center rounded-lg hover:bg-n-surface-hover md:min-h-8">
+            <label className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-3 px-2 text-sm text-n-slate-12 md:min-h-8">
+                <input
+                    type="checkbox"
+                    checked={checked}
+                    aria-label={t('CALENDARS.SHOW_CALENDAR', { name })}
+                    className="size-4 flex-none cursor-pointer appearance-none rounded border-2 transition-colors"
+                    style={{ borderColor: color, backgroundColor: checked ? color : 'transparent' }}
+                    onChange={onToggle}
+                />
+                <span className="min-w-0 flex-1 truncate" title={name}>{name}</span>
+                {readOnly ? <span className="i-lucide-eye size-3.5 flex-none text-n-slate-10" title={t('CALENDARS.READ_ONLY')} aria-label={t('CALENDARS.READ_ONLY')} /> : null}
+            </label>
+            {colorMenu}
+        </div>
+    );
+}
+
+function AccountSection({ calendarAccount, connectUrl, onToggle, onColorChange, onRemove }: {
     calendarAccount: CalendarAccount;
     connectUrl: string | undefined;
     onToggle: (calendar: ConnectedCalendar) => void;
+    onColorChange: (calendar: ConnectedCalendar, color: string) => void;
     onRemove: () => void;
 }) {
     return (
@@ -104,16 +201,24 @@ function AccountSection({ calendarAccount, connectUrl, onToggle, onRemove }: {
                 </div>
             ) : null}
             {calendarAccount.calendars.map(calendar => (
-                <CalendarRow key={calendar.id} calendar={calendar} onToggle={() => onToggle(calendar)} />
+                <CalendarRow
+                    key={calendar.id}
+                    name={calendar.name}
+                    color={calendar.color ?? YONA_CALENDAR_COLOR}
+                    checked={calendar.is_visible}
+                    readOnly={!calendar.writable}
+                    onToggle={() => onToggle(calendar)}
+                    colorMenu={<ColorMenu calendar={calendar} onChange={color => onColorChange(calendar, color)} />}
+                />
             ))}
         </section>
     );
 }
 
-/** Các tài khoản lịch đã nối và lịch của từng tài khoản: bật/tắt hiện, nối thêm, gỡ. */
+/** Lịch Yona và các tài khoản lịch đã nối với lịch của từng tài khoản: bật/tắt hiện, đổi màu, nối thêm, gỡ. */
 // Bảng trượt đã có tiêu đề riêng nên `showsTitle` chỉ bật ở cột trái.
 export default function CalendarList({ state, showsTitle = true }: { state: CalendarAccountsState; showsTitle?: boolean }) {
-    const { accounts, connectUrlOf, toggleCalendar, removeAccount } = state;
+    const { accounts, notesVisible, toggleNotes, connectUrlOf, toggleCalendar, changeColor, removeAccount } = state;
     const removeDialog = useRef<DialogHandle>(null);
     const [removing, setRemoving] = useState<CalendarAccount | null>(null);
     const [isRemoving, setIsRemoving] = useState(false);
@@ -142,13 +247,15 @@ export default function CalendarList({ state, showsTitle = true }: { state: Cale
     return (
         <div className="flex flex-col gap-3">
             {showsTitle ? <h2 className="m-0 px-2 text-sm font-medium text-n-slate-12">{t('CALENDARS.TITLE')}</h2> : null}
-            {accounts.length === 0 ? <p className="m-0 px-2 text-xs text-n-slate-11">{t('CALENDARS.EMPTY')}</p> : null}
+            <CalendarRow name={t('CALENDARS.YONA_CALENDAR')} color={YONA_CALENDAR_COLOR} checked={notesVisible} onToggle={toggleNotes} />
+            {accounts.length === 0 && googleConnectUrl ? <p className="m-0 px-2 text-xs text-n-slate-11">{t('CALENDARS.EMPTY')}</p> : null}
             {accounts.map(calendarAccount => (
                 <AccountSection
                     key={calendarAccount.id}
                     calendarAccount={calendarAccount}
                     connectUrl={connectUrlOf(calendarAccount.provider)}
                     onToggle={toggleCalendar}
+                    onColorChange={changeColor}
                     onRemove={() => askRemove(calendarAccount)}
                 />
             ))}

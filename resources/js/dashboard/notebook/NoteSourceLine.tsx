@@ -4,7 +4,7 @@ import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon';
 import { formatInLocale } from 'shared/helpers/timeHelper';
 import { t } from '../../i18n';
 import type { NoteSource } from './api';
-import { WRAPPING_TEXT } from './NoteChip';
+import { WRAPPING_TEXT } from './EntryChip';
 
 // Nguồn của ghi chú lưu từ tin: kênh, người, giờ của tin gốc.
 export default function NoteSourceLine({ source, className = '' }: { source: NoteSource; className?: string }) {

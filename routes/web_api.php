@@ -12,6 +12,7 @@ use App\Http\Controllers\WebApi\ArticlesController;
 use App\Http\Controllers\WebApi\AutomationRulesController;
 use App\Http\Controllers\WebApi\BulkActionsController;
 use App\Http\Controllers\WebApi\CalendarAccountsController;
+use App\Http\Controllers\WebApi\CalendarEventsController;
 use App\Http\Controllers\WebApi\CalendarsController;
 use App\Http\Controllers\WebApi\CallbacksController;
 use App\Http\Controllers\WebApi\CampaignsController;
@@ -248,6 +249,7 @@ Route::middleware(['auth.api_token', 'auth', 'account.scope'])
         Route::get('/calendar_accounts', [CalendarAccountsController::class, 'index']);
         Route::delete('/calendar_accounts/{calendarAccountId}', [CalendarAccountsController::class, 'destroy'])->whereNumber('calendarAccountId');
         Route::patch('/calendars/{calendarId}', [CalendarsController::class, 'update'])->whereNumber('calendarId');
+        Route::get('/calendar_events', [CalendarEventsController::class, 'index']);
         Route::get('/contacts/{contactId}/notes', [ContactNotesController::class, 'index'])->whereNumber('contactId');
         Route::post('/contacts/{contactId}/notes', [ContactNotesController::class, 'store'])->whereNumber('contactId');
         Route::match(['put', 'patch'], '/contacts/{contactId}/notes/{noteId}', [ContactNotesController::class, 'update'])

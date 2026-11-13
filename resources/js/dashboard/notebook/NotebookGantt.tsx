@@ -2,12 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { differenceInCalendarDays, endOfMonth, startOfDay, startOfMonth } from 'date-fns';
 
 import { t } from '../../i18n';
-import type { NotebookNote } from './api';
-import { dayKey, isToday, lunarDayLabel, monthDays, noteStart, weekdayLabel } from './notebookCalendar';
-import { WRAPPING_TEXT } from './NoteChip';
+import type { CalendarEntry } from './calendarEntry';
+import { dayKey, isToday, lunarDayLabel, monthDays, entryStart, weekdayLabel } from './notebookCalendar';
+import { WRAPPING_TEXT } from './EntryChip';
 import { DoneMark, DoneOverlay } from './DoneMark';
-import NotePreview from './NotePreview';
-import { noteTone } from './noteTone';
+import EntryPreview from './EntryPreview';
 
 // Bề rộng một ngày trên trục; tháng 31 ngày ≈ 1240px, màn hẹp thì cuộn ngang.
 const DAY_WIDTH_REM = 2.5;
@@ -18,25 +17,25 @@ const ROW_HEIGHT_CLASS = 'min-h-9';
 const STICKY_TASK_COLUMN = 'sticky start-0 z-10 bg-n-surface-panel';
 
 interface GanttRow {
-    note: NotebookNote;
+    entry: CalendarEntry;
     // Vị trí trên trục tính bằng ngày, kể từ ngày đầu tháng; đã cắt vào trong tháng đang xem.
     offset: number;
     length: number;
     isMilestone: boolean;
 }
 
-function rowsOf(notes: NotebookNote[], month: Date): GanttRow[] {
+function rowsOf(entries: CalendarEntry[], month: Date): GanttRow[] {
     const first = startOfMonth(month);
     const lastOffset = differenceInCalendarDays(endOfMonth(month), first);
 
-    return notes
-        .filter(note => note.due_at)
-        .sort((a, b) => noteStart(a).getTime() - noteStart(b).getTime())
-        .map(note => {
-            const start = Math.max(0, differenceInCalendarDays(startOfDay(noteStart(note)), first));
-            const end = Math.min(lastOffset, differenceInCalendarDays(startOfDay(new Date(note.due_at!)), first));
+    return entries
+        .filter(entry => entry.due_at)
+        .sort((a, b) => entryStart(a).getTime() - entryStart(b).getTime())
+        .map(entry => {
+            const start = Math.max(0, differenceInCalendarDays(startOfDay(entryStart(entry)), first));
+            const end = Math.min(lastOffset, differenceInCalendarDays(startOfDay(new Date(entry.due_at!)), first));
 
-            return { note, offset: start, length: end - start + 1, isMilestone: !note.starts_at };
+            return { entry, offset: start, length: end - start + 1, isMilestone: !entry.starts_at };
         })
         .filter(row => row.length > 0);
 }
@@ -46,18 +45,17 @@ const LABEL_GAP_REM = 0.375;
 // Thanh hoặc chấm của một việc. Tên nằm trong thanh nếu vừa; không vừa (thanh ngắn, chấm mốc)
 // thì nằm ngay bên phải, không bao giờ bị cắt.
 function GanttMark({
-    note,
+    entry,
     offset,
     length,
     isMilestone,
 }: {
-    note: NotebookNote;
+    entry: CalendarEntry;
     offset: number;
     length: number;
     isMilestone: boolean;
 }) {
-    const tone = noteTone(note);
-    const done = Boolean(note.completed_at);
+    const { tone, done } = entry;
     const barRef = useRef<HTMLButtonElement>(null);
     const labelRef = useRef<HTMLSpanElement>(null);
     const [labelInside, setLabelInside] = useState(!isMilestone);
@@ -72,37 +70,39 @@ function GanttMark({
     const barLeft = offset * DAY_WIDTH_REM + 0.125;
     const barWidth = length * DAY_WIDTH_REM - 0.25;
     const markEnd = isMilestone ? (offset + 0.5) * DAY_WIDTH_REM + 0.4375 : barLeft + barWidth;
-    const label = <span className="whitespace-nowrap">{note.content}</span>;
+    const label = <span className="whitespace-nowrap">{entry.title}</span>;
 
     return (
         <>
             {isMilestone ? (
-                <NotePreview note={note} className="absolute top-1/2 flex size-3.5 -translate-x-1/2 -translate-y-1/2" style={{ left: `${(offset + 0.5) * DAY_WIDTH_REM}rem` }}>
+                <EntryPreview entry={entry} className="absolute top-1/2 flex size-3.5 -translate-x-1/2 -translate-y-1/2" style={{ left: `${(offset + 0.5) * DAY_WIDTH_REM}rem` }}>
                     <button
                         type="button"
-                        aria-label={note.content}
-                        className={`relative size-3.5 rounded-full p-0 ring-2 ring-n-surface-panel hover:brightness-110 ${tone.dot}`}
+                        aria-label={entry.title}
+                        className={`relative size-3.5 rounded-full p-0 ring-2 ring-n-surface-panel hover:brightness-110 ${tone.dot.className}`}
+                        style={tone.dot.style}
                     />
-                </NotePreview>
+                </EntryPreview>
             ) : (
-                <NotePreview note={note} className="absolute top-1/2 flex h-6 -translate-y-1/2" style={{ left: `${barLeft}rem`, width: `${barWidth}rem` }}>
+                <EntryPreview entry={entry} className="absolute top-1/2 flex h-6 -translate-y-1/2" style={{ left: `${barLeft}rem`, width: `${barWidth}rem` }}>
                     <button
                         ref={barRef}
                         type="button"
-                        aria-label={note.content}
-                        className={`relative flex size-full items-center overflow-hidden rounded-md px-2 text-xs font-semibold hover:brightness-110 ${tone.chip}`}
+                        aria-label={entry.title}
+                        className={`relative flex size-full items-center overflow-hidden rounded-md px-2 text-xs font-semibold hover:brightness-110 ${tone.chip.className}`}
+                        style={tone.chip.style}
                     >
                         {labelInside ? <span ref={labelRef}>{label}</span> : null}
                         {done ? <DoneOverlay /> : null}
                     </button>
-                </NotePreview>
+                </EntryPreview>
             )}
             {!labelInside || isMilestone ? (
-                <NotePreview note={note} className="absolute top-1/2 flex -translate-y-1/2" style={{ left: `${markEnd + LABEL_GAP_REM}rem` }}>
+                <EntryPreview entry={entry} className="absolute top-1/2 flex -translate-y-1/2" style={{ left: `${markEnd + LABEL_GAP_REM}rem` }}>
                     <button type="button" tabIndex={-1} className="text-xs font-medium text-n-slate-12 hover:underline">
                         {label}
                     </button>
-                </NotePreview>
+                </EntryPreview>
             ) : null}
         </>
     );
@@ -110,10 +110,10 @@ function GanttMark({
 
 // Gantt của tháng: mỗi việc một hàng, trục ngang là các ngày; việc có khoảng thời gian là thanh dài,
 // việc một mốc là chấm tròn ở ngày tới hạn. Bấm vào thanh hay tên việc là hiện thẻ xem nhanh.
-export default function NotebookGantt({ month, notes }: { month: Date; notes: NotebookNote[] }) {
+export default function NotebookGantt({ month, entries }: { month: Date; entries: CalendarEntry[] }) {
     const scrollRef = useRef<HTMLDivElement>(null);
     const days = monthDays(month);
-    const rows = rowsOf(notes, month);
+    const rows = rowsOf(entries, month);
     const todayOffset = days.findIndex(isToday);
     const timelineWidth = `${days.length * DAY_WIDTH_REM}rem`;
     const columns = `var(--task-column) ${timelineWidth}`;
@@ -162,22 +162,21 @@ export default function NotebookGantt({ month, notes }: { month: Date; notes: No
                     })}
                 </div>
 
-                {rows.map(({ note, offset, length, isMilestone }) => {
-                    const tone = noteTone(note);
-                    const done = Boolean(note.completed_at);
+                {rows.map(({ entry, offset, length, isMilestone }) => {
+                    const { tone, done } = entry;
 
                     return (
-                        <div key={note.id} className="contents">
-                            <NotePreview note={note} className={`flex ${ROW_HEIGHT_CLASS} min-w-0 border-b border-e border-n-weak ${STICKY_TASK_COLUMN}`}>
+                        <div key={entry.key} className="contents">
+                            <EntryPreview entry={entry} className={`flex ${ROW_HEIGHT_CLASS} min-w-0 border-b border-e border-n-weak ${STICKY_TASK_COLUMN}`}>
                                 <button type="button" className="flex w-full min-w-0 items-start gap-2 px-3 py-2 text-start text-sm leading-5 hover:bg-n-surface-hover">
-                                    <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${tone.dot}`} />
+                                    <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${tone.dot.className}`} style={tone.dot.style} />
                                     {done ? <DoneMark className="mt-0.5" /> : null}
-                                    <span className={`${WRAPPING_TEXT} ${done ? 'text-n-slate-11' : 'text-n-slate-12'}`}>{note.content}</span>
+                                    <span className={`${WRAPPING_TEXT} ${done ? 'text-n-slate-11' : 'text-n-slate-12'}`}>{entry.title}</span>
                                 </button>
-                            </NotePreview>
+                            </EntryPreview>
                             <div className={`relative ${ROW_HEIGHT_CLASS} border-b border-n-weak`}>
                                 {/* Đổi độ dài hay nội dung thì dựng lại để đo lại xem tên có vừa trong thanh không. */}
-                                <GanttMark key={`${length}:${note.content}`} note={note} offset={offset} length={length} isMilestone={isMilestone} />
+                                <GanttMark key={`${length}:${entry.title}`} entry={entry} offset={offset} length={length} isMilestone={isMilestone} />
                             </div>
                         </div>
                     );

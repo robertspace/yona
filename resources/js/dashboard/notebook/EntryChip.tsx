@@ -1,13 +1,15 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon';
 import Icon from 'dashboard/components-next/icon/Icon';
-import type { NotebookNote } from './api';
-import { DoneOverlay } from './DoneMark';
-import NotePreview from './NotePreview';
-import { noteStart, noteTime } from './notebookCalendar';
-import { noteTone } from './noteTone';
 import { formatInLocale } from 'shared/helpers/timeHelper';
+import { t } from '../../i18n';
+import type { NotebookNote } from './api';
+import type { CalendarEntry } from './calendarEntry';
+import { DoneOverlay } from './DoneMark';
+import EntryPreview from './EntryPreview';
+import { entryStart, entryTime } from './notebookCalendar';
 
 // Nội dung xuống dòng thay vì cắt "…".
 export const WRAPPING_TEXT = 'min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]';
@@ -53,19 +55,39 @@ function PlatformBadge({ inbox, raised }: { inbox: NonNullable<NonNullable<Noteb
     );
 }
 
-// Một ghi chú trên lịch: thẻ màu đặc theo kênh, huy hiệu logo nền tảng ở góc, bấm vào là hiện thẻ xem nhanh.
+// Sự kiện mình chưa trả lời: nền trống viền nét đứt; đã từ chối: mờ và gạch ngang, như lịch quen dùng.
+function chipPaint(entry: CalendarEntry): { className: string; style?: CSSProperties } {
+    const response = entry.kind === 'event' ? entry.event.self_response : null;
+    const background = entry.tone.chip.style?.backgroundColor;
+
+    if (response === 'needsAction') {
+        return {
+            className: 'border border-dashed bg-n-surface-panel text-n-slate-12',
+            style: { borderColor: background ?? undefined },
+        };
+    }
+
+    return {
+        className: `${entry.tone.chip.className} ${response === 'declined' ? 'line-through opacity-60' : ''}`,
+        style: entry.tone.chip.style,
+    };
+}
+
+// Một mục trên lịch: thẻ màu đặc (ghi chú theo kênh, sự kiện theo lịch), ghi chú lưu từ tin có huy hiệu logo
+// nền tảng ở góc; bấm vào là hiện thẻ xem nhanh.
 // Thường (ô Tháng, hàng cả ngày): giờ in đậm + nội dung, xuống dòng theo từ.
 // `filled` (khối lưới giờ Tuần/Ngày): giờ in đậm dòng trên, nội dung lớn hơn dòng dưới.
-export default function NoteChip({ note, filled = false }: { note: NotebookNote; filled?: boolean }) {
-    const time = noteTime(note);
-    const done = Boolean(note.completed_at);
-    const tone = noteTone(note);
-    const inbox = note.source?.inbox ?? null;
+export default function EntryChip({ entry, filled = false }: { entry: CalendarEntry; filled?: boolean }) {
+    const time = entryTime(entry);
+    const inbox = entry.kind === 'note' ? (entry.note.source?.inbox ?? null) : null;
+    const pinned = entry.kind === 'note' && Boolean(entry.note.pinned_at);
     const chipRef = useRef<HTMLButtonElement>(null);
     const isWide = useIsWideEnough(chipRef);
-    const startClock = note.due_at && !note.all_day ? formatInLocale(noteStart(note), 'h:mm a') : null;
+    const startClock = entry.due_at && !entry.all_day ? formatInLocale(entryStart(entry), 'h:mm a') : null;
     const badgeRoom = inbox ? <span aria-hidden className="float-right ms-1 h-3 w-3" /> : null;
-    const pin = !inbox && note.pinned_at ? <Icon icon="i-lucide-pin" className="me-1 inline-block size-3 align-[-2px]" /> : null;
+    const pin = !inbox && pinned ? <Icon icon="i-lucide-pin" className="me-1 inline-block size-3 align-[-2px]" /> : null;
+    const title = entry.title || t('CALENDARS.UNTITLED');
+    const paint = chipPaint(entry);
 
     const body = !isWide ? (
         // Thẻ quá hẹp: chỉ giữ giờ (khối có huy hiệu thì giờ đã có ở cột giờ bên trái).
@@ -76,7 +98,7 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
             {time ? <span className="block font-bold tabular-nums">{time}</span> : null}
             <span className={`block ${WRAPPING_TEXT} text-[0.8125rem] font-semibold leading-[1.125rem]`}>
                 {pin}
-                {note.content}
+                {title}
             </span>
         </span>
     ) : (
@@ -84,29 +106,30 @@ export default function NoteChip({ note, filled = false }: { note: NotebookNote;
             {badgeRoom}
             {pin}
             {time ? <span className="me-1 font-bold tabular-nums">{startClock}</span> : null}
-            <span className="font-semibold">{note.content}</span>
+            <span className="font-semibold">{title}</span>
         </span>
     );
 
     return (
-        <NotePreview note={note} className={filled ? 'flex min-w-0 flex-1' : 'flex min-w-0'}>
+        <EntryPreview entry={entry} className={filled ? 'flex min-w-0 flex-1' : 'flex min-w-0'}>
             <span className={`relative flex w-full min-w-0 ${!filled && inbox ? 'pt-1.5' : ''}`}>
                 <button
                     ref={chipRef}
                     type="button"
-                    aria-label={note.content}
+                    aria-label={title}
                     className={[
                         'relative flex w-full min-w-0 overflow-hidden rounded-lg px-2 text-start text-xs leading-4 transition-[filter] hover:brightness-110',
                         filled ? 'flex-1 flex-col py-1' : 'min-h-[1.625rem] flex-none items-center py-1',
-                        tone.chip,
+                        paint.className,
                     ].join(' ')}
+                    style={paint.style}
                 >
                     {body}
-                    {done ? <DoneOverlay /> : null}
+                    {entry.done ? <DoneOverlay /> : null}
                 </button>
                 {/* Thẻ một dòng có khoảng đệm phía trên cho huy hiệu; khối lưới giờ thì huy hiệu nhô lên trên mép khối. */}
                 {inbox ? <PlatformBadge inbox={inbox} raised={filled} /> : null}
             </span>
-        </NotePreview>
+        </EntryPreview>
     );
 }

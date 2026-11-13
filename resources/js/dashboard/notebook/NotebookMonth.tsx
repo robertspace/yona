@@ -2,9 +2,8 @@ import type { ReactNode } from 'react';
 import { isSameDay } from 'date-fns';
 
 import { t } from '../../i18n';
-import type { NotebookNote } from './api';
-import NoteChip from './NoteChip';
-import { noteTone } from './noteTone';
+import type { CalendarEntry } from './calendarEntry';
+import EntryChip from './EntryChip';
 import { dayKey, isInMonth, isToday, lunarDayLabel, monthGrid, weekdayLabel } from './notebookCalendar';
 
 const VISIBLE_NOTES_PER_DAY = 3;
@@ -24,7 +23,7 @@ export default function NotebookMonth({
     agenda,
 }: {
     month: Date;
-    byDay: Map<string, NotebookNote[]>;
+    byDay: Map<string, CalendarEntry[]>;
     selectedDay: Date;
     onSelectDay: (day: Date) => void;
     onCreateOn: (day: Date) => void;
@@ -43,8 +42,8 @@ export default function NotebookMonth({
                     </span>
                 ))}
                 {days.map((day, index) => {
-                    const notes = byDay.get(dayKey(day)) ?? [];
-                    const hidden = notes.length - VISIBLE_NOTES_PER_DAY;
+                    const entries = byDay.get(dayKey(day)) ?? [];
+                    const hidden = entries.length - VISIBLE_NOTES_PER_DAY;
                     const selected = isSameDay(day, selectedDay);
                     const today = isToday(day);
                     const lunar = lunarDayLabel(day);
@@ -62,7 +61,7 @@ export default function NotebookMonth({
                             <button
                                 type="button"
                                 aria-pressed={selected}
-                                aria-label={t('NOTEBOOK.DAY_LABEL', { day: day.getDate(), count: notes.length })}
+                                aria-label={t('NOTEBOOK.DAY_LABEL', { day: day.getDate(), count: entries.length })}
                                 className="flex min-h-11 w-full flex-col items-center justify-center gap-1 md:min-h-0"
                                 onClick={event => {
                                     event.stopPropagation();
@@ -88,14 +87,14 @@ export default function NotebookMonth({
                                     {lunar.label}
                                 </span>
                                 <span className="flex h-1.5 gap-0.5 md:hidden" aria-hidden>
-                                    {notes.slice(0, VISIBLE_NOTES_PER_DAY).map(note => (
-                                        <span key={note.id} className={`size-1.5 rounded-full ${noteTone(note).dot} ${note.completed_at ? 'opacity-40' : ''}`} />
+                                    {entries.slice(0, VISIBLE_NOTES_PER_DAY).map(entry => (
+                                        <span key={entry.key} className={`size-1.5 rounded-full ${entry.tone.dot.className} ${entry.done ? 'opacity-40' : ''}`} style={entry.tone.dot.style} />
                                     ))}
                                 </span>
                             </button>
                             <div className="flex min-w-0 flex-col gap-0.5 max-md:hidden">
-                                {notes.slice(0, VISIBLE_NOTES_PER_DAY).map(note => (
-                                    <NoteChip key={note.id} note={note} />
+                                {entries.slice(0, VISIBLE_NOTES_PER_DAY).map(entry => (
+                                    <EntryChip key={entry.key} entry={entry} />
                                 ))}
                                 {hidden > 0 ? <span className="px-1.5 text-xs text-n-slate-11">{t('NOTEBOOK.MORE', { count: hidden })}</span> : null}
                             </div>

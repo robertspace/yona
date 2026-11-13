@@ -2619,7 +2619,19 @@ const messages: Record<string, unknown> = {
         "ERROR_DENIED": "You cancelled the connection",
         "ERROR_SCOPE": "Allow Yona to see and edit your calendars to connect",
         "ERROR_FAILED": "Could not connect Google Calendar, please try again",
-        "UPDATE_FAILED": "Could not save, please try again"
+        "UPDATE_FAILED": "Could not save, please try again",
+        "YONA_CALENDAR": "Yona",
+        "UNTITLED": "(No title)",
+        "CHANGE_COLOR": "Change colour of {name}",
+        "GUESTS": "{count} guests",
+        "MORE_GUESTS": "+{count} more guests",
+        "ORGANIZER": "Organizer",
+        "RECURRING": "Repeats",
+        "JOIN_MEETING": "Join meeting",
+        "RESPONSE_ACCEPTED": "Going",
+        "RESPONSE_DECLINED": "Not going",
+        "RESPONSE_TENTATIVE": "Maybe",
+        "RESPONSE_NEEDS_ACTION": "Awaiting reply"
     },
     "CALLS": {
         "QUALITY": {

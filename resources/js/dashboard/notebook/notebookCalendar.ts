@@ -26,11 +26,14 @@ export type NotebookView = 'month' | 'week' | 'day' | 'gantt' | 'list';
 
 export const monthDays = (anchor: Date) => eachDayOfInterval({ start: startOfMonth(anchor), end: endOfMonth(anchor) });
 
-// Ghi chú có khoảng thời gian bắt đầu ở starts_at; không có thì bắt đầu và kết thúc cùng ở due_at.
-export const noteStart = (note: NotebookNote) => new Date(note.starts_at ?? note.due_at!);
+// Phần thời gian chung của ghi chú và sự kiện trên lịch.
+export type Timed = Pick<NotebookNote, 'starts_at' | 'due_at' | 'all_day'>;
+
+// Mục có khoảng thời gian bắt đầu ở starts_at; không có thì bắt đầu và kết thúc cùng ở due_at.
+export const entryStart = (entry: Timed) => new Date(entry.starts_at ?? entry.due_at!);
 
 // Khoảng thời gian kéo qua hơn một ngày: lưới giờ đặt nó ở hàng cả ngày, Gantt vẽ thành thanh dài.
-export const spansDays = (note: NotebookNote) => Boolean(note.starts_at && note.due_at && !isSameDay(new Date(note.starts_at), new Date(note.due_at)));
+export const spansDays = (entry: Timed) => Boolean(entry.starts_at && entry.due_at && !isSameDay(new Date(entry.starts_at), new Date(entry.due_at)));
 
 export const weekDays = (anchor: Date) => {
     const first = startOfWeek(anchor, { weekStartsOn: WEEK_STARTS_ON });
@@ -75,22 +78,22 @@ export function viewTitle(view: NotebookView, anchor: Date): string {
         : t('NOTEBOOK.WEEK_TITLE', { from: format(first, 'dd/MM'), to: format(last, 'dd/MM/yyyy') });
 }
 
-// Ghi chú nằm ở mọi ngày nó đi qua; trong một ngày: cả ngày và kéo nhiều ngày trước, rồi theo giờ bắt đầu.
-export function notesByDay(notes: NotebookNote[]): Map<string, NotebookNote[]> {
-    const byDay = new Map<string, NotebookNote[]>();
-    const isWholeDay = (note: NotebookNote) => note.all_day || spansDays(note);
-    const sorted = notes
-        .filter(note => note.due_at)
+// Mục nằm ở mọi ngày nó đi qua; trong một ngày: cả ngày và kéo nhiều ngày trước, rồi theo giờ bắt đầu.
+export function entriesByDay<T extends Timed>(entries: T[]): Map<string, T[]> {
+    const byDay = new Map<string, T[]>();
+    const isWholeDay = (entry: T) => entry.all_day || spansDays(entry);
+    const sorted = entries
+        .filter(entry => entry.due_at)
         .sort((first, second) => {
             if (isWholeDay(first) !== isWholeDay(second)) return isWholeDay(first) ? -1 : 1;
 
-            return noteStart(first).getTime() - noteStart(second).getTime();
+            return entryStart(first).getTime() - entryStart(second).getTime();
         });
 
-    sorted.forEach(note => {
-        eachDayOfInterval({ start: startOfDay(noteStart(note)), end: startOfDay(new Date(note.due_at!)) }).forEach(day => {
+    sorted.forEach(entry => {
+        eachDayOfInterval({ start: startOfDay(entryStart(entry)), end: startOfDay(new Date(entry.due_at!)) }).forEach(day => {
             const key = dayKey(day);
-            byDay.set(key, [...(byDay.get(key) ?? []), note]);
+            byDay.set(key, [...(byDay.get(key) ?? []), entry]);
         });
     });
 
@@ -107,10 +110,20 @@ const clock = (at: Date) => formatInLocale(at, 'h:mm a');
 export const TIME_RANGE_SEPARATOR = '–';
 
 // Giờ hiện trên thẻ: một mốc là giờ hẹn, khoảng thời gian trong ngày là "giờ đầu–giờ cuối".
-export function noteTime(note: NotebookNote): string | null {
-    if (!note.due_at || note.all_day || spansDays(note)) return null;
+export function entryTime(entry: Timed): string | null {
+    if (!entry.due_at || entry.all_day || spansDays(entry)) return null;
 
-    return note.starts_at ? `${clock(new Date(note.starts_at))}${TIME_RANGE_SEPARATOR}${clock(new Date(note.due_at))}` : clock(new Date(note.due_at));
+    return entry.starts_at ? `${clock(new Date(entry.starts_at))}${TIME_RANGE_SEPARATOR}${clock(new Date(entry.due_at))}` : clock(new Date(entry.due_at));
+}
+
+// Ngày giờ đầy đủ cho thẻ xem nhanh: "Thứ Năm, 12/11 · 14:00–15:00", hoặc từ ngày tới ngày.
+export function entryWhen(entry: Timed): string {
+    if (!entry.due_at) return '';
+    const due = new Date(entry.due_at);
+    if (spansDays(entry)) return `${dayTitle(entryStart(entry))} – ${dayTitle(due)}`;
+    const time = entryTime(entry);
+
+    return time ? `${dayTitle(due)} · ${time}` : `${dayTitle(due)} · ${t('NOTEBOOK.ALL_DAY')}`;
 }
 
 const DAY_TITLE_PATTERN = 'EEEE, dd/MM';

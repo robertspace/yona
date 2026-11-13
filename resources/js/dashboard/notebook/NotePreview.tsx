@@ -1,20 +1,18 @@
 import { createContext, useContext } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
 
 import Button from 'dashboard/components-next/button/Button';
 import ConfirmButton from 'dashboard/components-next/button/ConfirmButton';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon';
 import Icon from 'dashboard/components-next/icon/Icon';
-import Popover from 'dashboard/components-next/popover/Popover';
 import { useAlert } from 'dashboard/composables/useAlert';
 import { t } from '../../i18n';
 import { announceNotesChanged, deleteNote, updateNote } from './api';
 import type { NotebookNote } from './api';
-import { WRAPPING_TEXT } from './NoteChip';
+import { WRAPPING_TEXT } from './EntryChip';
 import { DoneMark } from './DoneMark';
 import NoteAttachmentList, { fileItemOf } from './NoteAttachmentList';
 import NoteSourceLine from './NoteSourceLine';
-import { dayTitle, noteStart, noteTime, spansDays } from './notebookCalendar';
+import { entryWhen } from './notebookCalendar';
 import { noteTone } from './noteTone';
 
 // Việc làm được với một ghi chú từ bất kỳ đâu trên lịch: trang Sổ tay cấp một lần cho mọi thẻ.
@@ -30,19 +28,9 @@ export const NotebookActionsProvider = NotebookActionsContext.Provider;
 
 function useNotebookActions(): NotebookActions {
     const actions = useContext(NotebookActionsContext);
-    if (!actions) throw new Error('NotePreview cần nằm trong NotebookActionsProvider');
+    if (!actions) throw new Error('Thẻ xem nhanh cần nằm trong NotebookActionsProvider');
 
     return actions;
-}
-
-// Ngày giờ đầy đủ của ghi chú cho thẻ xem nhanh: "Thứ Năm, 12/11 · 14:00–15:00", hoặc từ ngày tới ngày.
-function whenOf(note: NotebookNote): string {
-    if (!note.due_at) return '';
-    const due = new Date(note.due_at);
-    if (spansDays(note)) return `${dayTitle(noteStart(note))} – ${dayTitle(due)}`;
-    const time = noteTime(note);
-
-    return time ? `${dayTitle(due)} · ${time}` : `${dayTitle(due)} · ${t('NOTEBOOK.ALL_DAY')}`;
 }
 
 // Dòng đầu là tiêu đề, phần còn lại (nếu có) là ghi chú thêm, như thẻ việc quen dùng.
@@ -56,14 +44,14 @@ function splitContent(content: string): { title: string; details: string } {
 // chân thẻ là các thao tác hay dùng, có chữ và màu riêng: Xong (xanh ngọc), Sửa (xanh dương),
 // Xoá (đỏ, bấm hai lần để chắc), Mở tin gốc (màu kênh).
 // Chân thẻ: Xong, Sửa, Xoá rộng bằng nhau trên một hàng, Mở tin gốc trải hết hàng dưới; điện thoại cao 44px.
-const TOUCH_BUTTON = 'w-full max-md:!h-11';
+export const TOUCH_BUTTON = 'w-full max-md:!h-11';
 
-function PreviewCard({ note, hide }: { note: NotebookNote; hide: () => void }) {
+export function NotePreviewCard({ note, hide }: { note: NotebookNote; hide: () => void }) {
     const { accountId, editNote, openSource } = useNotebookActions();
     const done = Boolean(note.completed_at);
     const tone = noteTone(note);
     const { title, details } = splitContent(note.content);
-    const when = whenOf(note);
+    const when = entryWhen(note);
 
     const toggleDone = () => {
         updateNote(accountId, note.id, { completed: !done })
@@ -140,41 +128,5 @@ function PreviewCard({ note, hide }: { note: NotebookNote; hide: () => void }) {
                 ) : null}
             </div>
         </div>
-    );
-}
-
-// Thẻ xem nhanh đóng ngay khi nhấn chuột ra ngoài, nhưng cú bấm đó vẫn đi xuống ô lịch bên dưới. Lịch hỏi
-// hàm này để cú bấm vừa dùng để đóng thẻ không tạo thêm ghi chú mới.
-const DISMISS_CLICK_WINDOW_MS = 500;
-let previewDismissedAt = 0;
-
-export const isClosingPreviewClick = () => performance.now() - previewDismissedAt < DISMISS_CLICK_WINDOW_MS;
-
-// Bọc một thẻ/thanh trên lịch: bấm vào là hiện thẻ xem nhanh với đủ nội dung và việc làm được.
-// Máy tính nổi cạnh thẻ, điện thoại thành hộp giữa màn (theo Popover dùng chung). Click dừng ở đây,
-// không xuống ô ngày bên dưới (ô ngày bấm vào là tạo ghi chú mới).
-export default function NotePreview({
-    note,
-    className,
-    style,
-    children,
-}: {
-    note: NotebookNote;
-    className: string;
-    style?: CSSProperties;
-    children: ReactNode;
-}) {
-    return (
-        <span className={className} style={style} onClick={event => event.stopPropagation()}>
-            <Popover
-                align="start"
-                triggerClassName="flex min-w-0 flex-1"
-                onHide={() => {
-                    previewDismissedAt = performance.now();
-                }}
-                trigger={() => children}
-                content={({ hide }) => <PreviewCard note={note} hide={hide} />}
-            />
-        </span>
     );
 }

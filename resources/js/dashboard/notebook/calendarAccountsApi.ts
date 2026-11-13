@@ -44,3 +44,38 @@ export function removeCalendarAccount(accountId: number, calendarAccountId: numb
 export function updateCalendar(accountId: number, calendarId: number, changes: { is_visible?: boolean; color?: string }): Promise<ConnectedCalendar> {
     return patchJson<ConnectedCalendar>(`/api/v1/accounts/${accountId}/calendars/${calendarId}`, changes);
 }
+
+export interface CalendarEventAttendee {
+    email: string;
+    name: string | null;
+    response: 'needsAction' | 'declined' | 'tentative' | 'accepted';
+    organizer: boolean;
+    self: boolean;
+    optional: boolean;
+}
+
+export interface CalendarEvent {
+    id: number;
+    calendar_id: number;
+    title: string;
+    description: string | null;
+    location: string | null;
+    starts_at: string;
+    // Mốc kết thúc không tính; sự kiện cả ngày kết thúc lúc nửa đêm của ngày sau.
+    ends_at: string;
+    all_day: boolean;
+    recurring: boolean;
+    status: 'confirmed' | 'tentative';
+    color: string | null;
+    conference_url: string | null;
+    organizer_email: string | null;
+    attendees: CalendarEventAttendee[];
+    self_response: CalendarEventAttendee['response'] | null;
+    busy: boolean;
+}
+
+export async function fetchCalendarEventsBetween(accountId: number, from: Date, to: Date): Promise<CalendarEvent[]> {
+    const query = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
+
+    return (await getJson<{ payload: CalendarEvent[] }>(`/api/v1/accounts/${accountId}/calendar_events?${query.toString()}`)).payload;
+}

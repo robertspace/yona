@@ -3,9 +3,9 @@ import { setHours, startOfDay } from 'date-fns';
 
 import { formatInLocale } from 'shared/helpers/timeHelper';
 import { t } from '../../i18n';
-import type { NotebookNote } from './api';
-import NoteChip from './NoteChip';
-import { dayKey, isToday, lunarDayLabel, noteStart, spansDays, weekdayLabel } from './notebookCalendar';
+import type { CalendarEntry } from './calendarEntry';
+import EntryChip from './EntryChip';
+import { dayKey, isToday, lunarDayLabel, entryStart, spansDays, weekdayLabel } from './notebookCalendar';
 
 const HOURS_IN_DAY = 24;
 // Chiều cao một giờ theo px; ghi chú chỉ có mốc, không có thời lượng, nên chiếm nửa giờ.
@@ -23,26 +23,26 @@ const STICKY_GUTTER = 'sticky start-0 z-30 bg-n-surface-panel';
 const minutesOfDay = (at: Date) => at.getHours() * 60 + at.getMinutes();
 const topOf = (minutes: number) => (minutes / 60) * HOUR_HEIGHT_PX;
 
-const isWholeDay = (note: NotebookNote) => note.all_day || spansDays(note);
+const isWholeDay = (entry: CalendarEntry) => entry.all_day || spansDays(entry);
 
 // Khối trong lưới giờ: từ giờ bắt đầu tới giờ kết thúc (một mốc thì nửa giờ). Đó là chiều cao tối thiểu:
 // chữ dài hơn thì khối cao thêm cho đủ chữ, không cắt.
-function blockOf(note: NotebookNote): { top: number; minHeight: number } {
-    const startMinutes = minutesOfDay(noteStart(note));
-    const endMinutes = note.starts_at ? minutesOfDay(new Date(note.due_at!)) : startMinutes + NOTE_SLOT_MINUTES;
+function blockOf(entry: CalendarEntry): { top: number; minHeight: number } {
+    const startMinutes = minutesOfDay(entryStart(entry));
+    const endMinutes = entry.starts_at ? minutesOfDay(new Date(entry.due_at!)) : startMinutes + NOTE_SLOT_MINUTES;
 
     return { top: topOf(startMinutes), minHeight: topOf(Math.max(endMinutes - startMinutes, NOTE_SLOT_MINUTES)) };
 }
 
-// Ghi chú bắt đầu cùng nửa giờ đứng cạnh nhau, chia đều bề ngang cột.
-function placeTimedNotes(notes: NotebookNote[]): Array<{ note: NotebookNote; column: number; columns: number }> {
-    const bySlot = new Map<number, NotebookNote[]>();
-    notes.forEach(note => {
-        const slot = Math.floor(minutesOfDay(noteStart(note)) / NOTE_SLOT_MINUTES);
-        bySlot.set(slot, [...(bySlot.get(slot) ?? []), note]);
+// Mục bắt đầu cùng nửa giờ đứng cạnh nhau, chia đều bề ngang cột.
+function placeTimedEntries(entries: CalendarEntry[]): Array<{ entry: CalendarEntry; column: number; columns: number }> {
+    const bySlot = new Map<number, CalendarEntry[]>();
+    entries.forEach(entry => {
+        const slot = Math.floor(minutesOfDay(entryStart(entry)) / NOTE_SLOT_MINUTES);
+        bySlot.set(slot, [...(bySlot.get(slot) ?? []), entry]);
     });
 
-    return [...bySlot.values()].flatMap(slotNotes => slotNotes.map((note, column) => ({ note, column, columns: slotNotes.length })));
+    return [...bySlot.values()].flatMap(slotEntries => slotEntries.map((entry, column) => ({ entry, column, columns: slotEntries.length })));
 }
 
 function NowLine() {
@@ -70,7 +70,7 @@ export default function NotebookTimeGrid({
     onCreateAt,
 }: {
     days: Date[];
-    byDay: Map<string, NotebookNote[]>;
+    byDay: Map<string, CalendarEntry[]>;
     onOpenDay?: (day: Date) => void;
     onCreateAt: (at: Date, allDay: boolean) => void;
 }) {
@@ -141,8 +141,8 @@ export default function NotebookTimeGrid({
                     >
                         {(byDay.get(dayKey(day)) ?? [])
                             .filter(isWholeDay)
-                            .map(note => (
-                                <NoteChip key={note.id} note={note} />
+                            .map(entry => (
+                                <EntryChip key={entry.key} entry={entry} />
                             ))}
                     </div>
                 ))}
@@ -173,17 +173,17 @@ export default function NotebookTimeGrid({
                                     onClick={() => onCreateAt(setHours(startOfDay(day), hour), false)}
                                 />
                             ))}
-                            {placeTimedNotes((byDay.get(dayKey(day)) ?? []).filter(note => !isWholeDay(note))).map(({ note, column, columns: count }) => (
+                            {placeTimedEntries((byDay.get(dayKey(day)) ?? []).filter(entry => !isWholeDay(entry))).map(({ entry, column, columns: count }) => (
                                 <div
-                                    key={note.id}
+                                    key={entry.key}
                                     className="absolute z-[5] flex py-px ps-0.5 pe-1.5 hover:z-20"
                                     style={{
-                                        ...blockOf(note),
+                                        ...blockOf(entry),
                                         left: `${(column / count) * 100}%`,
                                         width: `${100 / count}%`,
                                     }}
                                 >
-                                    <NoteChip note={note} filled />
+                                    <EntryChip entry={entry} filled />
                                 </div>
                             ))}
                             {isToday(day) ? <NowLine /> : null}

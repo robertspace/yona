@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { addMonths, format, isSameDay, isValid, parse, startOfMonth } from 'date-fns';
+import { format, isValid, parse } from 'date-fns';
 
 import Button from 'dashboard/components-next/button/Button';
 import { t } from '../../i18n';
-import { dayKey, isInMonth, isToday, monthGrid, monthTitle, weekdayLabel } from './notebookCalendar';
+import MiniMonth from './MiniMonth';
 
 // Giá trị trao đổi với hộp ghi chú giữ đúng dạng của ô ngày giờ HTML ("yyyy-MM-dd" hoặc "yyyy-MM-dd'T'HH:mm"),
 // còn phần hiển thị luôn là ngày/tháng/năm và giờ 24h, không phụ thuộc ngôn ngữ của trình duyệt.
@@ -37,47 +37,6 @@ function parseClock(typed: string): string | null {
     if (!Number.isInteger(hours) || !Number.isInteger(minutes) || hours > 23 || minutes > 59) return null;
 
     return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-}
-
-function MiniMonth({ selected, onPick }: { selected: Date | null; onPick: (day: Date) => void }) {
-    const [month, setMonth] = useState(() => startOfMonth(selected ?? new Date()));
-    const days = monthGrid(month);
-
-    return (
-        <div className="flex flex-col gap-1 rounded-xl border border-n-weak p-2">
-            <div className="flex items-center justify-between">
-                <Button type="button" xs slate ghost icon="i-lucide-chevron-left" aria-label={t('NOTEBOOK.PREVIOUS_MONTH')} onClick={() => setMonth(addMonths(month, -1))} />
-                <span className="text-sm font-semibold text-n-slate-12">{monthTitle(month)}</span>
-                <Button type="button" xs slate ghost icon="i-lucide-chevron-right" aria-label={t('NOTEBOOK.NEXT_MONTH')} onClick={() => setMonth(addMonths(month, 1))} />
-            </div>
-            <div className="grid grid-cols-7 text-center">
-                {days.slice(0, 7).map(day => (
-                    <span key={`label-${dayKey(day)}`} className="py-1 text-[0.6875rem] font-medium text-n-slate-11">
-                        {weekdayLabel(day)}
-                    </span>
-                ))}
-                {days.map(day => {
-                    const picked = selected && isSameDay(day, selected);
-
-                    return (
-                        <button
-                            key={dayKey(day)}
-                            type="button"
-                            className={[
-                                'mx-auto grid size-9 place-content-center rounded-full text-sm tabular-nums',
-                                picked ? 'bg-n-brand font-semibold text-white' : 'hover:bg-n-surface-hover',
-                                !picked && isToday(day) ? 'font-semibold text-n-blue-11' : '',
-                                !picked && !isToday(day) ? (isInMonth(day, month) ? 'text-n-slate-12' : 'text-n-slate-10') : '',
-                            ].join(' ')}
-                            onClick={() => onPick(day)}
-                        >
-                            {day.getDate()}
-                        </button>
-                    );
-                })}
-            </div>
-        </div>
-    );
 }
 
 // Ô chọn ngày (và giờ nếu không phải cả ngày): bấm ngày là mở lịch nhỏ ngay bên dưới (nằm trong hộp thoại,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { setHours, startOfDay } from 'date-fns';
 
@@ -9,16 +9,18 @@ import Segmented from 'dashboard/components-next/segmented/Segmented';
 import type { DashboardPageProps } from 'dashboard/types';
 import { t } from '../../i18n';
 import CalendarList, { useCalendarAccounts } from './CalendarList';
-import { fetchNotesBetween, fetchUndatedNotes, onNotesChanged } from './api';
+import MiniMonth from './MiniMonth';
 import type { NotebookNote } from './api';
 import NoteDialog from './NoteDialog';
-import { NotebookActionsProvider, isClosingPreviewClick } from './NotePreview';
+import { isClosingPreviewClick } from './EntryPreview';
+import { NotebookActionsProvider } from './NotePreview';
 import type { NoteDialogTarget } from './NoteDialog';
 import NotebookAgenda from './NotebookAgenda';
 import NotebookMonth from './NotebookMonth';
 import NotebookGantt from './NotebookGantt';
 import NotebookTimeGrid from './NotebookTimeGrid';
-import { dayKey, noteSourceUrl, notesByDay, readNotebookLocation, stepAnchor, viewRange, viewTitle, visibleDays, writeNotebookLocation } from './notebookCalendar';
+import { dayKey, entriesByDay, noteSourceUrl, readNotebookLocation, stepAnchor, viewTitle, visibleDays, writeNotebookLocation } from './notebookCalendar';
+import useCalendarEntries from './useCalendarEntries';
 import type { NotebookView } from './notebookCalendar';
 
 const STEP_LABELS: Record<NotebookView, [string, string]> = {
@@ -38,29 +40,20 @@ export default function NotebookIndex() {
     const [view, setView] = useState<NotebookView>(initialLocation.view);
     // Ngày đang chọn: quyết định tháng/tuần/ngày đang xem và ngày mặc định của ghi chú mới.
     const [selectedDay, setSelectedDay] = useState(initialLocation.day);
-    const [datedNotes, setDatedNotes] = useState<NotebookNote[]>([]);
-    const [undatedNotes, setUndatedNotes] = useState<NotebookNote[]>([]);
     const [dialogTarget, setDialogTarget] = useState<NoteDialogTarget | null>(null);
     const [calendarListOpen, setCalendarListOpen] = useState(false);
     const calendarAccounts = useCalendarAccounts(accountId);
-
-    const reload = useCallback(() => {
-        const { from, to } = viewRange(view === 'list' ? 'month' : view, selectedDay);
-        fetchNotesBetween(accountId, from, to).then(setDatedNotes).catch(() => setDatedNotes([]));
-        fetchUndatedNotes(accountId).then(setUndatedNotes).catch(() => setUndatedNotes([]));
-        // Chỉ nạp lại khi khoảng ngày đổi, không phải mỗi lần chọn một ngày trong cùng khoảng.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [accountId, view, dayKey(visibleDays(view === 'list' ? 'month' : view, selectedDay)[0])]);
-
-    useEffect(() => {
-        reload();
-
-        return onNotesChanged(reload);
-    }, [reload]);
+    const entries = useCalendarEntries({
+        accountId,
+        view,
+        anchor: selectedDay,
+        calendars: calendarAccounts.calendars,
+        notesVisible: calendarAccounts.notesVisible,
+    });
 
     useEffect(() => writeNotebookLocation(view, selectedDay), [view, selectedDay]);
 
-    const byDay = useMemo(() => notesByDay(datedNotes), [datedNotes]);
+    const byDay = useMemo(() => entriesByDay(entries.dated), [entries.dated]);
 
     const goTo = (day: Date) => setSelectedDay(startOfDay(day));
     const openDay = (day: Date) => {
@@ -100,25 +93,24 @@ export default function NotebookIndex() {
         <Dashboard>
             <NotebookActionsProvider value={notebookActions}>
                 <div className="flex h-full min-h-0 w-full min-w-0 flex-1 bg-n-surface-app">
-                {calendarAccounts.hasContent ? (
-                    <aside className="hidden w-64 flex-none overflow-y-auto border-e border-n-weak px-3 py-4 lg:block">
-                        <CalendarList state={calendarAccounts} />
-                    </aside>
-                ) : null}
+                <aside className="hidden w-64 flex-none flex-col gap-5 overflow-y-auto border-e border-n-weak px-3 py-4 lg:flex">
+                    <MiniMonth selected={selectedDay} onPick={goTo} compact />
+                    <CalendarList state={calendarAccounts} />
+                </aside>
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                     <header className="flex flex-none flex-wrap items-center gap-2 px-4 py-3 md:px-6">
                         <Button slate faded label={t('NOTEBOOK.TODAY')} className="max-md:hidden" onClick={() => goTo(new Date())} />
                         <Button slate ghost icon="i-lucide-chevron-left" aria-label={t(previousLabel)} title={t(previousLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, -1))} />
                         <Button slate ghost icon="i-lucide-chevron-right" aria-label={t(nextLabel)} title={t(nextLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, 1))} />
                         <h1 className="m-0 min-w-[13rem] flex-1 text-xl font-medium text-n-slate-12 max-md:min-w-0 max-md:text-lg">{viewTitle(view, selectedDay)}</h1>
-                        <Button slate ghost icon="i-lucide-calendars" aria-label={t('CALENDARS.MANAGE')} title={t('CALENDARS.MANAGE')} className={calendarAccounts.hasContent ? 'lg:hidden' : 'hidden'} onClick={() => setCalendarListOpen(true)} />
+                        <Button slate ghost icon="i-lucide-calendars" aria-label={t('CALENDARS.MANAGE')} title={t('CALENDARS.MANAGE')} className="lg:hidden" onClick={() => setCalendarListOpen(true)} />
                         <div className="max-md:order-last max-md:w-full">
                             <Segmented options={viewOptions} value={view} onChange={value => setView(value as NotebookView)} ariaLabel={t('NOTEBOOK.VIEW')} />
                         </div>
                     </header>
 
                     {view === 'gantt' ? (
-                        <NotebookGantt month={selectedDay} notes={datedNotes} />
+                        <NotebookGantt month={selectedDay} entries={entries.dated} />
                     ) : view === 'week' || view === 'day' ? (
                         <NotebookTimeGrid
                             days={visibleDays(view, selectedDay)}
@@ -134,10 +126,10 @@ export default function NotebookIndex() {
                             onSelectDay={setSelectedDay}
                             onCreateOn={createOn}
                             onOpenDay={openDay}
-                            agenda={<NotebookAgenda title={selectedDay} notes={byDay.get(dayKey(selectedDay)) ?? []} onOpenNote={openNote} />}
+                            agenda={<NotebookAgenda title={selectedDay} entries={byDay.get(dayKey(selectedDay)) ?? []} onOpenNote={openNote} />}
                         />
                     ) : (
-                        <NotebookAgenda.List byDay={byDay} undated={undatedNotes} onOpenNote={openNote} />
+                        <NotebookAgenda.List byDay={byDay} undated={entries.undated} onOpenNote={openNote} />
                     )}
                 </div>
                 </div>

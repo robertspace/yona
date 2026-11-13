@@ -4,7 +4,7 @@ import Icon from 'dashboard/components-next/icon/Icon';
 import { formatBytes } from 'shared/helpers/FileHelper';
 import { t } from '../../i18n';
 import type { NoteAttachment } from './api';
-import { WRAPPING_TEXT } from './NoteChip';
+import { WRAPPING_TEXT } from './EntryChip';
 
 // Một tệp hiển thị trong ghi chú: đã lưu (có đường dẫn mở) hoặc đang tải lên.
 export interface NoteFileItem {
