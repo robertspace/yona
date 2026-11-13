@@ -257,6 +257,7 @@ Route::middleware(['auth.api_token', 'auth', 'account.scope'])
         Route::patch('/calendar_events/{eventId}', [CalendarEventsController::class, 'update'])->whereNumber('eventId');
         Route::delete('/calendar_events/{eventId}', [CalendarEventsController::class, 'destroy'])->whereNumber('eventId');
         Route::post('/calendar_events/{eventId}/response', [CalendarEventsController::class, 'respond'])->whereNumber('eventId');
+        Route::patch('/calendar_events/{eventId}/completion', [CalendarEventsController::class, 'complete'])->whereNumber('eventId');
         Route::get('/contacts/{contactId}/notes', [ContactNotesController::class, 'index'])->whereNumber('contactId');
         Route::post('/contacts/{contactId}/notes', [ContactNotesController::class, 'store'])->whereNumber('contactId');
         Route::match(['put', 'patch'], '/contacts/{contactId}/notes/{noteId}', [ContactNotesController::class, 'update'])

@@ -29,6 +29,7 @@ final class EventReminders
                 ->whereHas('calendarAccount', fn ($account) => $account->where('status', CalendarAccount::STATUS_ACTIVE)))
             ->where('starts_at', '>', $now->copy()->subHours(NoteReminders::STALE_AFTER_HOURS))
             ->where('starts_at', '<=', $now->copy()->addMinutes(self::MAX_LEAD_MINUTES))
+            ->whereNull('completed_at')
             ->where(fn ($response) => $response->whereNull('self_response')->orWhere('self_response', '!=', 'declined'))
             ->get()
             ->filter(fn (CalendarEvent $event) => $this->isDue($event, $now))

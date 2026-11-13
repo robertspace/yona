@@ -88,7 +88,7 @@ final class CalendarSync
             CalendarEvent::query()->upsert(
                 $chunk->values()->all(),
                 ['calendar_id', 'external_id'],
-                array_values(array_diff(array_keys($chunk->first()), ['calendar_id', 'external_id', 'created_at', 'reminded_at'])),
+                array_values(array_diff(array_keys($chunk->first()), ['calendar_id', 'external_id', 'created_at', 'reminded_at', 'completed_at'])),
             );
         }
 

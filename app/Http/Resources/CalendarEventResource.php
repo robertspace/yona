@@ -30,6 +30,7 @@ class CalendarEventResource extends JsonResource
             'self_response' => $this->self_response,
             'reminders' => $this->reminders,
             'busy' => $this->busy,
+            'completed_at' => $this->completed_at?->toIso8601String(),
             'editable' => $this->editable(),
             'can_respond' => $this->canRespond(),
         ];

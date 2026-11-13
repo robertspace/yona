@@ -47,6 +47,14 @@ final class CalendarEvents
             ->values();
     }
 
+    /** Đánh dấu xong chỉ ở Yona: nhà cung cấp không có trạng thái này, đồng bộ không ghi đè. */
+    public function setCompleted(CalendarEvent $event, bool $completed): CalendarEvent
+    {
+        $event->forceFill(['completed_at' => $completed ? ($event->completed_at ?? now()) : null])->save();
+
+        return $event;
+    }
+
     public function between(Account $account, User $user, CarbonInterface $from, CarbonInterface $to): Collection
     {
         return $this->ofUser($account, $user, visibleOnly: true)

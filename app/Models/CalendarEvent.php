@@ -13,7 +13,7 @@ class CalendarEvent extends Model implements CalendarReminderSubject
         'calendar_id', 'external_id', 'recurring_event_id', 'recurrence', 'etag', 'title',
         'description', 'location', 'starts_at', 'ends_at', 'all_day', 'timezone', 'status',
         'color', 'conference_url', 'organizer_email', 'attendees', 'self_response', 'reminders',
-        'busy', 'reminded_at', 'external_updated_at',
+        'busy', 'reminded_at', 'external_updated_at', 'completed_at',
     ];
 
     protected function casts(): array
@@ -28,6 +28,7 @@ class CalendarEvent extends Model implements CalendarReminderSubject
             'busy' => 'boolean',
             'reminded_at' => 'datetime',
             'external_updated_at' => 'datetime',
+            'completed_at' => 'datetime',
         ];
     }
 

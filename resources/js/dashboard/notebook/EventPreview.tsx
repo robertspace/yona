@@ -4,9 +4,10 @@ import Button from 'dashboard/components-next/button/Button';
 import Icon from 'dashboard/components-next/icon/Icon';
 import { useAlert } from 'dashboard/composables/useAlert';
 import { t } from '../../i18n';
-import { announceCalendarEventsChanged, calendarWriteErrorKey, respondToCalendarEvent } from './calendarAccountsApi';
+import { announceCalendarEventsChanged, calendarWriteErrorKey, respondToCalendarEvent, setCalendarEventCompleted } from './calendarAccountsApi';
 import type { CalendarEvent, CalendarEventAttendee, ConnectedCalendar, InvitationResponse } from './calendarAccountsApi';
 import { eventEntry } from './calendarEntry';
+import { DoneMark } from './DoneMark';
 import { WRAPPING_TEXT } from './EntryChip';
 import { entryWhen } from './notebookCalendar';
 import { TOUCH_BUTTON, useNotebookActions } from './NotePreview';
@@ -77,6 +78,19 @@ export default function EventPreviewCard({ event, calendar, hide }: { event: Cal
     const { accountId, editEvent } = useNotebookActions();
     const entry = eventEntry(event, calendar);
     const [responding, setResponding] = useState<InvitationResponse | null>(null);
+    const [savingDone, setSavingDone] = useState(false);
+    const done = Boolean(event.completed_at);
+
+    const toggleDone = () => {
+        setSavingDone(true);
+        setCalendarEventCompleted(accountId, event.id, !done)
+            .then(() => {
+                announceCalendarEventsChanged();
+                hide();
+            })
+            .catch(() => useAlert(t('NOTEBOOK.SAVE_FAILED')))
+            .finally(() => setSavingDone(false));
+    };
 
     const respond = (response: InvitationResponse) => {
         setResponding(response);
@@ -94,7 +108,7 @@ export default function EventPreviewCard({ event, calendar, hide }: { event: Cal
     return (
         <div className="flex w-[min(25rem,calc(100vw-2rem))] flex-col gap-4 p-4 max-md:w-full">
             <div className="flex items-start gap-3">
-                <span aria-hidden className={`mt-2 size-2.5 shrink-0 rounded-full ${entry.tone.dot.className}`} style={entry.tone.dot.style} />
+                {done ? <DoneMark className="mt-1" /> : <span aria-hidden className={`mt-2 size-2.5 shrink-0 rounded-full ${entry.tone.dot.className}`} style={entry.tone.dot.style} />}
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <p className={`m-0 whitespace-pre-wrap break-words text-base font-semibold leading-6 text-n-slate-12 ${declined ? 'line-through' : ''}`}>
                         {event.title || t('CALENDARS.UNTITLED')}
@@ -141,36 +155,45 @@ export default function EventPreviewCard({ event, calendar, hide }: { event: Cal
                 </div>
             ) : null}
 
-            {event.conference_url || event.editable ? (
-                <div className="grid grid-cols-2 gap-2 border-t border-n-weak pt-3">
-                    {event.editable ? (
-                        <Button
-                            type="button"
-                            sm
-                            blue
-                            faded
-                            icon="i-lucide-pencil"
-                            label={t('NOTEBOOK.EDIT')}
-                            className={`${TOUCH_BUTTON} ${event.conference_url ? '' : 'col-span-2'}`}
-                            onClick={() => {
-                                hide();
-                                editEvent(event);
-                            }}
-                        />
-                    ) : null}
-                    {event.conference_url ? (
-                        <Button
-                            type="button"
-                            sm
-                            blue
-                            icon="i-lucide-video"
-                            label={t('CALENDARS.JOIN_MEETING')}
-                            className={`${TOUCH_BUTTON} ${event.editable ? '' : 'col-span-2'}`}
-                            onClick={() => window.open(event.conference_url!, '_blank', 'noopener')}
-                        />
-                    ) : null}
-                </div>
-            ) : null}
+            <div className="grid grid-cols-2 gap-2 border-t border-n-weak pt-3">
+                <Button
+                    type="button"
+                    sm
+                    teal
+                    faded
+                    icon={done ? 'i-lucide-rotate-ccw' : 'i-lucide-check'}
+                    label={t(done ? 'NOTEBOOK.UNDO_DONE' : 'NOTEBOOK.DONE_SHORT')}
+                    isLoading={savingDone}
+                    className={`${TOUCH_BUTTON} ${event.editable ? '' : 'col-span-2'}`}
+                    onClick={toggleDone}
+                />
+                {event.editable ? (
+                    <Button
+                        type="button"
+                        sm
+                        blue
+                        faded
+                        icon="i-lucide-pencil"
+                        label={t('NOTEBOOK.EDIT')}
+                        className={TOUCH_BUTTON}
+                        onClick={() => {
+                            hide();
+                            editEvent(event);
+                        }}
+                    />
+                ) : null}
+                {event.conference_url ? (
+                    <Button
+                        type="button"
+                        sm
+                        blue
+                        icon="i-lucide-video"
+                        label={t('CALENDARS.JOIN_MEETING')}
+                        className={`col-span-2 ${TOUCH_BUTTON}`}
+                        onClick={() => window.open(event.conference_url!, '_blank', 'noopener')}
+                    />
+                ) : null}
+            </div>
         </div>
     );
 }

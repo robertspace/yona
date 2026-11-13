@@ -76,6 +76,8 @@ export interface CalendarEvent {
     self_response: CalendarEventAttendee['response'] | null;
     reminders: { use_default: boolean; minutes: number[] };
     busy: boolean;
+    // Đã xong: đánh dấu riêng ở Yona, lịch ngoài không có trạng thái này.
+    completed_at: string | null;
     // Chủ lịch là người tổ chức và lịch cho ghi: sửa, xoá được.
     editable: boolean;
     // Chủ lịch là khách được mời: trả lời lời mời được.
@@ -134,6 +136,10 @@ export function deleteCalendarEvent(accountId: number, eventId: number, scope: R
     const query = new URLSearchParams({ scope, notify_guests: notifyGuests ? '1' : '0' });
 
     return deleteJson<void>(`${eventsUrl(accountId)}/${eventId}?${query.toString()}`);
+}
+
+export function setCalendarEventCompleted(accountId: number, eventId: number, completed: boolean): Promise<CalendarEvent> {
+    return patchJson<CalendarEvent>(`${eventsUrl(accountId)}/${eventId}/completion`, { completed });
 }
 
 export function respondToCalendarEvent(accountId: number, eventId: number, response: InvitationResponse): Promise<void> {

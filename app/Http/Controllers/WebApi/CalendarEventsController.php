@@ -109,6 +109,15 @@ class CalendarEventsController extends Controller
         });
     }
 
+    // Xong/bỏ xong là của riêng người dùng ở Yona, làm được với mọi sự kiện mình thấy (kể cả lịch chỉ xem).
+    public function complete(Request $request, Account $account, int $eventId): JsonResponse
+    {
+        $validated = $request->validate(['completed' => ['required', 'boolean']]);
+        $event = $this->events->setCompleted($this->events->find($account, $request->user(), $eventId), (bool) $validated['completed']);
+
+        return response()->json(CalendarEventResource::make($event)->resolve());
+    }
+
     private function writableCalendar(Request $request, Account $account): Calendar
     {
         $calendar = $this->calendarAccounts->findCalendar($account, $request->user(), $request->integer('calendar_id'));

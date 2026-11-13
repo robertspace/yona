@@ -84,7 +84,7 @@ export function eventEntry(event: CalendarEvent, calendar: ConnectedCalendar): C
         starts_at: isPoint ? null : start.toISOString(),
         due_at: end.toISOString(),
         all_day: event.all_day,
-        done: false,
+        done: Boolean(event.completed_at),
         tone: calendarTone(event.color ?? calendar.color),
         event,
         calendar,
