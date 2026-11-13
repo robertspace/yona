@@ -96,4 +96,8 @@ return [
     'CLOSE_SEARCH' => 'Đóng tìm kiếm',
     'SEARCHING' => 'Đang tìm…',
     'SEARCH_EMPTY' => 'Không có mục nào khớp "{text}"',
+    'PICK_MONTH' => 'Chọn tháng, năm',
+    'PREVIOUS_YEARS' => 'Lùi lại',
+    'NEXT_YEARS' => 'Tới trước',
+    'MONTH_LABEL' => 'Tháng {month}',
 ];

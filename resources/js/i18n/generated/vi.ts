@@ -2694,7 +2694,11 @@ const messages: Record<string, unknown> = {
         "SEARCH_PLACEHOLDER": "Tìm ghi chú, sự kiện, địa điểm…",
         "CLOSE_SEARCH": "Đóng tìm kiếm",
         "SEARCHING": "Đang tìm…",
-        "SEARCH_EMPTY": "Không có mục nào khớp \"{text}\""
+        "SEARCH_EMPTY": "Không có mục nào khớp \"{text}\"",
+        "PICK_MONTH": "Chọn tháng, năm",
+        "PREVIOUS_YEARS": "Lùi lại",
+        "NEXT_YEARS": "Tới trước",
+        "MONTH_LABEL": "Tháng {month}"
     },
     "CALLS": {
         "QUALITY": {

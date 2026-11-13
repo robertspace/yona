@@ -90,3 +90,6 @@ export function eventEntry(event: CalendarEvent, calendar: ConnectedCalendar): C
         calendar,
     };
 }
+
+// Dòng đầu của tiêu đề: chỗ chật (Gantt) chỉ hiện dòng này, đủ chữ nằm ở thẻ xem nhanh.
+export const entryHeadline = (entry: Pick<CalendarEntry, 'title'>) => entry.title.trim().split('\n')[0] ?? '';

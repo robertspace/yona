@@ -96,4 +96,8 @@ return [
     'CLOSE_SEARCH' => 'Close search',
     'SEARCHING' => 'Searching…',
     'SEARCH_EMPTY' => 'Nothing matches "{text}"',
+    'PICK_MONTH' => 'Pick month and year',
+    'PREVIOUS_YEARS' => 'Back',
+    'NEXT_YEARS' => 'Forward',
+    'MONTH_LABEL' => '{name}',
 ];

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { differenceInCalendarDays, endOfMonth, startOfDay, startOfMonth } from 'date-fns';
 
 import { t } from '../../i18n';
+import { entryHeadline } from './calendarEntry';
 import type { CalendarEntry } from './calendarEntry';
 import { dayKey, isToday, lunarDayLabel, monthDays, entryStart, weekdayLabel } from './notebookCalendar';
 import { WRAPPING_TEXT } from './EntryChip';
@@ -41,6 +42,8 @@ function rowsOf(entries: CalendarEntry[], month: Date): GanttRow[] {
 }
 
 const LABEL_GAP_REM = 0.375;
+// Tên nằm ngoài thanh chỉ một dòng, không dài quá mức này để không trùm hết trục ngày; đủ chữ ở thẻ xem nhanh.
+const LABEL_CLAMP = 'max-w-[20rem] overflow-hidden text-ellipsis';
 
 // Thanh hoặc chấm của một việc. Tên nằm trong thanh nếu vừa; không vừa (thanh ngắn, chấm mốc)
 // thì nằm ngay bên phải, không bao giờ bị cắt.
@@ -70,7 +73,8 @@ function GanttMark({
     const barLeft = offset * DAY_WIDTH_REM + 0.125;
     const barWidth = length * DAY_WIDTH_REM - 0.25;
     const markEnd = isMilestone ? (offset + 0.5) * DAY_WIDTH_REM + 0.4375 : barLeft + barWidth;
-    const label = <span className="whitespace-nowrap">{entry.title}</span>;
+    const headline = entryHeadline(entry);
+    const label = <span className={`block whitespace-nowrap ${isMilestone || !labelInside ? LABEL_CLAMP : ''}`}>{headline}</span>;
 
     return (
         <>
@@ -171,7 +175,7 @@ export default function NotebookGantt({ month, entries }: { month: Date; entries
                                 <button type="button" className="flex w-full min-w-0 items-start gap-2 px-3 py-2 text-start text-sm leading-5 hover:bg-n-surface-hover">
                                     <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${tone.dot.className}`} style={tone.dot.style} />
                                     {done ? <DoneMark className="mt-0.5" /> : null}
-                                    <span className={`${WRAPPING_TEXT} ${done ? 'text-n-slate-11' : 'text-n-slate-12'}`}>{entry.title}</span>
+                                    <span title={entry.title} className={`${WRAPPING_TEXT} line-clamp-2 ${done ? 'text-n-slate-11' : 'text-n-slate-12'}`}>{entryHeadline(entry)}</span>
                                 </button>
                             </EntryPreview>
                             <div className={`relative ${ROW_HEIGHT_CLASS} border-b border-n-weak`}>

@@ -10,6 +10,7 @@ import type { DashboardPageProps } from 'dashboard/types';
 import { t } from '../../i18n';
 import CalendarList, { useCalendarAccounts } from './CalendarList';
 import MiniMonth from './MiniMonth';
+import MonthYearPicker from './MonthYearPicker';
 import type { NotebookNote } from './api';
 import NoteDialog from './NoteDialog';
 import { isClosingPreviewClick } from './EntryPreview';
@@ -131,7 +132,11 @@ export default function NotebookIndex() {
                         <Button slate faded label={t('NOTEBOOK.TODAY')} className="max-md:hidden" onClick={() => goTo(new Date())} />
                         <Button slate ghost icon="i-lucide-chevron-left" aria-label={t(previousLabel)} title={t(previousLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, -1))} />
                         <Button slate ghost icon="i-lucide-chevron-right" aria-label={t(nextLabel)} title={t(nextLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, 1))} />
-                        <h1 className="m-0 min-w-[13rem] flex-1 text-xl font-medium text-n-slate-12 max-md:min-w-0 max-md:text-lg">{viewTitle(view, selectedDay)}</h1>
+                        <h1 className="m-0 min-w-[13rem] flex-1 text-xl font-medium text-n-slate-12 max-md:min-w-0 max-md:text-lg">
+                            <MonthYearPicker value={selectedDay} onPick={goTo}>
+                                {viewTitle(view, selectedDay)}
+                            </MonthYearPicker>
+                        </h1>
                         <Button slate ghost icon="i-lucide-search" aria-label={t('CALENDARS.SEARCH')} title={t('CALENDARS.SEARCH')} onClick={() => setSearchOpen(true)} />
                         <Button slate ghost icon="i-lucide-calendars" aria-label={t('CALENDARS.MANAGE')} title={t('CALENDARS.MANAGE')} className="lg:hidden" onClick={() => setCalendarListOpen(true)} />
                         <div className="max-md:order-last max-md:w-full">

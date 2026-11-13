@@ -3,6 +3,7 @@ import { addMonths, isSameDay, startOfMonth } from 'date-fns';
 
 import Button from 'dashboard/components-next/button/Button';
 import { t } from '../../i18n';
+import MonthYearPicker from './MonthYearPicker';
 import { dayKey, isInMonth, isToday, monthGrid, monthTitle, weekdayLabel } from './notebookCalendar';
 
 // Lịch tháng nhỏ để chọn ngày: trong ô ngày của hộp ghi chú, và ở cột trái trang Lịch (`compact`, theo ngày đang xem).
@@ -21,7 +22,13 @@ export default function MiniMonth({ selected, onPick, compact = false }: { selec
         <div className={`flex flex-col gap-1 ${compact ? '' : 'rounded-xl border border-n-weak p-2'}`}>
             <div className="flex items-center justify-between">
                 <Button type="button" xs slate ghost icon="i-lucide-chevron-left" aria-label={t('NOTEBOOK.PREVIOUS_MONTH')} onClick={() => setMonth(addMonths(month, -1))} />
-                <span className="text-sm font-semibold text-n-slate-12">{monthTitle(month)}</span>
+                {compact ? (
+                    <MonthYearPicker value={month} onPick={picked => setMonth(startOfMonth(picked))}>
+                        <span className="text-sm font-semibold text-n-slate-12">{monthTitle(month)}</span>
+                    </MonthYearPicker>
+                ) : (
+                    <span className="text-sm font-semibold text-n-slate-12">{monthTitle(month)}</span>
+                )}
                 <Button type="button" xs slate ghost icon="i-lucide-chevron-right" aria-label={t('NOTEBOOK.NEXT_MONTH')} onClick={() => setMonth(addMonths(month, 1))} />
             </div>
             <div className="grid grid-cols-7 text-center">
