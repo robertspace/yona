@@ -43,33 +43,63 @@ final class GoogleCalendarApi
      */
     public function get(CalendarAccount $calendarAccount, string $path, array $query = []): array
     {
-        return $this->send($calendarAccount, 'get', $path, $query);
+        return $this->send($calendarAccount, 'GET', $path, $query);
     }
 
     /**
      * @param  array<string, mixed>  $body
+     * @param  array<string, mixed>  $query
      * @return array<string, mixed>
      *
      * @throws CalendarProviderException
      */
-    public function post(CalendarAccount $calendarAccount, string $path, array $body = []): array
+    public function post(CalendarAccount $calendarAccount, string $path, array $body = [], array $query = []): array
     {
-        return $this->send($calendarAccount, 'post', $path, $body);
+        return $this->send($calendarAccount, 'POST', $path, $query, $body);
     }
 
     /**
-     * @param  array<string, mixed>  $payload
+     * @param  array<string, mixed>  $body
+     * @param  array<string, mixed>  $query
      * @return array<string, mixed>
      *
      * @throws CalendarProviderException
      */
-    private function send(CalendarAccount $calendarAccount, string $method, string $path, array $payload): array
+    public function patch(CalendarAccount $calendarAccount, string $path, array $body, array $query = []): array
     {
+        return $this->send($calendarAccount, 'PATCH', $path, $query, $body);
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     *
+     * @throws CalendarProviderException
+     */
+    public function delete(CalendarAccount $calendarAccount, string $path, array $query = []): void
+    {
+        $this->send($calendarAccount, 'DELETE', $path, $query);
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     * @param  array<string, mixed>|null  $body
+     * @return array<string, mixed>
+     *
+     * @throws CalendarProviderException
+     */
+    private function send(CalendarAccount $calendarAccount, string $method, string $path, array $query, ?array $body = null): array
+    {
+        $options = ['query' => $query];
+
+        if ($body !== null) {
+            $options['json'] = (object) $body;
+        }
+
         try {
             $response = Http::withToken($this->accessToken($calendarAccount))
                 ->acceptJson()
                 ->timeout(20)
-                ->{$method}(self::BASE_URL.$path, $payload);
+                ->send($method, self::BASE_URL.$path, $options);
         } catch (ConnectionException $exception) {
             throw new CalendarProviderException("google calendar unreachable: {$exception->getMessage()}", false, $exception);
         }
@@ -118,11 +148,13 @@ final class GoogleCalendarApi
             return (array) $response->json();
         }
 
-        if ($response->status() === 410) {
+        $reason = (string) $response->json('error.errors.0.reason', $response->json('error.status', 'unknown'));
+
+        // 410 cũng là "sự kiện đã bị xoá" khi ghi; chỉ hai lý do này mới là mốc đồng bộ hết hạn.
+        if ($response->status() === 410 && in_array($reason, ['fullSyncRequired', 'updatedMinTooLongAgo'], true)) {
             throw new CalendarSyncTokenExpired('google calendar sync token expired');
         }
 
-        $reason = (string) $response->json('error.errors.0.reason', $response->json('error.status', 'unknown'));
         $revoked = $response->status() === 401
             || ($response->status() === 403 && in_array($reason, ['insufficientPermissions', 'forbidden', 'PERMISSION_DENIED'], true));
 

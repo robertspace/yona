@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRealtimeEvent } from 'dashboard/realtime/hooks';
 import { fetchNotesBetween, fetchUndatedNotes, onNotesChanged } from './api';
 import type { NotebookNote } from './api';
-import { fetchCalendarEventsBetween } from './calendarAccountsApi';
+import { fetchCalendarEventsBetween, onCalendarEventsChanged } from './calendarAccountsApi';
 import type { CalendarEvent, ConnectedCalendar } from './calendarAccountsApi';
 import { eventEntry, noteEntry } from './calendarEntry';
 import type { CalendarEntry } from './calendarEntry';
@@ -61,7 +61,11 @@ export default function useCalendarEntries({
         return onNotesChanged(reloadNotes);
     }, [reloadNotes]);
 
-    useEffect(reloadEvents, [reloadEvents]);
+    useEffect(() => {
+        reloadEvents();
+
+        return onCalendarEventsChanged(reloadEvents);
+    }, [reloadEvents]);
     useRealtimeEvent(CALENDAR_EVENTS_CHANGED, reloadEvents);
 
     return useMemo(() => {

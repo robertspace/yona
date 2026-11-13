@@ -22,6 +22,7 @@ class CalendarAccountsController extends Controller
             'accounts' => CalendarAccountResource::collection($this->calendarAccounts->of($account, $request->user()))->resolve(),
             'providers' => array_map(fn (CalendarProvider $provider) => [
                 'key' => $provider->key(),
+                'event_colors' => $provider->eventColors(),
                 'connect_url' => route('calendar_oauth.start', ['account' => $account->id, 'provider' => $provider->key()], false),
             ], CalendarProviders::available()),
         ]);

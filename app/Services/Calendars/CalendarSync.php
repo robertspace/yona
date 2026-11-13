@@ -26,6 +26,8 @@ final class CalendarSync
 
     private const ETAG_LOOKUP_CHUNK = 1000;
 
+    private const UPSERT_CHUNK = 500;
+
     public function __construct(private readonly CalendarAccounts $calendarAccounts) {}
 
     /**
@@ -71,18 +73,23 @@ final class CalendarSync
     private function apply(Calendar $calendar, CalendarChanges $changes): bool
     {
         $storedEtags = $this->storedEtags($calendar, $changes);
-        $changed = false;
+        $now = now();
 
-        foreach ($changes->events as $remote) {
-            if (($storedEtags[$remote->externalId] ?? null) === $remote->etag) {
-                continue;
-            }
+        // Ghi theo lô: chuỗi lặp vô hạn sinh hàng trăm lần lặp một lúc. Đi qua model để cột JSON/thời gian
+        // được ép kiểu như khi lưu thường.
+        $rows = collect($changes->events)
+            ->reject(fn (RemoteEvent $remote) => ($storedEtags[$remote->externalId] ?? null) === $remote->etag)
+            ->map(fn (RemoteEvent $remote) => (new CalendarEvent([...$remote->attributes(), 'calendar_id' => $calendar->id]))
+                ->setCreatedAt($now)
+                ->setUpdatedAt($now)
+                ->getAttributes());
 
-            CalendarEvent::query()->updateOrCreate(
-                ['calendar_id' => $calendar->id, 'external_id' => $remote->externalId],
-                $remote->attributes(),
+        foreach ($rows->chunk(self::UPSERT_CHUNK) as $chunk) {
+            CalendarEvent::query()->upsert(
+                $chunk->values()->all(),
+                ['calendar_id', 'external_id'],
+                array_values(array_diff(array_keys($chunk->first()), ['calendar_id', 'external_id', 'created_at', 'reminded_at'])),
             );
-            $changed = true;
         }
 
         $removed = $calendar->events();
@@ -90,7 +97,7 @@ final class CalendarSync
             ? $removed->whereNotIn('external_id', array_map(fn (RemoteEvent $remote) => $remote->externalId, $changes->events))
             : $removed->whereIn('external_id', $changes->removedIds);
 
-        return $removed->delete() > 0 || $changed;
+        return $removed->delete() > 0 || $rows->isNotEmpty();
     }
 
     /** @return array<string, string> etag đang lưu theo mã sự kiện, chỉ của các sự kiện trong lượt này */

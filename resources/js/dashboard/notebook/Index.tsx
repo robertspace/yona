@@ -15,6 +15,9 @@ import NoteDialog from './NoteDialog';
 import { isClosingPreviewClick } from './EntryPreview';
 import { NotebookActionsProvider } from './NotePreview';
 import type { NoteDialogTarget } from './NoteDialog';
+import EventDialog from './EventDialog';
+import type { EventDialogTarget } from './EventDialog';
+import type { CalendarEvent } from './calendarAccountsApi';
 import NotebookAgenda from './NotebookAgenda';
 import NotebookMonth from './NotebookMonth';
 import NotebookGantt from './NotebookGantt';
@@ -33,6 +36,9 @@ const STEP_LABELS: Record<NotebookView, [string, string]> = {
 
 const NEW_NOTE_HOUR = 9;
 
+// Hộp đang mở trên trang Lịch: ghi chú Yona hoặc sự kiện lịch ngoài (đổi nơi lưu là chuyển qua lại giữa hai hộp).
+type CalendarDialog = { type: 'note'; target: NoteDialogTarget } | { type: 'event'; target: EventDialogTarget };
+
 export default function NotebookIndex() {
     const { currentAccount } = usePage<DashboardPageProps>().props;
     const accountId = currentAccount.id;
@@ -40,7 +46,7 @@ export default function NotebookIndex() {
     const [view, setView] = useState<NotebookView>(initialLocation.view);
     // Ngày đang chọn: quyết định tháng/tuần/ngày đang xem và ngày mặc định của ghi chú mới.
     const [selectedDay, setSelectedDay] = useState(initialLocation.day);
-    const [dialogTarget, setDialogTarget] = useState<NoteDialogTarget | null>(null);
+    const [dialog, setDialog] = useState<CalendarDialog | null>(null);
     const [calendarListOpen, setCalendarListOpen] = useState(false);
     const calendarAccounts = useCalendarAccounts(accountId);
     const entries = useCalendarEntries({
@@ -64,13 +70,14 @@ export default function NotebookIndex() {
     // Cú bấm vừa dùng để đóng thẻ xem nhanh chỉ đóng thẻ, không mở hộp tạo ghi chú.
     const createOn = (day: Date) => {
         if (isClosingPreviewClick()) return;
-        setDialogTarget({ kind: 'new', dueAt: setHours(startOfDay(day), NEW_NOTE_HOUR), allDay: true });
+        setDialog({ type: 'note', target: { kind: 'new', dueAt: setHours(startOfDay(day), NEW_NOTE_HOUR), allDay: true } });
     };
     const createAt = (at: Date, allDay: boolean) => {
         if (isClosingPreviewClick()) return;
-        setDialogTarget({ kind: 'new', dueAt: allDay ? setHours(at, NEW_NOTE_HOUR) : at, allDay });
+        setDialog({ type: 'note', target: { kind: 'new', dueAt: allDay ? setHours(at, NEW_NOTE_HOUR) : at, allDay } });
     };
-    const openNote = (note: NotebookNote) => setDialogTarget({ kind: 'edit', note });
+    const openNote = (note: NotebookNote) => setDialog({ type: 'note', target: { kind: 'edit', note } });
+    const openEvent = (event: CalendarEvent) => setDialog({ type: 'event', target: { kind: 'edit', eventId: event.id } });
     const openSource = (note: NotebookNote) => {
         const url = noteSourceUrl(accountId, note);
         if (url) router.visit(url);
@@ -78,7 +85,7 @@ export default function NotebookIndex() {
 
     // openNote và openSource chỉ dùng setter của state và accountId, nên chỉ cần dựng lại khi đổi account.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    const notebookActions = useMemo(() => ({ accountId, editNote: openNote, openSource }), [accountId]);
+    const notebookActions = useMemo(() => ({ accountId, editNote: openNote, openSource, editEvent: openEvent }), [accountId]);
 
     const viewOptions = [
         { value: 'month', label: t('NOTEBOOK.VIEW_MONTH') },
@@ -150,8 +157,26 @@ export default function NotebookIndex() {
                 <CalendarList state={calendarAccounts} showsTitle={false} />
             </BottomSheet>
 
-            {dialogTarget ? (
-                <NoteDialog accountId={accountId} target={dialogTarget} onOpenSource={openSource} onClose={() => setDialogTarget(null)} />
+            {dialog?.type === 'note' ? (
+                <NoteDialog
+                    key="note"
+                    accountId={accountId}
+                    target={dialog.target}
+                    onOpenSource={openSource}
+                    calendars={calendarAccounts.writableCalendars}
+                    onSwitchToEvent={draft => setDialog({ type: 'event', target: { kind: 'new', ...draft } })}
+                    onClose={() => setDialog(current => (current?.type === 'note' ? null : current))}
+                />
+            ) : dialog?.type === 'event' ? (
+                <EventDialog
+                    key="event"
+                    accountId={accountId}
+                    target={dialog.target}
+                    calendars={calendarAccounts.writableCalendars}
+                    eventColorsOf={calendarAccounts.eventColorsOf}
+                    onSwitchToNote={draft => setDialog({ type: 'note', target: { kind: 'new', content: draft.content, dueAt: draft.dueAt, allDay: draft.allDay } })}
+                    onClose={() => setDialog(current => (current?.type === 'event' ? null : current))}
+                />
             ) : null}
         </Dashboard>
     );

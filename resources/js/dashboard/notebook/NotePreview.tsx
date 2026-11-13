@@ -8,6 +8,7 @@ import { useAlert } from 'dashboard/composables/useAlert';
 import { t } from '../../i18n';
 import { announceNotesChanged, deleteNote, updateNote } from './api';
 import type { NotebookNote } from './api';
+import type { CalendarEvent } from './calendarAccountsApi';
 import { WRAPPING_TEXT } from './EntryChip';
 import { DoneMark } from './DoneMark';
 import NoteAttachmentList, { fileItemOf } from './NoteAttachmentList';
@@ -20,13 +21,14 @@ export interface NotebookActions {
     accountId: number;
     editNote: (note: NotebookNote) => void;
     openSource: (note: NotebookNote) => void;
+    editEvent: (event: CalendarEvent) => void;
 }
 
 const NotebookActionsContext = createContext<NotebookActions | null>(null);
 
 export const NotebookActionsProvider = NotebookActionsContext.Provider;
 
-function useNotebookActions(): NotebookActions {
+export function useNotebookActions(): NotebookActions {
     const actions = useContext(NotebookActionsContext);
     if (!actions) throw new Error('Thẻ xem nhanh cần nằm trong NotebookActionsProvider');
 

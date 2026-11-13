@@ -36,7 +36,7 @@ export default function EntryPreview({
                 }}
                 trigger={() => children}
                 content={({ hide }) =>
-                    entry.kind === 'note' ? <NotePreviewCard note={entry.note} hide={hide} /> : <EventPreviewCard event={entry.event} calendar={entry.calendar} />
+                    entry.kind === 'note' ? <NotePreviewCard note={entry.note} hide={hide} /> : <EventPreviewCard event={entry.event} calendar={entry.calendar} hide={hide} />
                 }
             />
         </span>

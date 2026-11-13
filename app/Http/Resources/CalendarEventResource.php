@@ -28,7 +28,10 @@ class CalendarEventResource extends JsonResource
             'organizer_email' => $this->organizer_email,
             'attendees' => $this->attendees,
             'self_response' => $this->self_response,
+            'reminders' => $this->reminders,
             'busy' => $this->busy,
+            'editable' => $this->editable(),
+            'can_respond' => $this->canRespond(),
         ];
     }
 }

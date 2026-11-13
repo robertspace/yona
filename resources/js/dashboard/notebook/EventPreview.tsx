@@ -1,19 +1,31 @@
+import { useState } from 'react';
+
 import Button from 'dashboard/components-next/button/Button';
 import Icon from 'dashboard/components-next/icon/Icon';
+import { useAlert } from 'dashboard/composables/useAlert';
 import { t } from '../../i18n';
-import type { CalendarEvent, CalendarEventAttendee, ConnectedCalendar } from './calendarAccountsApi';
+import { announceCalendarEventsChanged, calendarWriteErrorKey, respondToCalendarEvent } from './calendarAccountsApi';
+import type { CalendarEvent, CalendarEventAttendee, ConnectedCalendar, InvitationResponse } from './calendarAccountsApi';
 import { eventEntry } from './calendarEntry';
 import { WRAPPING_TEXT } from './EntryChip';
 import { entryWhen } from './notebookCalendar';
-import { TOUCH_BUTTON } from './NotePreview';
+import { TOUCH_BUTTON, useNotebookActions } from './NotePreview';
 
 const MAX_GUESTS_SHOWN = 8;
 
-const RESPONSE_ICONS: Record<CalendarEventAttendee['response'], { icon: string; className: string; label: string }> = {
-    accepted: { icon: 'i-lucide-circle-check', className: 'text-n-teal-11', label: 'CALENDARS.RESPONSE_ACCEPTED' },
-    declined: { icon: 'i-lucide-circle-x', className: 'text-n-ruby-11', label: 'CALENDARS.RESPONSE_DECLINED' },
-    tentative: { icon: 'i-lucide-circle-help', className: 'text-n-amber-11', label: 'CALENDARS.RESPONSE_TENTATIVE' },
-    needsAction: { icon: 'i-lucide-circle-dashed', className: 'text-n-slate-10', label: 'CALENDARS.RESPONSE_NEEDS_ACTION' },
+const RESPONSE_ICONS: Record<CalendarEventAttendee['response'], { icon: string; className: string; label: string; button: 'teal' | 'ruby' | 'amber' | 'slate' }> = {
+    accepted: { icon: 'i-lucide-circle-check', className: 'text-n-teal-11', label: 'CALENDARS.RESPONSE_ACCEPTED', button: 'teal' },
+    declined: { icon: 'i-lucide-circle-x', className: 'text-n-ruby-11', label: 'CALENDARS.RESPONSE_DECLINED', button: 'ruby' },
+    tentative: { icon: 'i-lucide-circle-help', className: 'text-n-amber-11', label: 'CALENDARS.RESPONSE_TENTATIVE', button: 'amber' },
+    needsAction: { icon: 'i-lucide-circle-dashed', className: 'text-n-slate-10', label: 'CALENDARS.RESPONSE_NEEDS_ACTION', button: 'slate' },
+};
+
+const RSVP_CHOICES: readonly InvitationResponse[] = ['accepted', 'tentative', 'declined'];
+
+const RSVP_LABELS: Record<InvitationResponse, string> = {
+    accepted: 'CALENDARS.RSVP_YES',
+    tentative: 'CALENDARS.RSVP_MAYBE',
+    declined: 'CALENDARS.RSVP_NO',
 };
 
 // Mô tả của lịch ngoài có thể là HTML (đậm, link): thẻ xem nhanh chỉ hiện chữ.
@@ -61,8 +73,21 @@ function GuestList({ attendees }: { attendees: CalendarEventAttendee[] }) {
 
 // Thẻ xem nhanh của sự kiện lịch ngoài: chấm màu + tiêu đề, mô tả, viên ngày giờ / lặp lại / lịch,
 // địa điểm, khách mời kèm trả lời; có phòng họp thì nút Tham gia trải hết chân thẻ.
-export default function EventPreviewCard({ event, calendar }: { event: CalendarEvent; calendar: ConnectedCalendar }) {
+export default function EventPreviewCard({ event, calendar, hide }: { event: CalendarEvent; calendar: ConnectedCalendar; hide: () => void }) {
+    const { accountId, editEvent } = useNotebookActions();
     const entry = eventEntry(event, calendar);
+    const [responding, setResponding] = useState<InvitationResponse | null>(null);
+
+    const respond = (response: InvitationResponse) => {
+        setResponding(response);
+        respondToCalendarEvent(accountId, event.id, response)
+            .then(() => {
+                announceCalendarEventsChanged();
+                hide();
+            })
+            .catch(error => useAlert(t(calendarWriteErrorKey(error))))
+            .finally(() => setResponding(null));
+    };
     const description = event.description ? plainText(event.description) : '';
     const declined = event.self_response === 'declined';
 
@@ -93,17 +118,57 @@ export default function EventPreviewCard({ event, calendar }: { event: CalendarE
 
             {event.attendees.length > 0 ? <GuestList attendees={event.attendees} /> : null}
 
-            {event.conference_url ? (
-                <div className="border-t border-n-weak pt-3">
-                    <Button
-                        type="button"
-                        sm
-                        blue
-                        icon="i-lucide-video"
-                        label={t('CALENDARS.JOIN_MEETING')}
-                        className={TOUCH_BUTTON}
-                        onClick={() => window.open(event.conference_url!, '_blank', 'noopener')}
-                    />
+            {event.can_respond ? (
+                <div className="flex flex-col gap-2">
+                    <span className="text-xs font-medium text-n-slate-11">{t('CALENDARS.RSVP_QUESTION')}</span>
+                    <div role="radiogroup" aria-label={t('CALENDARS.RSVP_QUESTION')} className="grid grid-cols-3 gap-2">
+                        {RSVP_CHOICES.map(choice => (
+                            <Button
+                                key={choice}
+                                type="button"
+                                sm
+                                role="radio"
+                                aria-checked={event.self_response === choice}
+                                faded={event.self_response !== choice}
+                                {...{ [RESPONSE_ICONS[choice].button]: true }}
+                                label={t(RSVP_LABELS[choice])}
+                                isLoading={responding === choice}
+                                className={TOUCH_BUTTON}
+                                onClick={() => respond(choice)}
+                            />
+                        ))}
+                    </div>
+                </div>
+            ) : null}
+
+            {event.conference_url || event.editable ? (
+                <div className="grid grid-cols-2 gap-2 border-t border-n-weak pt-3">
+                    {event.editable ? (
+                        <Button
+                            type="button"
+                            sm
+                            blue
+                            faded
+                            icon="i-lucide-pencil"
+                            label={t('NOTEBOOK.EDIT')}
+                            className={`${TOUCH_BUTTON} ${event.conference_url ? '' : 'col-span-2'}`}
+                            onClick={() => {
+                                hide();
+                                editEvent(event);
+                            }}
+                        />
+                    ) : null}
+                    {event.conference_url ? (
+                        <Button
+                            type="button"
+                            sm
+                            blue
+                            icon="i-lucide-video"
+                            label={t('CALENDARS.JOIN_MEETING')}
+                            className={`${TOUCH_BUTTON} ${event.editable ? '' : 'col-span-2'}`}
+                            onClick={() => window.open(event.conference_url!, '_blank', 'noopener')}
+                        />
+                    ) : null}
                 </div>
             ) : null}
         </div>

@@ -86,9 +86,19 @@ export function useCalendarAccounts(accountId: number) {
 
     const connectUrlOf = (provider: string) => payload.providers.find(option => option.key === provider)?.connect_url;
     const calendars = useMemo(() => payload.accounts.flatMap(account => account.calendars), [payload.accounts]);
+    // Lịch tạo/sửa sự kiện được: có quyền ghi và tài khoản chưa mất quyền.
+    const writableCalendars = useMemo(
+        () => payload.accounts.filter(account => !account.needs_reauth).flatMap(account => account.calendars.filter(calendar => calendar.writable)),
+        [payload.accounts],
+    );
+    const eventColorsOf = (calendar: ConnectedCalendar | undefined) => {
+        const provider = payload.accounts.find(account => account.id === calendar?.calendar_account_id)?.provider;
+
+        return payload.providers.find(option => option.key === provider)?.event_colors ?? [];
+    };
     const [notesVisible, toggleNotes] = useNotesVisibility(accountId);
 
-    return { ...payload, calendars, notesVisible, toggleNotes, connectUrlOf, toggleCalendar, changeColor, removeAccount };
+    return { ...payload, calendars, writableCalendars, eventColorsOf, notesVisible, toggleNotes, connectUrlOf, toggleCalendar, changeColor, removeAccount };
 }
 
 export type CalendarAccountsState = ReturnType<typeof useCalendarAccounts>;

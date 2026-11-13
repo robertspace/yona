@@ -17,6 +17,8 @@ import type { NoteFileItem } from './NoteAttachmentList';
 import NoteColorPicker from './NoteColorPicker';
 import NoteDateTimeField from './NoteDateTimeField';
 import NoteSourceLine from './NoteSourceLine';
+import type { ConnectedCalendar } from './calendarAccountsApi';
+import CalendarSelect, { YONA_CALENDAR_VALUE } from './CalendarSelect';
 
 const DATETIME_INPUT_FORMAT = "yyyy-MM-dd'T'HH:mm";
 const DATE_INPUT_FORMAT = 'yyyy-MM-dd';
@@ -42,6 +44,14 @@ function dueAtOf(value: string, allDay: boolean): string | null {
     return Number.isNaN(at.getTime()) ? null : at.toISOString();
 }
 
+/** Nội dung đang soạn khi người dùng đổi nơi lưu sang một lịch ngoài: hộp sự kiện mở lại với chừng đó. */
+export interface SwitchToEventDraft {
+    calendarId: number;
+    title: string;
+    startsAt: Date;
+    allDay: boolean;
+}
+
 export type NoteDialogTarget =
     | { kind: 'new'; origin?: NoteOrigin; content?: string; dueAt?: Date; allDay?: boolean }
     | { kind: 'edit'; note: NotebookNote };
@@ -52,12 +62,17 @@ export default function NoteDialog({
     target,
     onSaved,
     onOpenSource,
+    calendars = [],
+    onSwitchToEvent,
     onClose,
 }: {
     accountId: number;
     target: NoteDialogTarget;
     onSaved?: (note: NotebookNote) => void;
     onOpenSource?: (note: NotebookNote) => void;
+    // Lịch ngoài có quyền ghi: ghi chú mới (không lưu từ tin) có thể chuyển thành sự kiện ở đó.
+    calendars?: ConnectedCalendar[];
+    onSwitchToEvent?: (draft: SwitchToEventDraft) => void;
     onClose: () => void;
 }) {
     const dialogRef = useRef<DialogHandle>(null);
@@ -83,6 +98,15 @@ export default function NoteDialog({
     useEffect(() => {
         dialogRef.current?.open();
     }, []);
+
+    const canSwitchToEvent = target.kind === 'new' && !target.origin && calendars.length > 0 && Boolean(onSwitchToEvent);
+    const switchToEvent = (value: string) => {
+        if (value === YONA_CALENDAR_VALUE || !onSwitchToEvent) return;
+        const firstLine = content.trim().split('\n')[0] ?? '';
+        const due = dueValue ? new Date(allDay ? `${dueValue}T00:00` : dueValue) : new Date();
+        dialogRef.current?.close();
+        onSwitchToEvent({ calendarId: Number(value), title: firstLine, startsAt: Number.isNaN(due.getTime()) ? new Date() : due, allDay });
+    };
 
     const startAt = hasEnd ? dueAtOf(startValue, allDay) : null;
     const dueAt = dueAtOf(dueValue, allDay);
@@ -197,6 +221,8 @@ export default function NoteDialog({
             onClose={onClose}
         >
             <div className="flex flex-col gap-4">
+                {canSwitchToEvent ? <CalendarSelect value={YONA_CALENDAR_VALUE} calendars={calendars} includeYona onChange={switchToEvent} /> : null}
+
                 {editing?.source ? (
                     <div className="flex items-center gap-2 rounded-lg bg-n-surface-field px-3 py-2">
                         <NoteSourceLine source={editing.source} className="flex-1" />

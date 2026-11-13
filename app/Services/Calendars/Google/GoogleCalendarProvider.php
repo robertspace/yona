@@ -5,12 +5,15 @@ namespace App\Services\Calendars\Google;
 use App\Models\Calendar;
 use App\Models\CalendarAccount;
 use App\Services\Calendars\CalendarChanges;
+use App\Services\Calendars\CalendarEventConflict;
 use App\Services\Calendars\CalendarNotification;
 use App\Services\Calendars\CalendarProvider;
 use App\Services\Calendars\CalendarProviderException;
 use App\Services\Calendars\CalendarWatch;
+use App\Services\Calendars\EventDraft;
 use App\Services\Calendars\RemoteCalendar;
 use App\Services\Calendars\RemoteCalendarAccount;
+use App\Services\Calendars\RemoteEvent;
 use App\Services\OAuth\AuthorizationCode\OAuthTokenException;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -40,6 +43,7 @@ final class GoogleCalendarProvider implements CalendarProvider
         private readonly GoogleCalendarOAuthClient $oauth,
         private readonly GoogleCalendarApi $api,
         private readonly GoogleEventMapper $mapper,
+        private readonly GoogleEventPayload $payload,
     ) {}
 
     public function key(): string
@@ -50,6 +54,11 @@ final class GoogleCalendarProvider implements CalendarProvider
     public function available(): bool
     {
         return $this->oauth->enabled();
+    }
+
+    public function eventColors(): array
+    {
+        return array_values(GoogleEventMapper::EVENT_COLORS);
     }
 
     public function authorizationUrl(string $state, string $redirectUri): string
@@ -131,7 +140,7 @@ final class GoogleCalendarProvider implements CalendarProvider
         $events = [];
         $removedIds = [];
         $pageToken = null;
-        $path = '/calendars/'.rawurlencode($calendar->external_id).'/events';
+        $path = $this->eventsPath($calendar);
         // Mỗi lần lặp của sự kiện lặp là một sự kiện riêng; mốc đồng bộ không đi cùng timeMin.
         $query = ['singleEvents' => 'true', 'maxResults' => self::EVENTS_PAGE_SIZE];
         $query += $syncToken !== null ? ['syncToken' => $syncToken] : ['timeMin' => $since->toRfc3339String()];
@@ -155,7 +164,7 @@ final class GoogleCalendarProvider implements CalendarProvider
 
     public function watch(CalendarAccount $calendarAccount, Calendar $calendar, string $channelId, string $token, string $address): CalendarWatch
     {
-        $channel = $this->api->post($calendarAccount, '/calendars/'.rawurlencode($calendar->external_id).'/events/watch', [
+        $channel = $this->api->post($calendarAccount, $this->eventsPath($calendar).'/watch', [
             'id' => $channelId,
             'type' => 'web_hook',
             'address' => $address,
@@ -193,5 +202,77 @@ final class GoogleCalendarProvider implements CalendarProvider
         }
 
         return new CalendarNotification($channelId, (string) $request->header('X-Goog-Channel-Token'), handshake: $state === 'sync');
+    }
+
+    public function event(CalendarAccount $calendarAccount, Calendar $calendar, string $externalId): RemoteEvent
+    {
+        return $this->mapper->toRemoteEvent($this->api->get($calendarAccount, $this->eventPath($calendar, $externalId)), $calendar);
+    }
+
+    public function createEvent(CalendarAccount $calendarAccount, Calendar $calendar, EventDraft $draft, bool $notifyGuests): RemoteEvent
+    {
+        $created = $this->api->post($calendarAccount, $this->eventsPath($calendar), $this->payload->from($draft), $this->writeQuery($notifyGuests));
+
+        return $this->mapper->toRemoteEvent($created, $calendar);
+    }
+
+    public function updateEvent(CalendarAccount $calendarAccount, Calendar $calendar, string $externalId, EventDraft $draft, bool $notifyGuests, ?CarbonInterface $unchangedSince): RemoteEvent
+    {
+        $current = $this->api->get($calendarAccount, $this->eventPath($calendar, $externalId));
+
+        // Etag của từng lần lặp trong danh sách khác etag khi ghi nên không dùng If-Match được; so mốc `updated`.
+        if ($unchangedSince !== null && isset($current['updated']) && CarbonImmutable::parse($current['updated'])->gt($unchangedSince)) {
+            throw new CalendarEventConflict('google calendar event changed since last read');
+        }
+
+        $updated = $this->api->patch(
+            $calendarAccount,
+            $this->eventPath($calendar, $externalId),
+            $this->payload->from($draft, hasMeeting: isset($current['conferenceData']) || isset($current['hangoutLink'])),
+            $this->writeQuery($notifyGuests),
+        );
+
+        return $this->mapper->toRemoteEvent($updated, $calendar);
+    }
+
+    public function deleteEvent(CalendarAccount $calendarAccount, Calendar $calendar, string $externalId, bool $notifyGuests): void
+    {
+        $this->api->delete($calendarAccount, $this->eventPath($calendar, $externalId), ['sendUpdates' => $notifyGuests ? 'all' : 'none']);
+    }
+
+    public function moveEvent(CalendarAccount $calendarAccount, Calendar $from, Calendar $to, string $externalId): RemoteEvent
+    {
+        $moved = $this->api->post($calendarAccount, $this->eventPath($from, $externalId).'/move', [], ['destination' => $to->external_id]);
+
+        return $this->mapper->toRemoteEvent($moved, $to);
+    }
+
+    // Google chỉ nhận trả lời qua danh sách khách: đổi đúng dòng của mình, giữ nguyên người khác.
+    public function respond(CalendarAccount $calendarAccount, Calendar $calendar, string $externalId, string $response): RemoteEvent
+    {
+        $current = $this->api->get($calendarAccount, $this->eventPath($calendar, $externalId));
+        $attendees = array_map(
+            fn (array $attendee) => ($attendee['self'] ?? false) ? [...$attendee, 'responseStatus' => $response] : $attendee,
+            $current['attendees'] ?? [],
+        );
+        $updated = $this->api->patch($calendarAccount, $this->eventPath($calendar, $externalId), ['attendees' => $attendees], ['sendUpdates' => 'all']);
+
+        return $this->mapper->toRemoteEvent($updated, $calendar);
+    }
+
+    private function eventsPath(Calendar $calendar): string
+    {
+        return '/calendars/'.rawurlencode($calendar->external_id).'/events';
+    }
+
+    private function eventPath(Calendar $calendar, string $externalId): string
+    {
+        return $this->eventsPath($calendar).'/'.rawurlencode($externalId);
+    }
+
+    /** @return array<string, string|int> */
+    private function writeQuery(bool $notifyGuests): array
+    {
+        return ['sendUpdates' => $notifyGuests ? 'all' : 'none', 'conferenceDataVersion' => 1];
     }
 }
