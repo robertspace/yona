@@ -1470,6 +1470,18 @@ Token (access + refresh) lưu mã hoá trong `channel_email.provider_config`, l�
 trước mỗi lần quét thư/gửi thư; refresh token bị thu hồi thì hộp thư hiện cảnh báo
 "Kết nối lại".
 
+### Nối Google Calendar (trang Lịch)
+
+Dùng chung OAuth client với đăng nhập Google (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`), không có biến bật/tắt riêng: có client là nút "Thêm lịch Google" hiện.
+
+1. Google Cloud của Yona → bật **Google Calendar API**.
+2. OAuth client đăng nhập Google → thêm redirect URI `https://yona.vn/app/calendar/oauth/google/callback` (máy dev: `http://localhost:8610/app/calendar/oauth/google/callback`). Thiếu là Google báo `redirect_uri_mismatch`.
+3. Màn đồng ý OAuth (Data access) → thêm scope `https://www.googleapis.com/auth/calendar.calendarlist.readonly` và `https://www.googleapis.com/auth/calendar.events` (nhóm sensitive), nộp duyệt. Chưa duyệt thì chỉ tài khoản trong danh sách test users nối được và có màn cảnh báo ứng dụng chưa xác minh.
+4. Webhook nhận báo thay đổi là `POST https://yona.vn/webhooks/calendars/google`; kênh chỉ mở khi `APP_URL` là HTTPS. Không có webhook (máy dev) thì lịch vẫn cập nhật theo lượt quét 15 phút (`PollCalendarsJob`), nên scheduler và queue phải chạy.
+5. Nhắc giờ sự kiện chạy mỗi phút (`RemindCalendarEventsJob`, hàng đợi `low`).
+
+Token lưu mã hoá trong `calendar_accounts.credentials`; refresh token bị thu hồi hoặc người dùng bỏ tick quyền lịch thì tài khoản chuyển "Kết nối lại".
+
 ### Gmail push (thư mới về ngay)
 
 Gmail báo thư mới vào Pub/Sub, Pub/Sub đẩy về `POST https://yona.vn/webhooks/gmail/push`
