@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\App\CalendarOAuthController;
 use App\Http\Controllers\App\ContactsController;
 use App\Http\Controllers\App\CustomStickersSettingsController;
 use App\Http\Controllers\App\DashboardController;
@@ -210,6 +211,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/app/email/oauth/{provider}/callback', [EmailOAuthController::class, 'callback'])
         ->where('provider', '[a-z]+')->name('email_oauth.callback');
+    Route::get('/app/calendar/oauth/{provider}/callback', [CalendarOAuthController::class, 'callback'])
+        ->where('provider', '[a-z]+')->name('calendar_oauth.callback');
 
     Route::middleware(['account.scope', 'account.hidden_pages', EnsureUsername::class])->prefix('/app/accounts/{account}')->whereNumber('account')->group(function () {
         Route::get('', fn (Account $account) => redirect("/app/accounts/{$account->id}/dashboard"));
@@ -222,6 +225,9 @@ Route::middleware('auth')->group(function () {
             ->name('profile_settings');
 
         Route::get('/calendar', fn (Account $account) => Inertia::render('dashboard/notebook/Index'))->name('notebook');
+        // Nối lịch bên ngoài (Google...); callback nằm ngoài account vì URL phải cố định.
+        Route::get('/calendar/oauth/{provider}', [CalendarOAuthController::class, 'start'])
+            ->where('provider', '[a-z]+')->name('calendar_oauth.start');
         // Đường dẫn cũ của Sổ tay (link nhắc hạn, đánh dấu trang) chuyển sang đường dẫn mới.
         Route::get('/notebook', fn (Request $request, Account $account) => redirect()->route('notebook', ['account' => $account, ...$request->query()]));
 

@@ -3,10 +3,12 @@ import { router, usePage } from '@inertiajs/react';
 import { setHours, startOfDay } from 'date-fns';
 
 import Dashboard from 'dashboard/Dashboard';
+import BottomSheet from 'dashboard/components-next/BottomSheet';
 import Button from 'dashboard/components-next/button/Button';
 import Segmented from 'dashboard/components-next/segmented/Segmented';
 import type { DashboardPageProps } from 'dashboard/types';
 import { t } from '../../i18n';
+import CalendarList, { useCalendarAccounts } from './CalendarList';
 import { fetchNotesBetween, fetchUndatedNotes, onNotesChanged } from './api';
 import type { NotebookNote } from './api';
 import NoteDialog from './NoteDialog';
@@ -39,6 +41,8 @@ export default function NotebookIndex() {
     const [datedNotes, setDatedNotes] = useState<NotebookNote[]>([]);
     const [undatedNotes, setUndatedNotes] = useState<NotebookNote[]>([]);
     const [dialogTarget, setDialogTarget] = useState<NoteDialogTarget | null>(null);
+    const [calendarListOpen, setCalendarListOpen] = useState(false);
+    const calendarAccounts = useCalendarAccounts(accountId);
 
     const reload = useCallback(() => {
         const { from, to } = viewRange(view === 'list' ? 'month' : view, selectedDay);
@@ -95,12 +99,19 @@ export default function NotebookIndex() {
     return (
         <Dashboard>
             <NotebookActionsProvider value={notebookActions}>
-                <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col bg-n-surface-app">
+                <div className="flex h-full min-h-0 w-full min-w-0 flex-1 bg-n-surface-app">
+                {calendarAccounts.hasContent ? (
+                    <aside className="hidden w-64 flex-none overflow-y-auto border-e border-n-weak px-3 py-4 lg:block">
+                        <CalendarList state={calendarAccounts} />
+                    </aside>
+                ) : null}
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                     <header className="flex flex-none flex-wrap items-center gap-2 px-4 py-3 md:px-6">
                         <Button slate faded label={t('NOTEBOOK.TODAY')} className="max-md:hidden" onClick={() => goTo(new Date())} />
                         <Button slate ghost icon="i-lucide-chevron-left" aria-label={t(previousLabel)} title={t(previousLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, -1))} />
                         <Button slate ghost icon="i-lucide-chevron-right" aria-label={t(nextLabel)} title={t(nextLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, 1))} />
-                        <h1 className="m-0 min-w-[13rem] flex-1 text-xl font-medium text-n-slate-12 max-md:text-lg">{viewTitle(view, selectedDay)}</h1>
+                        <h1 className="m-0 min-w-[13rem] flex-1 text-xl font-medium text-n-slate-12 max-md:min-w-0 max-md:text-lg">{viewTitle(view, selectedDay)}</h1>
+                        <Button slate ghost icon="i-lucide-calendars" aria-label={t('CALENDARS.MANAGE')} title={t('CALENDARS.MANAGE')} className={calendarAccounts.hasContent ? 'lg:hidden' : 'hidden'} onClick={() => setCalendarListOpen(true)} />
                         <div className="max-md:order-last max-md:w-full">
                             <Segmented options={viewOptions} value={view} onChange={value => setView(value as NotebookView)} ariaLabel={t('NOTEBOOK.VIEW')} />
                         </div>
@@ -129,6 +140,7 @@ export default function NotebookIndex() {
                         <NotebookAgenda.List byDay={byDay} undated={undatedNotes} onOpenNote={openNote} />
                     )}
                 </div>
+                </div>
 
             </NotebookActionsProvider>
 
@@ -141,6 +153,10 @@ export default function NotebookIndex() {
                 className="fixed end-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 !rounded-full shadow-overlay md:end-8 md:bottom-8 md:!size-14"
                 onClick={() => createOn(selectedDay)}
             />
+
+            <BottomSheet isOpen={calendarListOpen} title={t('CALENDARS.MANAGE')} onClose={() => setCalendarListOpen(false)} contentClassName="px-3 pb-4">
+                <CalendarList state={calendarAccounts} showsTitle={false} />
+            </BottomSheet>
 
             {dialogTarget ? (
                 <NoteDialog accountId={accountId} target={dialogTarget} onOpenSource={openSource} onClose={() => setDialogTarget(null)} />

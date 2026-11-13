@@ -10,11 +10,11 @@ use App\Models\AccountUser;
 use App\Models\Channel\Email;
 use App\Models\Inbox;
 use App\Services\Channels\ChannelSetupService;
-use App\Services\Email\OAuth\EmailOAuthException;
 use App\Services\Email\OAuth\EmailOAuthProvider;
 use App\Services\Email\OAuth\EmailOAuthProviders;
 use App\Services\Email\OAuth\EmailOAuthTokenManager;
-use App\Services\Email\OAuth\EmailOAuthTokens;
+use App\Services\OAuth\AuthorizationCode\OAuthTokenException;
+use App\Services\OAuth\AuthorizationCode\OAuthTokens;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +81,7 @@ class EmailOAuthController extends Controller
 
         try {
             $tokens = $oauthProvider->exchangeCode((string) $request->string('code'), $this->redirectUri($provider));
-        } catch (EmailOAuthException $exception) {
+        } catch (OAuthTokenException $exception) {
             Log::warning("[EMAIL OAUTH] {$provider} đổi mã thất bại cho account {$account->id}: {$exception->getMessage()}");
 
             return $this->failed($account, $context, 'token');
@@ -114,7 +114,7 @@ class EmailOAuthController extends Controller
         return redirect("/app/accounts/{$account->id}/settings/inboxes/{$inbox->id}");
     }
 
-    private function connectInbox(Account $account, EmailOAuthProvider $provider, ?int $inboxId, EmailOAuthTokens $tokens): Inbox
+    private function connectInbox(Account $account, EmailOAuthProvider $provider, ?int $inboxId, OAuthTokens $tokens): Inbox
     {
         $channel = $inboxId !== null
             ? $account->inboxes()->whereKey($inboxId)->firstOrFail()->channel

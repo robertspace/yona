@@ -4,6 +4,7 @@ namespace App\Services\Email\OAuth;
 
 use App\Models\Channel\Email;
 use App\Services\Email\MailServerException;
+use App\Services\OAuth\AuthorizationCode\OAuthTokens;
 use Carbon\CarbonImmutable;
 
 /**
@@ -55,7 +56,7 @@ class EmailOAuthTokenManager
         return $tokens->accessToken;
     }
 
-    public function store(Email $channel, EmailOAuthTokens $tokens): void
+    public function store(Email $channel, OAuthTokens $tokens): void
     {
         $config = $channel->provider_config ?? [];
 

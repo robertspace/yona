@@ -12,7 +12,7 @@ class MicrosoftMailOAuthProvider extends EmailOAuthProvider
 
     public function available(): bool
     {
-        return filled($this->clientId()) && filled($this->clientSecret());
+        return $this->hasCredentials();
     }
 
     public function scope(): string

@@ -2,12 +2,15 @@
 
 namespace App\Services\Email\OAuth;
 
+use App\Services\OAuth\AuthorizationCode\GoogleAuthorizationEndpoints;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 /** Gmail/Google Workspace qua OAuth — khoá bằng `services.google_mail.enabled` tới khi Google duyệt scope. */
 class GoogleMailOAuthProvider extends EmailOAuthProvider
 {
+    use GoogleAuthorizationEndpoints;
+
     public function key(): string
     {
         return 'google';
@@ -15,9 +18,7 @@ class GoogleMailOAuthProvider extends EmailOAuthProvider
 
     public function available(): bool
     {
-        return (bool) config('services.google_mail.enabled')
-            && filled($this->clientId())
-            && filled($this->clientSecret());
+        return (bool) config('services.google_mail.enabled') && $this->hasCredentials();
     }
 
     private const SEND_AS_ENDPOINT = 'https://gmail.googleapis.com/gmail/v1/users/me/settings/sendAs';
@@ -58,21 +59,5 @@ class GoogleMailOAuthProvider extends EmailOAuthProvider
     protected function configKey(): string
     {
         return 'google_mail';
-    }
-
-    protected function authorizeEndpoint(): string
-    {
-        return 'https://accounts.google.com/o/oauth2/v2/auth';
-    }
-
-    protected function tokenEndpoint(): string
-    {
-        return 'https://oauth2.googleapis.com/token';
-    }
-
-    // offline + consent: Google chỉ trả refresh token khi người dùng đồng ý lại.
-    protected function extraAuthorizeParameters(): array
-    {
-        return ['access_type' => 'offline', 'prompt' => 'consent', 'include_granted_scopes' => 'true'];
     }
 }

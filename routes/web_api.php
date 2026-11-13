@@ -11,6 +11,8 @@ use App\Http\Controllers\WebApi\Articles\BulkActionsController as ArticleBulkAct
 use App\Http\Controllers\WebApi\ArticlesController;
 use App\Http\Controllers\WebApi\AutomationRulesController;
 use App\Http\Controllers\WebApi\BulkActionsController;
+use App\Http\Controllers\WebApi\CalendarAccountsController;
+use App\Http\Controllers\WebApi\CalendarsController;
 use App\Http\Controllers\WebApi\CallbacksController;
 use App\Http\Controllers\WebApi\CampaignsController;
 use App\Http\Controllers\WebApi\CannedResponsesController;
@@ -242,6 +244,10 @@ Route::middleware(['auth.api_token', 'auth', 'account.scope'])
         Route::patch('/notebook/notes/{noteId}', [NotebookNotesController::class, 'update'])->whereNumber('noteId');
         Route::delete('/notebook/notes/{noteId}', [NotebookNotesController::class, 'destroy'])->whereNumber('noteId');
         Route::get('/conversations/{conversationId}/pinned_notes', [NotebookNotesController::class, 'pinned'])->whereNumber('conversationId');
+        // Lịch bên ngoài đã nối: tài khoản, danh sách lịch, bật/tắt và màu từng lịch.
+        Route::get('/calendar_accounts', [CalendarAccountsController::class, 'index']);
+        Route::delete('/calendar_accounts/{calendarAccountId}', [CalendarAccountsController::class, 'destroy'])->whereNumber('calendarAccountId');
+        Route::patch('/calendars/{calendarId}', [CalendarsController::class, 'update'])->whereNumber('calendarId');
         Route::get('/contacts/{contactId}/notes', [ContactNotesController::class, 'index'])->whereNumber('contactId');
         Route::post('/contacts/{contactId}/notes', [ContactNotesController::class, 'store'])->whereNumber('contactId');
         Route::match(['put', 'patch'], '/contacts/{contactId}/notes/{noteId}', [ContactNotesController::class, 'update'])
