@@ -4,6 +4,7 @@ namespace App\Services\Calendars\Google;
 
 use App\Models\CalendarAccount;
 use App\Services\Calendars\CalendarProviderException;
+use App\Services\Calendars\CalendarSyncTokenExpired;
 use App\Services\OAuth\AuthorizationCode\OAuthTokenException;
 use App\Services\OAuth\AuthorizationCode\OAuthTokens;
 use Carbon\CarbonImmutable;
@@ -42,11 +43,33 @@ final class GoogleCalendarApi
      */
     public function get(CalendarAccount $calendarAccount, string $path, array $query = []): array
     {
+        return $this->send($calendarAccount, 'get', $path, $query);
+    }
+
+    /**
+     * @param  array<string, mixed>  $body
+     * @return array<string, mixed>
+     *
+     * @throws CalendarProviderException
+     */
+    public function post(CalendarAccount $calendarAccount, string $path, array $body = []): array
+    {
+        return $this->send($calendarAccount, 'post', $path, $body);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     *
+     * @throws CalendarProviderException
+     */
+    private function send(CalendarAccount $calendarAccount, string $method, string $path, array $payload): array
+    {
         try {
             $response = Http::withToken($this->accessToken($calendarAccount))
                 ->acceptJson()
                 ->timeout(20)
-                ->get(self::BASE_URL.$path, $query);
+                ->{$method}(self::BASE_URL.$path, $payload);
         } catch (ConnectionException $exception) {
             throw new CalendarProviderException("google calendar unreachable: {$exception->getMessage()}", false, $exception);
         }
@@ -93,6 +116,10 @@ final class GoogleCalendarApi
     {
         if ($response->successful()) {
             return (array) $response->json();
+        }
+
+        if ($response->status() === 410) {
+            throw new CalendarSyncTokenExpired('google calendar sync token expired');
         }
 
         $reason = (string) $response->json('error.errors.0.reason', $response->json('error.status', 'unknown'));

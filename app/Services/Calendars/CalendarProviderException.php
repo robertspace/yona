@@ -6,7 +6,7 @@ use RuntimeException;
 use Throwable;
 
 /** Lỗi khi gọi nhà cung cấp lịch; `revoked` = quyền đã mất, người dùng phải kết nối lại. */
-final class CalendarProviderException extends RuntimeException
+class CalendarProviderException extends RuntimeException
 {
     public function __construct(string $message, public readonly bool $revoked = false, ?Throwable $previous = null)
     {

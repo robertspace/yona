@@ -2,6 +2,7 @@
 
 namespace App\Services\Calendars;
 
+use App\Jobs\Calendars\SyncCalendarJob;
 use App\Models\Account;
 use App\Models\Calendar;
 use App\Models\CalendarAccount;
@@ -62,6 +63,7 @@ final class CalendarAccounts
         ])->save();
 
         $this->refreshCalendars($calendarAccount);
+        $calendarAccount->calendars()->where('is_visible', true)->pluck('id')->each(fn (int $calendarId) => SyncCalendarJob::dispatch($calendarId));
 
         return $calendarAccount;
     }
@@ -96,7 +98,10 @@ final class CalendarAccounts
             }
 
             $remoteIds = array_map(fn (RemoteCalendar $remote) => $remote->externalId, $remoteCalendars);
-            $calendarAccount->calendars()->whereNotIn('external_id', $remoteIds)->delete();
+            $calendarAccount->calendars()->whereNotIn('external_id', $remoteIds)->get()->each(function (Calendar $calendar) {
+                $this->watches()->stop($calendar);
+                $calendar->delete();
+            });
         });
 
         $calendarAccount->unsetRelation('calendars');
@@ -105,13 +110,21 @@ final class CalendarAccounts
     /** @param  array{is_visible?: bool, color?: string}  $attributes */
     public function updateCalendar(Calendar $calendar, array $attributes): Calendar
     {
-        $calendar->fill(array_intersect_key($attributes, array_flip(['is_visible', 'color'])))->save();
+        $calendar->fill(array_intersect_key($attributes, array_flip(['is_visible', 'color'])));
+        $visibilityChanged = $calendar->isDirty('is_visible');
+        $calendar->save();
+
+        // Lịch vừa bật thì đọc thay đổi trong lúc tắt; vừa tắt thì thôi nghe báo thay đổi.
+        if ($visibilityChanged) {
+            $calendar->is_visible ? SyncCalendarJob::dispatch($calendar->id) : $this->watches()->stop($calendar);
+        }
 
         return $calendar;
     }
 
     public function disconnect(CalendarAccount $calendarAccount): void
     {
+        $calendarAccount->calendars()->get()->each(fn (Calendar $calendar) => $this->watches()->stop($calendar));
         CalendarProviders::forAccount($calendarAccount)?->disconnect($calendarAccount);
         $calendarAccount->delete();
     }
@@ -143,5 +156,11 @@ final class CalendarAccounts
 
             throw $exception;
         }
+    }
+
+    // Lấy lúc dùng: CalendarWatches cũng cần CalendarAccounts, tiêm qua constructor sẽ thành vòng.
+    private function watches(): CalendarWatches
+    {
+        return app(CalendarWatches::class);
     }
 }

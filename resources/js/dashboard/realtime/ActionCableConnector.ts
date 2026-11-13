@@ -38,6 +38,7 @@ export const REALTIME_EVENTS = [
     'voice_room.updated',
     'direct_call.updated',
     'group_call.updated',
+    'calendar_events.changed',
 ] as const;
 
 export type RealtimeEventName = (typeof REALTIME_EVENTS)[number];
@@ -84,6 +85,7 @@ class ActionCableConnector extends BaseActionCableConnector {
             'voice_room.updated': this.forward('voice_room.updated'),
             'direct_call.updated': this.forward('direct_call.updated'),
             'group_call.updated': this.forward('group_call.updated'),
+            'calendar_events.changed': this.forward('calendar_events.changed'),
         };
     }
 

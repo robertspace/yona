@@ -2,6 +2,7 @@
 
 use App\Jobs\Account\ConversationsResolutionSchedulerJob;
 use App\Jobs\AutomationRules\TriggerPendingExecutionsJob;
+use App\Jobs\Calendars\PollCalendarsJob;
 use App\Jobs\Calls\ReconcileCallsJob;
 use App\Jobs\Conversations\ReopenSnoozedConversationsJob;
 use App\Jobs\Conversations\SweepOutboundOrderJob;
@@ -28,6 +29,8 @@ Artisan::command('inspire', function () {
 // một cron duy nhất rải mọi job định kỳ ở dưới.
 Schedule::job(new ReopenSnoozedConversationsJob)->cron('*/5 * * * *');
 Schedule::job(new RemindDueNotesJob)->everyMinute()->withoutOverlapping();
+// Lịch đã nối: quét bù mỗi 15 phút (local không nhận được webhook nên chỉ chạy đường này).
+Schedule::job(new PollCalendarsJob)->everyFifteenMinutes()->withoutOverlapping();
 Schedule::job(new ReopenSnoozedNotificationsJob)->cron('*/5 * * * *');
 // config/schedule.yml gốc: remove_old_notification_job cron '30 22 * * *'.
 Schedule::job(new RemoveOldNotificationJob)->cron('30 22 * * *');
