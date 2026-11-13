@@ -2689,7 +2689,12 @@ const messages: Record<string, unknown> = {
         "RSVP_QUESTION": "Bạn có tham gia?",
         "RSVP_YES": "Có",
         "RSVP_MAYBE": "Có thể",
-        "RSVP_NO": "Không"
+        "RSVP_NO": "Không",
+        "SEARCH": "Tìm trong lịch",
+        "SEARCH_PLACEHOLDER": "Tìm ghi chú, sự kiện, địa điểm…",
+        "CLOSE_SEARCH": "Đóng tìm kiếm",
+        "SEARCHING": "Đang tìm…",
+        "SEARCH_EMPTY": "Không có mục nào khớp \"{text}\""
     },
     "CALLS": {
         "QUALITY": {

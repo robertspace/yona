@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin\Operations;
 
+use App\Support\Database\LikePattern;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -253,6 +254,6 @@ final class DataBrowser
 
     public static function escapeLike(string $value): string
     {
-        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+        return LikePattern::escape($value);
     }
 }

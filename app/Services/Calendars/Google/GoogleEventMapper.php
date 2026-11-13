@@ -24,8 +24,11 @@ final class GoogleEventMapper
         return ($item['status'] ?? '') === 'cancelled' || in_array($item['eventType'] ?? 'default', self::IGNORED_TYPES, true);
     }
 
-    /** @param  array<string, mixed>  $item */
-    public function toRemoteEvent(array $item, Calendar $calendar): RemoteEvent
+    /**
+     * @param  array<string, mixed>  $item
+     * @param  list<int>  $defaultReminders  số phút nhắc mặc định của lịch, dùng khi sự kiện nhắc theo mặc định
+     */
+    public function toRemoteEvent(array $item, Calendar $calendar, array $defaultReminders = []): RemoteEvent
     {
         $timezone = $item['start']['timeZone'] ?? $calendar->timezone ?? (string) config('app.timezone');
         $allDay = isset($item['start']['date']);
@@ -57,10 +60,9 @@ final class GoogleEventMapper
             organizerEmail: $item['organizer']['email'] ?? null,
             attendees: $attendees,
             selfResponse: $self['response'] ?? null,
-            reminders: [
-                'use_default' => (bool) ($item['reminders']['useDefault'] ?? true),
-                'minutes' => array_values(array_map(fn (array $override) => (int) $override['minutes'], $item['reminders']['overrides'] ?? [])),
-            ],
+            reminders: ($item['reminders']['useDefault'] ?? true)
+                ? ['use_default' => true, 'minutes' => $defaultReminders]
+                : ['use_default' => false, 'minutes' => array_values(array_map(fn (array $override) => (int) $override['minutes'], $item['reminders']['overrides'] ?? []))],
             busy: ($item['transparency'] ?? 'opaque') !== 'transparent',
             updatedAt: isset($item['updated']) ? CarbonImmutable::parse($item['updated']) : null,
         );

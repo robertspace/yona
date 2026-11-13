@@ -10,7 +10,7 @@ use App\Jobs\Notification\PushNotificationJob;
 use App\Jobs\Notification\RemoveDuplicateNotificationJob;
 use App\Messaging\MessagePreview;
 use App\Models\Concerns\SharesRequestModels;
-use App\Services\Notebook\NoteLinks;
+use App\Models\Contracts\CalendarReminderSubject;
 use App\Support\Notifications\DoNotDisturb;
 use App\Support\RealtimePayload;
 use Database\Factories\NotificationFactory;
@@ -184,11 +184,12 @@ class Notification extends Model
         return $actor instanceof Conversation ? $actor : null;
     }
 
-    public function note(): ?Note
+    // Mục lịch (ghi chú hay sự kiện lịch ngoài) của thông báo "Lịch: tới hạn".
+    public function reminderSubject(): ?CalendarReminderSubject
     {
         $actor = $this->primaryActor;
 
-        return $actor instanceof Note ? $actor : null;
+        return $actor instanceof CalendarReminderSubject ? $actor : null;
     }
 
     /**
@@ -199,8 +200,8 @@ class Notification extends Model
      */
     public function pushDestination(): ?array
     {
-        if ($note = $this->note()) {
-            return ['tag' => "note_{$note->id}", 'url' => app(NoteLinks::class)->openUrl($note)];
+        if ($subject = $this->reminderSubject()) {
+            return ['tag' => "{$this->primary_actor_type}_{$this->primary_actor_id}", 'url' => $subject->reminderUrl()];
         }
 
         $conversation = $this->conversation();
@@ -239,7 +240,7 @@ class Notification extends Model
             ...$payload,
             'primary_actor' => match (true) {
                 $primaryActor instanceof Friendship => RealtimePayload::notificationFriendshipActor($primaryActor, $this->friendshipCounterpart()),
-                $primaryActor instanceof Note => RealtimePayload::notificationNoteActor($primaryActor),
+                $primaryActor instanceof CalendarReminderSubject => $primaryActor->reminderPayload(),
                 default => RealtimePayload::notificationPrimaryActor($primaryActor),
             },
             // TODO gốc: "Rename push_message_title to push_message_body" — hai khóa
@@ -353,7 +354,7 @@ class Notification extends Model
     public function pushMessagePreview(): string
     {
         if ($this->isNoteDue()) {
-            return (string) $this->note()?->content;
+            return (string) $this->reminderSubject()?->reminderText();
         }
 
         if ($this->isFriendshipType()) {

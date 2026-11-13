@@ -9,6 +9,8 @@ import { t } from '../../i18n';
 import { announceNotesChanged, deleteNote, updateNote } from './api';
 import type { NotebookNote } from './api';
 import type { CalendarEvent } from './calendarAccountsApi';
+import type { CalendarEntry } from './calendarEntry';
+import type { DragDelta } from './useEntryDrag';
 import { WRAPPING_TEXT } from './EntryChip';
 import { DoneMark } from './DoneMark';
 import NoteAttachmentList, { fileItemOf } from './NoteAttachmentList';
@@ -22,6 +24,8 @@ export interface NotebookActions {
     editNote: (note: NotebookNote) => void;
     openSource: (note: NotebookNote) => void;
     editEvent: (event: CalendarEvent) => void;
+    // Lưu một lần kéo-thả; false = không lưu (huỷ, lỗi), mục về chỗ cũ.
+    moveEntry: (entry: CalendarEntry, delta: DragDelta) => Promise<boolean>;
 }
 
 const NotebookActionsContext = createContext<NotebookActions | null>(null);

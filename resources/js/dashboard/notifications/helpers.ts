@@ -1,6 +1,6 @@
 import { accountScopedUrl, conversationUrl } from 'dashboard/helper/URLHelper';
 import { withFocusMessage } from 'dashboard/conversation/chatlist/listSearch';
-import { notebookUrl } from 'dashboard/notebook/notebookCalendar';
+import { dayKey, notebookUrl } from 'dashboard/notebook/notebookCalendar';
 import type { NoteNotificationActor, NotificationRecord } from './types';
 
 // Port từ store/modules/notifications/helpers.js + routes/dashboard/inbox/helpers/InboxViewHelpers.js.
@@ -28,16 +28,21 @@ export const NOTIFICATION_TYPES_MAPPING: Record<string, [string, string]> = {
 
 const CONVERSATION_ACTOR_TYPE = 'Conversation';
 const FRIENDSHIP_ACTOR_TYPE = 'Friendship';
-const NOTE_ACTOR_TYPE = 'Note';
+// Mục lịch được nhắc giờ: ghi chú Yona hoặc sự kiện của lịch đã nối.
+const CALENDAR_REMINDER_ACTOR_TYPES = ['Note', 'CalendarEvent'];
 
 // Thông báo về một hội thoại mở trong khung chat; loại khác (kết bạn, ghi chú) mở trang của nó.
 export const isConversationNotification = (notification: NotificationRecord) => notification.primary_actor_type === CONVERSATION_ACTOR_TYPE;
 
-export const isNoteNotification = (notification: NotificationRecord) => notification.primary_actor_type === NOTE_ACTOR_TYPE;
+export const isNoteNotification = (notification: NotificationRecord) => CALENDAR_REMINDER_ACTOR_TYPES.includes(notification.primary_actor_type);
 
-// Ghi chú tới hạn mở tin gốc; ghi chú tự viết (hoặc tin gốc đã mất) mở sổ tay.
+// Ghi chú tới hạn mở tin gốc; ghi chú tự viết, sự kiện lịch ngoài (hoặc tin gốc đã mất) mở trang Lịch ở ngày đó.
 function noteTargetUrl(accountId: number, actor: NoteNotificationActor | null): string {
-    if (!actor?.conversation_id) return notebookUrl(accountId);
+    if (!actor?.conversation_id) {
+        const at = actor?.starts_at ?? actor?.due_at;
+
+        return at ? `${notebookUrl(accountId)}?view=day&date=${dayKey(new Date(at))}` : notebookUrl(accountId);
+    }
     const path = conversationUrl({ accountId, id: actor.conversation_id });
 
     return actor.message_id ? withFocusMessage(path, actor.message_id) : path;

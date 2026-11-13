@@ -15,10 +15,11 @@ export type NotificationType =
     | 'conversation_reminder'
     | 'note_due';
 
-// primary_actor của thông báo ghi chú tới hạn (primary_actor_type 'Note').
+// primary_actor của thông báo "Lịch: tới hạn" (primary_actor_type 'Note' hoặc 'CalendarEvent').
 export interface NoteNotificationActor {
     id: number;
     content: string;
+    starts_at?: string | null;
     due_at: string | null;
     all_day: boolean;
     conversation_id: number | null;

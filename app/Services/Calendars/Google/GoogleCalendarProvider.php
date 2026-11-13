@@ -144,6 +144,8 @@ final class GoogleCalendarProvider implements CalendarProvider
         // Mỗi lần lặp của sự kiện lặp là một sự kiện riêng; mốc đồng bộ không đi cùng timeMin.
         $query = ['singleEvents' => 'true', 'maxResults' => self::EVENTS_PAGE_SIZE];
         $query += $syncToken !== null ? ['syncToken' => $syncToken] : ['timeMin' => $since->toRfc3339String()];
+        // Sự kiện "nhắc theo mặc định của lịch" mang luôn số phút mặc định để Yona tự nhắc được.
+        $defaultReminders = $this->defaultReminderMinutes($calendarAccount, $calendar);
 
         do {
             $page = $this->api->get($calendarAccount, $path, array_filter([...$query, 'pageToken' => $pageToken]));
@@ -152,7 +154,7 @@ final class GoogleCalendarProvider implements CalendarProvider
                 if ($this->mapper->isRemoved($item)) {
                     $removedIds[] = (string) $item['id'];
                 } else {
-                    $events[] = $this->mapper->toRemoteEvent($item, $calendar);
+                    $events[] = $this->mapper->toRemoteEvent($item, $calendar, $defaultReminders);
                 }
             }
 
@@ -258,6 +260,14 @@ final class GoogleCalendarProvider implements CalendarProvider
         $updated = $this->api->patch($calendarAccount, $this->eventPath($calendar, $externalId), ['attendees' => $attendees], ['sendUpdates' => 'all']);
 
         return $this->mapper->toRemoteEvent($updated, $calendar);
+    }
+
+    /** @return list<int> */
+    private function defaultReminderMinutes(CalendarAccount $calendarAccount, Calendar $calendar): array
+    {
+        $entry = $this->api->get($calendarAccount, '/users/me/calendarList/'.rawurlencode($calendar->external_id));
+
+        return array_values(array_map(fn (array $reminder) => (int) $reminder['minutes'], $entry['defaultReminders'] ?? []));
     }
 
     private function eventsPath(Calendar $calendar): string

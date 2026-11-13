@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use App\Models\Concerns\ReferencesPartitionedMessage;
+use App\Models\Contracts\CalendarReminderSubject;
+use App\Services\Notebook\NoteLinks;
+use App\Support\RealtimePayload;
 use Database\Factories\NoteFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * Một dòng trong sổ tay của người dùng: tự viết, hoặc lưu từ một tin (giữ đường về tin gốc).
  * Có hẹn thì lên lịch; ghim thì hiện ở đầu hội thoại chứa tin.
  */
-class Note extends Model
+class Note extends Model implements CalendarReminderSubject
 {
     /** @use HasFactory<NoteFactory> */
     use HasFactory;
@@ -89,5 +92,20 @@ class Note extends Model
     public function scopeLatestFirst(Builder $query): Builder
     {
         return $query->orderByDesc('created_at');
+    }
+
+    public function reminderText(): string
+    {
+        return $this->content;
+    }
+
+    public function reminderUrl(): string
+    {
+        return app(NoteLinks::class)->openUrl($this);
+    }
+
+    public function reminderPayload(): array
+    {
+        return RealtimePayload::notificationNoteActor($this);
     }
 }

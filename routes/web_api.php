@@ -14,6 +14,7 @@ use App\Http\Controllers\WebApi\BulkActionsController;
 use App\Http\Controllers\WebApi\CalendarAccountsController;
 use App\Http\Controllers\WebApi\CalendarEventsController;
 use App\Http\Controllers\WebApi\CalendarsController;
+use App\Http\Controllers\WebApi\CalendarSearchController;
 use App\Http\Controllers\WebApi\CallbacksController;
 use App\Http\Controllers\WebApi\CampaignsController;
 use App\Http\Controllers\WebApi\CannedResponsesController;
@@ -250,6 +251,7 @@ Route::middleware(['auth.api_token', 'auth', 'account.scope'])
         Route::delete('/calendar_accounts/{calendarAccountId}', [CalendarAccountsController::class, 'destroy'])->whereNumber('calendarAccountId');
         Route::patch('/calendars/{calendarId}', [CalendarsController::class, 'update'])->whereNumber('calendarId');
         Route::get('/calendar_events', [CalendarEventsController::class, 'index']);
+        Route::get('/calendar_search', CalendarSearchController::class);
         Route::post('/calendar_events', [CalendarEventsController::class, 'store']);
         Route::get('/calendar_events/{eventId}', [CalendarEventsController::class, 'show'])->whereNumber('eventId');
         Route::patch('/calendar_events/{eventId}', [CalendarEventsController::class, 'update'])->whereNumber('eventId');

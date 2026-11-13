@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { setHours, startOfDay } from 'date-fns';
 
 import { formatInLocale } from 'shared/helpers/timeHelper';
 import { t } from '../../i18n';
 import type { CalendarEntry } from './calendarEntry';
 import EntryChip from './EntryChip';
+import DraggableDayChip from './DraggableDayChip';
+import { useNotebookActions } from './NotePreview';
+import useEntryDrag from './useEntryDrag';
+import { isDraggable, isResizable } from './useEntryMover';
 import { dayKey, isToday, lunarDayLabel, entryStart, spansDays, weekdayLabel } from './notebookCalendar';
 
 const HOURS_IN_DAY = 24;
@@ -43,6 +48,49 @@ function placeTimedEntries(entries: CalendarEntry[]): Array<{ entry: CalendarEnt
     });
 
     return [...bySlot.values()].flatMap(slotEntries => slotEntries.map((entry, column) => ({ entry, column, columns: slotEntries.length })));
+}
+
+const SNAP_MINUTES = 15;
+const snapMinutes = (pixels: number) => Math.round(((pixels / HOUR_HEIGHT_PX) * 60) / SNAP_MINUTES) * SNAP_MINUTES;
+
+// Khối một mục trong lưới giờ: kéo thân để dời giờ (và sang ngày khác ở kiểu Tuần), kéo mép dưới để đổi thời lượng.
+function TimedEntryBlock({ entry, style, dayIndex, dayCount }: { entry: CalendarEntry; style: CSSProperties; dayIndex: number; dayCount: number }) {
+    const { moveEntry } = useNotebookActions();
+    const blockRef = useRef<HTMLDivElement>(null);
+    const columnWidth = () => blockRef.current?.parentElement?.getBoundingClientRect().width ?? 1;
+    const { delta, dragging, bodyHandlers, resizeHandlers } = useEntryDrag({
+        enabled: isDraggable(entry),
+        version: `${entry.starts_at}|${entry.due_at}`,
+        resolve: (from, to, resize) => ({
+            days: resize ? 0 : Math.min(dayCount - 1 - dayIndex, Math.max(-dayIndex, Math.round((to.x - from.x) / columnWidth()))),
+            minutes: snapMinutes(to.y - from.y),
+        }),
+        onDrop: dropped => moveEntry(entry, dropped),
+    });
+    const shiftY = delta && !delta.resize ? (delta.minutes / 60) * HOUR_HEIGHT_PX : 0;
+    const growY = delta?.resize ? (delta.minutes / 60) * HOUR_HEIGHT_PX : 0;
+
+    return (
+        <div
+            ref={blockRef}
+            className={`absolute flex py-px ps-0.5 pe-1.5 ${dragging || delta ? 'z-30 opacity-90' : 'z-[5] hover:z-20'} ${isDraggable(entry) ? 'touch-manipulation' : ''}`}
+            style={{
+                ...style,
+                minHeight: Number(style.minHeight ?? 0) + growY,
+                transform: delta && !delta.resize ? `translate(${delta.days * columnWidth()}px, ${shiftY}px)` : undefined,
+            }}
+            {...bodyHandlers}
+        >
+            <EntryChip entry={entry} filled />
+            {isResizable(entry) ? (
+                <span
+                    aria-hidden
+                    className="absolute inset-x-1 bottom-0 h-1.5 cursor-ns-resize max-md:hidden"
+                    {...resizeHandlers}
+                />
+            ) : null}
+        </div>
+    );
 }
 
 function NowLine() {
@@ -136,13 +184,14 @@ export default function NotebookTimeGrid({
                 {days.map(day => (
                     <div
                         key={dayKey(day)}
+                        data-day-cell
                         className="flex min-h-8 min-w-0 cursor-pointer flex-col gap-0.5 border-s border-n-weak p-0.5 pe-2 hover:bg-n-surface-hover"
                         onClick={() => onCreateAt(startOfDay(day), true)}
                     >
                         {(byDay.get(dayKey(day)) ?? [])
                             .filter(isWholeDay)
                             .map(entry => (
-                                <EntryChip key={entry.key} entry={entry} />
+                                <DraggableDayChip key={entry.key} entry={entry} />
                             ))}
                     </div>
                 ))}
@@ -161,7 +210,7 @@ export default function NotebookTimeGrid({
                             </span>
                         ))}
                     </div>
-                    {days.map(day => (
+                    {days.map((day, dayIndex) => (
                         <div key={dayKey(day)} data-today={isToday(day) ? '' : undefined} className="relative border-s border-n-weak">
                             {hours.map(hour => (
                                 <button
@@ -174,17 +223,13 @@ export default function NotebookTimeGrid({
                                 />
                             ))}
                             {placeTimedEntries((byDay.get(dayKey(day)) ?? []).filter(entry => !isWholeDay(entry))).map(({ entry, column, columns: count }) => (
-                                <div
+                                <TimedEntryBlock
                                     key={entry.key}
-                                    className="absolute z-[5] flex py-px ps-0.5 pe-1.5 hover:z-20"
-                                    style={{
-                                        ...blockOf(entry),
-                                        left: `${(column / count) * 100}%`,
-                                        width: `${100 / count}%`,
-                                    }}
-                                >
-                                    <EntryChip entry={entry} filled />
-                                </div>
+                                    entry={entry}
+                                    style={{ ...blockOf(entry), left: `${(column / count) * 100}%`, width: `${100 / count}%` }}
+                                    dayIndex={dayIndex}
+                                    dayCount={days.length}
+                                />
                             ))}
                             {isToday(day) ? <NowLine /> : null}
                         </div>

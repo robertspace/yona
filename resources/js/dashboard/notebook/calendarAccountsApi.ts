@@ -1,4 +1,5 @@
 import { ApiError, deleteJson, getJson, patchJson, postJson } from 'dashboard/helper/apiClient';
+import type { NotebookNote } from './api';
 
 export interface ConnectedCalendar {
     id: number;
@@ -160,4 +161,10 @@ export function onCalendarEventsChanged(listener: () => void): () => void {
     window.addEventListener(EVENTS_CHANGED, listener);
 
     return () => window.removeEventListener(EVENTS_CHANGED, listener);
+}
+
+export async function searchCalendar(accountId: number, text: string): Promise<{ notes: NotebookNote[]; events: CalendarEvent[] }> {
+    const query = new URLSearchParams({ q: text });
+
+    return getJson<{ notes: NotebookNote[]; events: CalendarEvent[] }>(`/api/v1/accounts/${accountId}/calendar_search?${query.toString()}`);
 }

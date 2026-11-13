@@ -3,7 +3,7 @@ import { isSameDay } from 'date-fns';
 
 import { t } from '../../i18n';
 import type { CalendarEntry } from './calendarEntry';
-import EntryChip from './EntryChip';
+import DraggableDayChip from './DraggableDayChip';
 import { dayKey, isInMonth, isToday, lunarDayLabel, monthGrid, weekdayLabel } from './notebookCalendar';
 
 const VISIBLE_NOTES_PER_DAY = 3;
@@ -51,6 +51,7 @@ export default function NotebookMonth({
                     return (
                         <div
                             key={dayKey(day)}
+                            data-day-cell
                             className={[
                                 'flex min-w-0 flex-col items-center gap-0.5 md:min-h-28 md:cursor-pointer md:items-stretch md:p-1 md:hover:bg-n-surface-hover',
                                 index % 7 !== 6 ? 'md:border-e md:border-n-weak' : '',
@@ -94,7 +95,7 @@ export default function NotebookMonth({
                             </button>
                             <div className="flex min-w-0 flex-col gap-0.5 max-md:hidden">
                                 {entries.slice(0, VISIBLE_NOTES_PER_DAY).map(entry => (
-                                    <EntryChip key={entry.key} entry={entry} />
+                                    <DraggableDayChip key={entry.key} entry={entry} wrapsWeeks />
                                 ))}
                                 {hidden > 0 ? <span className="px-1.5 text-xs text-n-slate-11">{t('NOTEBOOK.MORE', { count: hidden })}</span> : null}
                             </div>

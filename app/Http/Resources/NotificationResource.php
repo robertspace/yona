@@ -2,10 +2,10 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Contracts\CalendarReminderSubject;
 use App\Models\Conversation;
 use App\Models\Friendship;
 use App\Models\Message;
-use App\Models\Note;
 use App\Models\Notification;
 use App\Support\RealtimePayload;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -80,7 +80,7 @@ class NotificationResource extends JsonResource
             'primary_actor_id' => $notification->primary_actor_id,
             'primary_actor' => match (true) {
                 $primaryActor instanceof Friendship => RealtimePayload::notificationFriendshipActor($primaryActor, $notification->friendshipCounterpart()),
-                $primaryActor instanceof Note => RealtimePayload::notificationNoteActor($primaryActor),
+                $primaryActor instanceof CalendarReminderSubject => $primaryActor->reminderPayload(),
                 $primaryActor === null => null,
                 default => ConversationResource::pushEventData($primaryActor),
             },

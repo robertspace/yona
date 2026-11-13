@@ -91,4 +91,9 @@ return [
     'RSVP_YES' => 'Yes',
     'RSVP_MAYBE' => 'Maybe',
     'RSVP_NO' => 'No',
+    'SEARCH' => 'Search calendar',
+    'SEARCH_PLACEHOLDER' => 'Search notes, events, places…',
+    'CLOSE_SEARCH' => 'Close search',
+    'SEARCHING' => 'Searching…',
+    'SEARCH_EMPTY' => 'Nothing matches "{text}"',
 ];

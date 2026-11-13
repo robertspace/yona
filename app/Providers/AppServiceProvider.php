@@ -13,6 +13,7 @@ use App\Messaging\Delivery\DeliveryPlanner;
 use App\Messaging\Structured\StructuredTypeRegistry;
 use App\Models\Account;
 use App\Models\AgentBot;
+use App\Models\CalendarEvent;
 use App\Models\Channel\Api;
 use App\Models\Channel\Email;
 use App\Models\Channel\FacebookPage;
@@ -166,6 +167,7 @@ class AppServiceProvider extends ServiceProvider
             'Conversation' => Conversation::class,
             'Friendship' => Friendship::class,
             'Note' => Note::class,
+            'CalendarEvent' => CalendarEvent::class,
             'AgentBot' => AgentBot::class,
             'Account' => Account::class,
             'PlatformApp' => PlatformApp::class,

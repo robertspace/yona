@@ -22,8 +22,12 @@ import NotebookAgenda from './NotebookAgenda';
 import NotebookMonth from './NotebookMonth';
 import NotebookGantt from './NotebookGantt';
 import NotebookTimeGrid from './NotebookTimeGrid';
-import { dayKey, entriesByDay, noteSourceUrl, readNotebookLocation, stepAnchor, viewTitle, visibleDays, writeNotebookLocation } from './notebookCalendar';
+import { dayKey, entriesByDay, entryStart, noteSourceUrl, readNotebookLocation, stepAnchor, viewTitle, visibleDays, writeNotebookLocation } from './notebookCalendar';
 import useCalendarEntries from './useCalendarEntries';
+import useEntryMover from './useEntryMover';
+import CalendarSearchResults from './CalendarSearchResults';
+import type { CalendarEntry } from './calendarEntry';
+import Input from 'dashboard/components-next/input/Input';
 import type { NotebookView } from './notebookCalendar';
 
 const STEP_LABELS: Record<NotebookView, [string, string]> = {
@@ -49,6 +53,9 @@ export default function NotebookIndex() {
     const [dialog, setDialog] = useState<CalendarDialog | null>(null);
     const [calendarListOpen, setCalendarListOpen] = useState(false);
     const calendarAccounts = useCalendarAccounts(accountId);
+    const { moveEntry, dialog: moveDialog } = useEntryMover(accountId);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searchText, setSearchText] = useState('');
     const entries = useCalendarEntries({
         accountId,
         view,
@@ -62,6 +69,21 @@ export default function NotebookIndex() {
     const byDay = useMemo(() => entriesByDay(entries.dated), [entries.dated]);
 
     const goTo = (day: Date) => setSelectedDay(startOfDay(day));
+    const closeSearch = () => {
+        setSearchOpen(false);
+        setSearchText('');
+    };
+    // Kết quả tìm mở đúng ngày của mục ở kiểu Ngày; ghi chú chưa có ngày thì mở hộp sửa.
+    const openSearchResult = (entry: CalendarEntry) => {
+        closeSearch();
+        if (!entry.due_at && entry.kind === 'note') {
+            openNote(entry.note);
+
+            return;
+        }
+        goTo(entryStart(entry));
+        setView('day');
+    };
     const openDay = (day: Date) => {
         goTo(day);
         setView('day');
@@ -85,7 +107,7 @@ export default function NotebookIndex() {
 
     // openNote và openSource chỉ dùng setter của state và accountId, nên chỉ cần dựng lại khi đổi account.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    const notebookActions = useMemo(() => ({ accountId, editNote: openNote, openSource, editEvent: openEvent }), [accountId]);
+    const notebookActions = useMemo(() => ({ accountId, editNote: openNote, openSource, editEvent: openEvent, moveEntry }), [accountId, moveEntry]);
 
     const viewOptions = [
         { value: 'month', label: t('NOTEBOOK.VIEW_MONTH') },
@@ -110,13 +132,31 @@ export default function NotebookIndex() {
                         <Button slate ghost icon="i-lucide-chevron-left" aria-label={t(previousLabel)} title={t(previousLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, -1))} />
                         <Button slate ghost icon="i-lucide-chevron-right" aria-label={t(nextLabel)} title={t(nextLabel)} onClick={() => goTo(stepAnchor(view, selectedDay, 1))} />
                         <h1 className="m-0 min-w-[13rem] flex-1 text-xl font-medium text-n-slate-12 max-md:min-w-0 max-md:text-lg">{viewTitle(view, selectedDay)}</h1>
+                        <Button slate ghost icon="i-lucide-search" aria-label={t('CALENDARS.SEARCH')} title={t('CALENDARS.SEARCH')} onClick={() => setSearchOpen(true)} />
                         <Button slate ghost icon="i-lucide-calendars" aria-label={t('CALENDARS.MANAGE')} title={t('CALENDARS.MANAGE')} className="lg:hidden" onClick={() => setCalendarListOpen(true)} />
                         <div className="max-md:order-last max-md:w-full">
                             <Segmented options={viewOptions} value={view} onChange={value => setView(value as NotebookView)} ariaLabel={t('NOTEBOOK.VIEW')} />
                         </div>
                     </header>
 
-                    {view === 'gantt' ? (
+                    {searchOpen ? (
+                        <div className="flex flex-none items-center gap-2 px-4 pb-3 md:px-6">
+                            <Input
+                                value={searchText}
+                                placeholder={t('CALENDARS.SEARCH_PLACEHOLDER')}
+                                aria-label={t('CALENDARS.SEARCH')}
+                                autoFocus
+                                className="flex-1"
+                                onChange={event => setSearchText(event.target.value)}
+                                onKeyDown={event => event.key === 'Escape' && closeSearch()}
+                            />
+                            <Button slate ghost icon="i-lucide-x" aria-label={t('CALENDARS.CLOSE_SEARCH')} title={t('CALENDARS.CLOSE_SEARCH')} onClick={closeSearch} />
+                        </div>
+                    ) : null}
+
+                    {searchOpen && searchText.trim() ? (
+                        <CalendarSearchResults accountId={accountId} text={searchText.trim()} calendars={calendarAccounts.calendars} onPick={openSearchResult} />
+                    ) : view === 'gantt' ? (
                         <NotebookGantt month={selectedDay} entries={entries.dated} />
                     ) : view === 'week' || view === 'day' ? (
                         <NotebookTimeGrid
@@ -156,6 +196,8 @@ export default function NotebookIndex() {
             <BottomSheet isOpen={calendarListOpen} title={t('CALENDARS.MANAGE')} onClose={() => setCalendarListOpen(false)} contentClassName="px-3 pb-4">
                 <CalendarList state={calendarAccounts} showsTitle={false} />
             </BottomSheet>
+
+            {moveDialog}
 
             {dialog?.type === 'note' ? (
                 <NoteDialog

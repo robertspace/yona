@@ -8,6 +8,7 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Note;
 use App\Models\User;
+use App\Support\Database\LikePattern;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -58,6 +59,21 @@ final class Notebook
             ->where('conversation_id', $conversation->id)
             ->whereNotNull('pinned_at')
             ->orderByDesc('pinned_at')
+            ->get();
+    }
+
+    /**
+     * Ghi chú có chứa chữ cần tìm, gần hôm nay nhất trước; ghi chú chưa có ngày xếp cuối.
+     *
+     * @return Collection<int, Note>
+     */
+    public function search(Account $account, User $user, string $text, int $limit): Collection
+    {
+        return $this->of($account, $user)
+            ->where('content', 'ilike', LikePattern::contains($text))
+            ->orderByRaw('due_at IS NULL')
+            ->orderByRaw('ABS(EXTRACT(EPOCH FROM (COALESCE(starts_at, due_at) - ?)))', [now()])
+            ->limit($limit)
             ->get();
     }
 
