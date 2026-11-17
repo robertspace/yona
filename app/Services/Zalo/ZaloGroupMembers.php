@@ -5,18 +5,16 @@ namespace App\Services\Zalo;
 use App\Models\Channel\Zalo;
 use App\Models\Conversation;
 use App\Services\Channels\ChannelGroupMembers;
-use Illuminate\Support\Facades\Cache;
+use App\Services\Channels\GroupDirectoryCache;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Danh bạ nhóm Zalo qua bridge (`GET /ui/group-members`). Chỉ cache kết quả thành
- * công: bridge lỗi thì lần mở sau hỏi lại, không giữ một danh sách rỗng suốt
- * mười phút.
+ * Danh bạ nhóm Zalo qua bridge (`GET /ui/group-members`). Cache và làm mới nền do
+ * GroupDirectoryCache; chỉ kết quả thành công mới được giữ, bridge lỗi không bao
+ * giờ thành danh sách rỗng được cache.
  */
 class ZaloGroupMembers implements ChannelGroupMembers
 {
-    private const CACHE_SECONDS = 600;
-
     public function __construct(private readonly ZaloBridgeClient $bridge) {}
 
     public function isGroup(Conversation $conversation): bool
@@ -42,22 +40,10 @@ class ZaloGroupMembers implements ChannelGroupMembers
             return [];
         }
 
-        $cacheKey = "zalo:group-members:{$channel->connectionId()}:{$groupId}";
-        $cached = Cache::get($cacheKey);
-
-        if (is_array($cached)) {
-            return $cached;
-        }
-
-        $members = $this->fetch($channel, (string) $groupId);
-
-        if ($members === null) {
-            return [];
-        }
-
-        Cache::put($cacheKey, $members, self::CACHE_SECONDS);
-
-        return $members;
+        return GroupDirectoryCache::remember(
+            "zalo:group-members:{$channel->connectionId()}:{$groupId}",
+            fn () => $this->fetch($channel, (string) $groupId),
+        );
     }
 
     /** @return list<array{external_id: string, name: string, avatar: string|null}>|null */

@@ -5,17 +5,15 @@ namespace App\Services\MessengerPersonal;
 use App\Models\Channel\MessengerPersonal;
 use App\Models\Conversation;
 use App\Services\Channels\ChannelGroupMembers;
-use Illuminate\Support\Facades\Cache;
+use App\Services\Channels\GroupDirectoryCache;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Danh bạ nhóm Messenger qua sidecar (`GET /chats/members`). Chỉ cache kết quả thành
- * công: sidecar lỗi thì lần mở sau hỏi lại, không giữ một danh sách rỗng.
+ * Danh bạ nhóm Messenger qua sidecar (`GET /chats/members`). Cache và làm mới nền do
+ * GroupDirectoryCache; chỉ kết quả thành công mới được giữ.
  */
 class GroupMembers implements ChannelGroupMembers
 {
-    private const CACHE_SECONDS = 300;
-
     public function __construct(private readonly BridgeClient $bridge) {}
 
     public function isGroup(Conversation $conversation): bool
@@ -39,22 +37,10 @@ class GroupMembers implements ChannelGroupMembers
             return [];
         }
 
-        $cacheKey = "messenger-personal:group-members:{$channel->connectionId()}:{$chat->id}";
-        $cached = Cache::get($cacheKey);
-
-        if (is_array($cached)) {
-            return $cached;
-        }
-
-        $members = $this->fetch($channel, $chat);
-
-        if ($members === null) {
-            return [];
-        }
-
-        Cache::put($cacheKey, $members, self::CACHE_SECONDS);
-
-        return $members;
+        return GroupDirectoryCache::remember(
+            "messenger-personal:group-members:{$channel->connectionId()}:{$chat->id}",
+            fn () => $this->fetch($channel, $chat),
+        );
     }
 
     /** @return list<array{external_id: string, name: string, avatar: string|null}>|null */
