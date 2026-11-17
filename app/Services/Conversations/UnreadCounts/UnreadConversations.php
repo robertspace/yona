@@ -41,6 +41,11 @@ final class UnreadConversations
         return DB::table('conversations')
             ->where('conversations.account_id', $account->id)
             ->whereIn('conversations.inbox_id', $user->assignedInboxes($account, $accountUser)->select('inboxes.id'))
+            // Tin mới luôn đẩy last_activity_at của hội thoại (và của dòng thành viên luồng dùng chung) lên bằng giờ tin,
+            // nên hội thoại chưa có hoạt động nào sau mốc đã xem thì không thể có tin chưa đọc: loại sớm để khỏi đếm tin từng hội thoại.
+            ->where(fn (QueryBuilder $query) => $query
+                ->whereNull('conversations.agent_last_seen_at')
+                ->orWhereColumn('conversations.last_activity_at', '>', 'conversations.agent_last_seen_at'))
             ->whereRaw(Conversation::unreadMessagesCountSql().' > 0');
     }
 }
