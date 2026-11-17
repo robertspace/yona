@@ -91,9 +91,10 @@ const FLEX_ORIENTATION_MAP: Record<string, string> = {
     [ORIENTATION.CENTER]: 'justify-center',
 };
 
-// Điện thoại bỏ cột avatar người gửi (cột về 0, không khoảng cách) để bong bóng rộng hơn.
+// Điện thoại bỏ avatar của chính tài khoản (tin bên phải: cột về 0, không khoảng cách) để bong bóng rộng hơn;
+// avatar người khác bên trái giữ nguyên.
 const GRID_CLASS_MAP: Record<string, string> = {
-    [ORIENTATION.LEFT]: 'grid grid-cols-[32px_1fr] max-md:grid-cols-[0_1fr] max-md:gap-x-0',
+    [ORIENTATION.LEFT]: 'grid grid-cols-[32px_1fr]',
     [ORIENTATION.RIGHT]: 'grid grid-cols-[1fr_32px] max-md:grid-cols-[1fr_0] max-md:gap-x-0',
 };
 
@@ -333,7 +334,7 @@ export default function Message({
                         {!shouldGroupWithNext && shouldShowAvatar && (
                             <div
                                 title={senderIdentity.tooltip}
-                                className={`[grid-area:avatar] flex max-md:hidden ${isEmailVariant ? 'items-start pt-3' : 'items-end'}`}
+                                className={`[grid-area:avatar] flex ${orientation === ORIENTATION.RIGHT ? 'max-md:hidden' : ''} ${isEmailVariant ? 'items-start pt-3' : 'items-end'}`}
                             >
                                 <Avatar
                                     name={senderIdentity.name}
