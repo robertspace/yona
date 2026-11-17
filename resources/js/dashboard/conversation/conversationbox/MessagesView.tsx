@@ -292,7 +292,7 @@ export default function MessagesView() {
                     </li>
                 }
             />
-            <div className="flex relative flex-col bg-n-surface-canvas group-data-[wallpaper]/messages-view:bg-transparent pb-[env(safe-area-inset-bottom)]">
+            <div className="flex relative flex-col bg-n-surface-canvas group-data-[wallpaper]/messages-view:bg-transparent pb-[max(0px,calc(env(safe-area-inset-bottom)-0.75rem))]">
                 {scrollToLatest.isAwayFromLatest ? (
                     <ScrollToLatestButton unseenCount={scrollToLatest.unseenCount} onClick={scrollToLatest.jump} />
                 ) : null}
