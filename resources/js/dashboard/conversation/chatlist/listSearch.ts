@@ -7,6 +7,13 @@ import type { Conversation, ConversationMessage } from '../types';
 // mở hội thoại hay chia sẻ liên kết vẫn giữ đúng danh sách đang lọc.
 export const LIST_SEARCH_PARAM = 'q';
 
+// Từ khoá một chữ cái khớp hàng chục nghìn tin, máy chủ không có index nào giúp được: chưa gọi tìm.
+export const LIST_SEARCH_MIN_LENGTH = 2;
+
+export function isListSearchTooShort(query: string): boolean {
+    return query !== '' && Array.from(query).length < LIST_SEARCH_MIN_LENGTH;
+}
+
 export function readListSearchQuery(search: string): string {
     return (new URLSearchParams(search).get(LIST_SEARCH_PARAM) ?? '').trim();
 }

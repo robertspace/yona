@@ -132,16 +132,17 @@ export interface ConversationListSearchResponse {
 // xem — `params` như danh sách thường, có `filterPayload` thì phạm vi là bộ lọc nâng cao.
 export function searchConversationList(
     params: FetchConversationsParams & { searchQuery: string; filterPayload?: ConversationFilterPayload[] },
+    signal?: AbortSignal,
 ): Promise<ConversationListSearchResponse> {
     const base = `/api/v1/accounts/${params.accountId}/conversations`;
 
     if (params.filterPayload) {
         const query = new URLSearchParams({ q: params.searchQuery, page: String(params.page ?? 1) });
 
-        return postJson(`${base}/filter/search?${query}`, { payload: params.filterPayload });
+        return postJson(`${base}/filter/search?${query}`, { payload: params.filterPayload }, { signal });
     }
 
-    return getJson(`${base}/search?${buildConversationQuery(params)}`);
+    return getJson(`${base}/search?${buildConversationQuery(params)}`, { signal });
 }
 
 export function fetchConversationMeta(

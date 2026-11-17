@@ -341,7 +341,7 @@ export default function ChatList({
                 ) : null}
                 {isSearching && !listSearch.loading && !listSearch.contacts.length && !listSearch.conversations.length ? (
                     <p className="px-4 py-6 mb-0 text-sm text-center break-words text-n-slate-11">
-                        {t('CHAT_LIST.SEARCH.NO_RESULTS', { query: searchQuery })}
+                        {listSearch.tooShort ? t('CHAT_LIST.SEARCH.TOO_SHORT') : t('CHAT_LIST.SEARCH.NO_RESULTS', { query: searchQuery })}
                     </p>
                 ) : null}
                 {!isSearching && focusedList === null && !listLoading && !conversations.length ? (

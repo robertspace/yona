@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Symfony\Component\HttpFoundation\Response;
 
+use function Illuminate\Support\defer;
+
 // Script và sự kiện analytics đi qua chính domain của app (first-party).
 class AnalyticsProxyController extends Controller
 {
@@ -19,6 +21,9 @@ class AnalyticsProxyController extends Controller
     private const UPSTREAM_DOWN_LOG_KEY = 'analytics-proxy-upstream-log';
 
     private const UPSTREAM_DOWN_LOG_DECAY_SECONDS = 300;
+
+    // Plausible loại sự kiện (thường do IP khách sai) thì cũng chỉ ghi một lần mỗi 5 phút.
+    private const EVENT_DROPPED_LOG_KEY = 'analytics-proxy-event-dropped-log';
 
     public function __construct(private readonly PlausibleProxy $analytics) {}
 
@@ -46,8 +51,25 @@ class AnalyticsProxyController extends Controller
             return response('', Response::HTTP_REQUEST_ENTITY_TOO_LARGE, ['Cache-Control' => 'no-store']);
         }
 
+        // Trình duyệt không đọc kết quả sự kiện: trả ngay, chuyển tiếp sau khi phản hồi đã gửi để pageview không chờ máy chủ analytics.
+        defer(fn () => $this->forwardEvent($request));
+
+        return response('', Response::HTTP_ACCEPTED, ['Cache-Control' => 'no-store']);
+    }
+
+    private function forwardEvent(Request $request): void
+    {
         try {
             $upstream = $this->analytics->forwardEvent($request);
+
+            if ($upstream->header(PlausibleProxy::DROPPED_HEADER) !== '') {
+                RateLimiter::attempt(
+                    self::EVENT_DROPPED_LOG_KEY,
+                    1,
+                    fn () => Log::warning('Plausible nhận nhưng loại sự kiện analytics (kiểm PLAUSIBLE_CLIENT_IP_HEADER)', ['status' => $upstream->status()]),
+                    self::UPSTREAM_DOWN_LOG_DECAY_SECONDS,
+                );
+            }
         } catch (ConnectionException $exception) {
             RateLimiter::attempt(
                 self::UPSTREAM_DOWN_LOG_KEY,
@@ -55,16 +77,6 @@ class AnalyticsProxyController extends Controller
                 fn () => Log::warning('Không gửi được sự kiện analytics tới máy chủ analytics', ['error' => $exception->getMessage()]),
                 self::UPSTREAM_DOWN_LOG_DECAY_SECONDS,
             );
-
-            return response('', Response::HTTP_BAD_GATEWAY, ['Cache-Control' => 'no-store']);
         }
-
-        $headers = array_filter([
-            'Cache-Control' => 'no-store',
-            'Content-Type' => $upstream->header('Content-Type') ?: null,
-            PlausibleProxy::DROPPED_HEADER => $upstream->header(PlausibleProxy::DROPPED_HEADER) ?: null,
-        ], fn (?string $value) => $value !== null);
-
-        return response($upstream->body(), $upstream->status(), $headers);
     }
 }

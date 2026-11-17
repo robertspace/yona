@@ -46,6 +46,7 @@ final class ListSearchService
         private readonly Builder $listScope,
         string $keyword,
         private readonly int $page = 1,
+        private ?array $matchedConversationIds = null,
     ) {
         $this->term = new SearchTerm($keyword);
         $this->search = new SearchService($user, $account, ['q' => $this->term->raw()], 'Conversation');
@@ -83,14 +84,16 @@ final class ListSearchService
 
     /**
      * Số đếm tab khi đang tìm: mỗi tab đếm đúng số hội thoại hai mục hiện ở tab đó
-     * (không tính trần mục Liên hệ và phân trang).
+     * (không tính trần mục Liên hệ và phân trang). Hội thoại có tin khớp không phụ
+     * thuộc tab nên tìm đúng một lần rồi dùng chung cho cả bốn tab.
      *
      * @param  Closure(string): Builder<Conversation>  $scopeForTab  phạm vi danh sách ở một tab (all, me, assigned, unassigned)
      * @return array{mine_count: int, assigned_count: int, unassigned_count: int, all_count: int}
      */
     public static function tabCounts(User $user, Account $account, string $keyword, Closure $scopeForTab): array
     {
-        $count = fn (string $tab) => (new self($user, $account, $scopeForTab($tab), $keyword))->matchCount();
+        $matchedConversationIds = (new self($user, $account, $scopeForTab('all'), $keyword))->matchedConversationIds();
+        $count = fn (string $tab) => (new self($user, $account, $scopeForTab($tab), $keyword, matchedConversationIds: $matchedConversationIds))->matchCount();
 
         return [
             'mine_count' => $count('me'),
@@ -108,7 +111,7 @@ final class ListSearchService
         }
 
         $shown = $this->latestConversationPerContact()
-            ->union($this->conversationsWithMatchedMessage()->select('conversations.id'));
+            ->union($this->conversationsAmongMatched());
         $displayId = $this->requestedDisplayId();
 
         if ($displayId !== null) {
@@ -142,6 +145,31 @@ final class ListSearchService
         return $this->listScope->clone()
             ->reorder()
             ->joinSub($matched, 'matched', 'matched.conversation_id', '=', 'conversations.id');
+    }
+
+    /**
+     * Hội thoại (của người tìm) có tin trò chuyện khớp từ khoá, không phụ thuộc phạm vi tab.
+     *
+     * @return list<int>
+     */
+    public function matchedConversationIds(): array
+    {
+        return $this->matchedConversationIds ??= $this->search->latestMatchedMessages()
+            ->toBase()
+            ->get()
+            ->pluck('conversation_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    // Hội thoại trong phạm vi nằm trong tập có tin khớp (đã tìm sẵn), chỉ lấy id để đếm.
+    /** @return Builder<Conversation> */
+    private function conversationsAmongMatched(): Builder
+    {
+        return $this->listScope->clone()
+            ->reorder()
+            ->whereRaw('conversations.id = ANY(?::bigint[])', ['{'.implode(',', $this->matchedConversationIds()).'}'])
+            ->select('conversations.id');
     }
 
     /** @return Collection<int, Conversation> */

@@ -24,6 +24,7 @@ return [
         'CLEAR' => 'Clear search',
         'COMPOSE' => 'New message',
         'NO_RESULTS' => 'No conversation in this list matches “{query}”.',
+        'TOO_SHORT' => 'Type at least 2 characters to search.',
         'CONTACTS_HEADING' => 'People',
         'CONVERSATIONS_HEADING' => 'Conversations',
     ],

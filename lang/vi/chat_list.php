@@ -26,6 +26,7 @@ return [
         'CLEAR' => 'Xoá từ khoá',
         'COMPOSE' => 'Soạn tin nhắn mới',
         'NO_RESULTS' => 'Không có hội thoại nào khớp “{query}” trong danh sách đang xem.',
+        'TOO_SHORT' => 'Gõ ít nhất 2 ký tự để tìm.',
         'CONTACTS_HEADING' => 'Mọi người',
         'CONVERSATIONS_HEADING' => 'Hội thoại',
     ],

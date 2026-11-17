@@ -7,7 +7,7 @@ import { searchConversationList, tabCountsOf } from '../api';
 import type { MatchedConversation } from '../api';
 import { useConversation } from '../ConversationContext';
 import type { Conversation, ConversationListMeta } from '../types';
-import { appendSearchPage } from './listSearch';
+import { appendSearchPage, isListSearchTooShort } from './listSearch';
 
 export interface ListSearchResults {
     contacts: Conversation[];
@@ -16,10 +16,12 @@ export interface ListSearchResults {
     meta: ConversationListMeta | null;
     loading: boolean;
     hasMore: boolean;
+    // Từ khoá quá ngắn nên chưa tìm.
+    tooShort: boolean;
     loadMore: () => void;
 }
 
-const EMPTY_RESULTS = { contacts: [], conversations: [], meta: null, hasMore: false };
+const EMPTY_RESULTS = { contacts: [], conversations: [], meta: null, hasMore: false, tooShort: false };
 
 // Kết quả ô tìm chia mục (Liên hệ / Hội thoại) trong đúng phạm vi danh sách đang
 // xem: đổi từ khoá, tab, trạng thái, hộp thư hay bộ lọc là tìm lại từ trang 1;
@@ -30,26 +32,35 @@ export function useListSearchResults(): ListSearchResults {
     const [loading, setLoading] = useState(false);
     const pageRef = useRef(1);
     const requestVersionRef = useRef(0);
+    const inFlightRef = useRef<AbortController | null>(null);
 
     const fetchPage = useCallback(
         async (page: number) => {
             const requestVersion = requestVersionRef.current + 1;
             requestVersionRef.current = requestVersion;
 
-            if (!searchQuery) {
-                setResults(EMPTY_RESULTS);
+            inFlightRef.current?.abort();
+            inFlightRef.current = null;
+
+            if (!searchQuery || isListSearchTooShort(searchQuery)) {
+                setResults({ ...EMPTY_RESULTS, tooShort: Boolean(searchQuery) });
                 setLoading(false);
                 return;
             }
 
+            const controller = new AbortController();
+            inFlightRef.current = controller;
             setLoading(true);
             try {
-                const response = await searchConversationList({
-                    ...listQuery,
-                    page,
-                    searchQuery,
-                    filterPayload: appliedFilters ? buildConversationFilterPayload(appliedFilters) : undefined,
-                });
+                const response = await searchConversationList(
+                    {
+                        ...listQuery,
+                        page,
+                        searchQuery,
+                        filterPayload: appliedFilters ? buildConversationFilterPayload(appliedFilters) : undefined,
+                    },
+                    controller.signal,
+                );
                 if (requestVersionRef.current !== requestVersion) return;
 
                 const { contacts, conversations, meta } = response.data;
@@ -59,9 +70,10 @@ export function useListSearchResults(): ListSearchResults {
                     conversations: page === 1 ? conversations : appendSearchPage(previous.conversations, conversations),
                     meta: tabCountsOf(meta) ?? previous.meta,
                     hasMore: meta.has_more,
+                    tooShort: false,
                 }));
             } catch {
-                if (requestVersionRef.current !== requestVersion) return;
+                if (controller.signal.aborted || requestVersionRef.current !== requestVersion) return;
                 useAlert(t('CHAT_LIST.FETCH_ERROR'));
             } finally {
                 if (requestVersionRef.current === requestVersion) setLoading(false);
@@ -72,6 +84,7 @@ export function useListSearchResults(): ListSearchResults {
 
     useEffect(() => {
         void fetchPage(1);
+        return () => inFlightRef.current?.abort();
     }, [fetchPage]);
 
     const loadMore = useCallback(() => {

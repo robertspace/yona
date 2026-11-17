@@ -500,11 +500,12 @@ hạ `SESSION_LIFETIME` xuống `20160` (14 ngày) và báo founder.
   # mong đợi: 200, content-type: application/javascript, KHÔNG có set-cookie
   ```
 
-  Sự kiện thì kiểm trên trình duyệt thật (DevTools → Network, lọc `yv`): `e` trả
-  **202** và response **không** có header `x-plausible-dropped`. Có header đó nghĩa
-  là Plausible nhận nhưng loại sự kiện (thường do IP khách sai → xem
-  `PLAUSIBLE_CLIENT_IP_HEADER`). Không bắn sự kiện thử bằng `curl` lên production:
-  nó thành lượt xem thật.
+  Sự kiện thì kiểm trên trình duyệt thật (DevTools → Network, lọc `yv`): `e` luôn
+  trả **202** ngay, việc chuyển tiếp sang Plausible chạy sau khi phản hồi đã gửi.
+  Plausible nhận nhưng loại sự kiện (header `x-plausible-dropped`, thường do IP khách
+  sai → xem `PLAUSIBLE_CLIENT_IP_HEADER`) thì ứng dụng ghi cảnh báo "Plausible nhận
+  nhưng loại sự kiện analytics" vào log, tối đa một dòng mỗi 5 phút. Không bắn sự kiện
+  thử bằng `curl` lên production: nó thành lượt xem thật.
 - yona.vn không gửi `Content-Security-Policy`. Nếu sau này thêm CSP thì `'self'`
   đã phủ cả `script-src` lẫn `connect-src` cho analytics.
 - Mỗi sự kiện chiếm một worker PHP-FPM khoảng một lần gọi HTTPS ra ngoài (timeout
@@ -2247,7 +2248,7 @@ code:
 | Nhân viên bị đăng xuất sau khoảng 2 giờ không thao tác | `.env` production còn `SESSION_LIFETIME=120` → `43200` rồi chạy `deploy.sh` (mục 5, Phiên đăng nhập) |
 | Mọi người bị đăng xuất sau mỗi lần deploy | Phiên và cache chung một DB Redis (`REDIS_DB` = `REDIS_CACHE_DB` hoặc `SESSION_CONNECTION=cache`) — mục 5, Phiên đăng nhập |
 | Danh sách phiên hiện IP Cloudflare, khách bị khoá đăng nhập vì lượt sai của người khác | Config cache cũ chưa có `config/trustedproxy.php`, hoặc IP edge nằm ngoài dải đã ghi → `php artisan trusted-proxies:refresh` ở máy dev, commit, deploy (mục 7, IP thật của khách) |
-| Plausible không ghi lượt xem | `/yv/s` phải 200 JavaScript, `/yv/e` phải 202 và không có `x-plausible-dropped`; có header đó thì kiểm `PLAUSIBLE_CLIENT_IP_HEADER` (mục 5, Analytics) |
+| Plausible không ghi lượt xem | `/yv/s` phải 200 JavaScript, `/yv/e` phải 202; log có cảnh báo "Plausible nhận nhưng loại sự kiện analytics" thì kiểm `PLAUSIBLE_CLIENT_IP_HEADER` (mục 5, Analytics) |
 | Không thấy cảnh báo Telegram dù có sự cố thật | `ALERT_TELEGRAM_BOT_TOKEN`/`ALERT_TELEGRAM_CHAT_ID` trống → chỉ rơi về `storage/logs`; kiểm `.env` rồi `php artisan config:clear` (mục 13, Cảnh báo vận hành) |
 
 ### Tính lại loại tệp media lưu nhầm là tệp

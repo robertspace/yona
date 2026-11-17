@@ -122,8 +122,8 @@ export function getJson<T = unknown>(url: string, options?: RequestOptions): Pro
     return request<T>(url, 'GET', undefined, undefined, options);
 }
 
-export function postJson<T = unknown>(url: string, body: Record<string, unknown>): Promise<T> {
-    return request<T>(url, 'POST', JSON.stringify(body), 'application/json');
+export function postJson<T = unknown>(url: string, body: Record<string, unknown>, options?: RequestOptions): Promise<T> {
+    return request<T>(url, 'POST', JSON.stringify(body), 'application/json', options);
 }
 
 export function putJson<T = unknown>(url: string, body: Record<string, unknown>): Promise<T> {
