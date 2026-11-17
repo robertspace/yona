@@ -100,14 +100,14 @@ export default function ConversationHeader({
         const headerRow = isSearchOpen ? (
             <div
                 data-testid="conversation-header"
-                className={`flex flex-row items-center flex-1 w-full min-w-0 px-2 h-12 max-md:h-14 ${className}`}
+                className={`flex flex-row items-center flex-none w-full min-w-0 px-2 h-12 max-md:h-16 ${className}`}
             >
                 <ConversationSearchBar onClose={closeSearch} />
             </div>
         ) : (
             <div
                 data-testid="conversation-header"
-                className={`flex flex-row items-center justify-between gap-2 flex-1 w-full min-w-0 px-2 h-12 max-md:h-14 ${className}`}
+                className={`flex flex-row items-center justify-between gap-2 flex-none w-full min-w-0 px-2 h-12 max-md:h-16 ${className}`}
             >
                 <div className="flex items-center justify-start min-w-0 flex-1 gap-2">
                     {showBackButton ? (
