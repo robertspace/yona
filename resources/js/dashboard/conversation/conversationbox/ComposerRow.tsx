@@ -71,6 +71,8 @@ function ComposerMenu({ items }: { items: ComposerMenuItem[] }) {
     return (
         <Popover
             align="start"
+            // Menu (+) luôn mở sát nút (lật lên trên vì nút nằm đáy màn hình), không bật thành hộp thoại giữa màn trên điện thoại.
+            disableMobileView
             trigger={() => (
                 <NextButton type="button" title={t('CONVERSATION.REPLYBOX.MORE_ACTIONS')} icon={ICONS.add} slate ghost sm className={ROUND_BUTTON_CLASS} />
             )}
