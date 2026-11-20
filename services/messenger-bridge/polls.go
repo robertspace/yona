@@ -72,7 +72,7 @@ func (slot *Slot) absorbPolls(tbl *table.LSTable) {
 	slot.polls.absorb(tbl)
 	for _, poll := range tbl.LSAddPollForThread {
 		slot.log.Info().Str("event", "regular_poll_table").Int64("poll_id", poll.PollID).Int64("thread_key", poll.ThreadKey).
-			Str("last_message_id", poll.LastUpdateMessageID).Int64("last_event_type", poll.LastUpdateMessageEventType).
+			Str("last_message_id", poll.LastUpdateMessageID).Int64("last_event_type", int64(poll.LastUpdateMessageEventType)).
 			Int("options", len(tbl.LSAddPollOption)+len(tbl.LSAddPollOptionV2)).Int("votes", len(tbl.LSAddPollVote)+len(tbl.LSAddPollVoteV2)).Send()
 	}
 }
@@ -109,10 +109,11 @@ func (tracker *pollTracker) absorb(tbl *table.LSTable) {
 			tracker.pollByMsg[poll.LastUpdateMessageID] = poll.PollID
 		}
 	}
-	for _, option := range append(append([]*table.LSAddPollOption(nil), tbl.LSAddPollOption...), tbl.LSAddPollOptionV2...) {
-		known := tracker.pollLocked(option.PollID).optionLocked(option.OptionID)
-		known.text = option.OptionText
-		known.sortKey = option.SortKeyCreationTimestamp
+	for _, option := range tbl.LSAddPollOption {
+		tracker.rememberOptionLocked(option.PollID, option.OptionID, option.OptionText, option.SortKeyCreationTimestamp)
+	}
+	for _, option := range tbl.LSAddPollOptionV2 {
+		tracker.rememberOptionLocked(option.PollID, option.OptionID, option.OptionText, option.SortKeyCreationTimestamp)
 	}
 	for _, vote := range append(append([]*table.LSAddPollVote(nil), tbl.LSAddPollVote...), tbl.LSAddPollVoteV2...) {
 		option := tracker.pollLocked(vote.PollID).optionLocked(vote.OptionID)
@@ -125,6 +126,12 @@ func (tracker *pollTracker) absorb(tbl *table.LSTable) {
 			tracker.voteMessages[vote.MessageID] = true
 		}
 	}
+}
+
+func (tracker *pollTracker) rememberOptionLocked(pollID, optionID int64, text string, sortKey int64) {
+	known := tracker.pollLocked(pollID).optionLocked(optionID)
+	known.text = text
+	known.sortKey = sortKey
 }
 
 func (tracker *pollTracker) forgetStaleLocked() {
