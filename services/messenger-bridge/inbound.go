@@ -583,8 +583,17 @@ func (slot *Slot) emitRegularReaction(threadKey int64, messageID string, actorID
 	})
 }
 
+// emitOwnerRead reports that the account owner read a chat in the Messenger app itself (on another
+// device): by message ids when the transport names them, otherwise by read watermark.
+func (slot *Slot) emitOwnerRead(chat Chat, readAt time.Time, sourceIDs []string) {
+	slot.emitEphemeral("owner_read", readAt, map[string]any{
+		"chat": chat, "read_at_ms": readAt.UnixMilli(), "source_ids": sourceIDs,
+	})
+}
+
 func (slot *Slot) emitRegularReadReceipt(receipt *table.LSUpdateReadReceipt) {
 	if receipt.ContactId == slot.selfID() {
+		slot.emitOwnerRead(slot.directory.chatForThread(receipt.ThreadKey, 0, slot.selfID()), time.UnixMilli(receipt.ReadWatermarkTimestampMs), nil)
 		return
 	}
 	chat := slot.directory.chatForThread(receipt.ThreadKey, receipt.ContactId, slot.selfID())
@@ -899,6 +908,10 @@ func (slot *Slot) handleEncryptedReceipt(receipt *events.Receipt) {
 	sourceIDs := make([]string, len(receipt.MessageIDs))
 	for index, id := range receipt.MessageIDs {
 		sourceIDs[index] = encryptedSourceID(id)
+	}
+	if receipt.Type == waTypes.ReceiptTypeReadSelf {
+		slot.emitOwnerRead(chat, receipt.Timestamp, sourceIDs)
+		return
 	}
 	slot.emitEphemeral("receipt", receipt.Timestamp, map[string]any{
 		"chat": chat, "source_ids": sourceIDs, "status": status, "by_id": formatFBID(jidFBID(receipt.Sender)),

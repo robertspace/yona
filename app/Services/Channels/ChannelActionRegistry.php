@@ -8,12 +8,14 @@ use App\Services\Facebook\FacebookOutboundActions;
 use App\Services\Instagram\InstagramOutboundActions;
 use App\Services\MessengerPersonal\GroupMembers as MessengerPersonalGroupMembers;
 use App\Services\MessengerPersonal\OutboundActions as MessengerPersonalOutboundActions;
+use App\Services\MessengerPersonal\ReadReceipts as MessengerReadReceipts;
 use App\Services\Widget\WidgetOutboundActions;
 use App\Services\Yona\YonaGroupMembers;
 use App\Services\Yona\YonaOutboundActions;
 use App\Services\Yona\YonaReadReceipts;
 use App\Services\Zalo\ZaloGroupMembers;
 use App\Services\Zalo\ZaloOutboundActions;
+use App\Services\Zalo\ZaloReadReceipts;
 use App\Services\Zalo\ZaloStickerCatalog;
 
 /**
@@ -47,6 +49,8 @@ class ChannelActionRegistry
     /** Kênh báo "đã xem" qua lại giữa hai phía. @var array<string, class-string<ChannelReadReceipts>> */
     private const READ_RECEIPT_DRIVERS = [
         'Channel::Yona' => YonaReadReceipts::class,
+        'Channel::Zalo' => ZaloReadReceipts::class,
+        'Channel::MessengerPersonal' => MessengerReadReceipts::class,
     ];
 
     /** Sticker gốc của nền tảng. Kho Yona không theo kênh nên không nằm ở đây (xem StickerLibrary). @var array<string, class-string<StickerCatalog>> */

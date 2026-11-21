@@ -9,6 +9,7 @@ use App\Models\Account;
 use App\Models\Conversation;
 use App\Models\Notification;
 use App\Models\User;
+use App\Services\Conversations\OwnerRead;
 use App\Services\Messages\MentionService;
 use App\Services\Messages\NewMessageNotificationService;
 use Illuminate\Support\Str;
@@ -95,6 +96,13 @@ class NotificationListener extends BaseListener
 
         // Lô lịch sử khi nối lại kênh có thể là hàng trăm hội thoại: không báo, không gửi email.
         if ($message->isHistory()) {
+            return;
+        }
+
+        // Chủ hộp thư vừa trả lời từ ứng dụng của nền tảng: họ đã đọc hội thoại tới tin đó.
+        if ($message->isExternalEcho()) {
+            app(OwnerRead::class)->markReadThrough($message->conversation, $message->created_at);
+
             return;
         }
 

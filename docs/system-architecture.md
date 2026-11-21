@@ -569,6 +569,20 @@ Còn lại (danh sách hội thoại, gửi tin, cảm xúc, thu hồi, đính k
 hộp thư sẵn có. Giao diện mở hội thoại mới:
 `resources/js/dashboard/conversation/people/NewYonaChatDialog.tsx`.
 
+### Đã đọc đồng bộ giữa Yona và nền tảng (Zalo, Messenger cá nhân)
+
+- **Yona → nền tảng:** mở hội thoại có tin đến chưa đọc thì `RelayReadReceiptJob` gọi driver của kênh:
+  `App\Services\Zalo\ZaloReadReceipts` (bridge `POST /personal-messages/seen`, `sendSeenEvent` của zca-js, dùng
+  ảnh chụp `content_attributes.zca_message` của vài tin đến mới nhất) và `App\Services\MessengerPersonal\ReadReceipts`
+  (sidecar `POST /messages/read`). Hai kênh khai `outbound_read_receipt`; `readersOf` rỗng.
+- **Nền tảng → Yona:** chủ tài khoản đọc ở ứng dụng nền tảng thì `App\Services\Conversations\OwnerRead` đưa
+  `agent_last_seen_at` tới điểm đó (mốc chỉ tiến, không lùi) và dọn thông báo của hội thoại. Zalo: biên nhận `seen_messages` có
+  `isSelf` thành `OwnerReadEvent` (trước đây bị bỏ). Messenger: sidecar phát webhook `owner_read` (mốc đọc của vận chuyển thường,
+  hoặc id tin của `ReadSelf` ở vận chuyển mã hoá đầu cuối).
+- **Tin tự gửi từ ứng dụng nền tảng** (`content_attributes.external_echo`): không tạo thông báo, thư hay âm báo cho chính chủ,
+  và tính là đã đọc tới tin đó (`NotificationListener::messageCreated`). Ghi mốc đã xem đi qua một chỗ duy nhất:
+  `ConversationSeenMark`.
+
 ### Đã xem giữa người dùng Yona
 
 - Kênh khai `outbound_read_receipt` + `event_seen`; driver `App\Services\Yona\YonaReadReceipts`

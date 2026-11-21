@@ -6,8 +6,6 @@ use App\Builders\ContactInboxBuilder;
 use App\Builders\ConversationBuilder;
 use App\Builders\Messages\MessageBuilder;
 use App\Channels\Capability;
-use App\Events\DomainEvent;
-use App\Events\EventType;
 use App\Exceptions\CustomFilterException;
 use App\Exceptions\MessageValidationException;
 use App\Finders\ConversationFinder;
@@ -25,6 +23,7 @@ use App\Models\ConversationPin;
 use App\Models\Inbox;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\Conversations\ConversationSeenMark;
 use App\Services\Conversations\FilterService;
 use App\Services\Conversations\ListSearchService;
 use App\Services\Conversations\TypingStatusManager;
@@ -483,31 +482,7 @@ class ConversationsController extends Controller
     // updated_at) rồi báo cho các client khác vẽ lại badge.
     private function markSeenAt(Conversation $conversation, ?CarbonInterface $seenAt, bool $updateAssignee): void
     {
-        $columns = ['agent_last_seen_at' => $seenAt];
-
-        if ($updateAssignee) {
-            $columns['assignee_last_seen_at'] = $seenAt;
-        }
-
-        $conversation->newModelQuery()->whereKey($conversation->id)->toBase()->update($columns);
-
-        foreach ($columns as $column => $value) {
-            $conversation->setAttribute($column, $value);
-            $conversation->syncOriginalAttribute($column);
-        }
-
-        $this->notifyUnreadCountChanged($conversation);
-    }
-
-    // Conversations::UnreadCounts::Notifier — cùng cổng cờ tính năng, nhưng không
-    // có tầng cache Redis nên bắn thẳng khi mốc đã xem vừa đổi.
-    private function notifyUnreadCountChanged(Conversation $conversation): void
-    {
-        if (! $conversation->account->featureEnabled(self::UNREAD_COUNTS_FEATURE)) {
-            return;
-        }
-
-        DomainEvent::dispatch(EventType::CONVERSATION_UNREAD_COUNT_CHANGED, ['conversation' => $conversation]);
+        app(ConversationSeenMark::class)->write($conversation, $seenAt, $updateAssignee);
     }
 
     // should_update_last_seen?: mốc nào cũ hơn 1 giờ (hoặc chưa có) thì mới ghi.

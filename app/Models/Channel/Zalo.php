@@ -292,6 +292,7 @@ class Zalo extends Model implements DeclaresCapabilities, DeclaresConnection, De
             Capability::OutboundReaction,
             Capability::OutboundRecall,
             Capability::OutboundTyping,
+            Capability::OutboundReadReceipt,
             Capability::OutboundRetry,
             Capability::EventDelivered,
             Capability::EventSeen,

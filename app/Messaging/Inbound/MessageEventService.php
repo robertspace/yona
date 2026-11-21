@@ -4,11 +4,13 @@ namespace App\Messaging\Inbound;
 
 use App\Messaging\Inbound\Events\EditEvent;
 use App\Messaging\Inbound\Events\InboundEvent;
+use App\Messaging\Inbound\Events\OwnerReadEvent;
 use App\Messaging\Inbound\Events\ReactionEvent;
 use App\Messaging\Inbound\Events\RecallEvent;
 use App\Messaging\Inbound\Events\ReceiptEvent;
 use App\Models\Inbox;
 use App\Models\Message;
+use App\Services\Conversations\OwnerRead;
 use App\Services\Messaging\MessageReceiptService;
 use Illuminate\Support\Facades\Cache;
 
@@ -28,7 +30,10 @@ class MessageEventService
      */
     private const PENDING_RECALL_TTL_MINUTES = 30;
 
-    public function __construct(private readonly MessageReceiptService $receipts) {}
+    public function __construct(
+        private readonly MessageReceiptService $receipts,
+        private readonly OwnerRead $ownerRead,
+    ) {}
 
     public function apply(Inbox $inbox, InboundEvent $event): bool
     {
@@ -37,6 +42,7 @@ class MessageEventService
             $event instanceof RecallEvent => $this->applyRecall($inbox, $event),
             $event instanceof EditEvent => $this->applyEdit($inbox, $event),
             $event instanceof ReceiptEvent => $this->applyReceipt($inbox, $event) > 0,
+            $event instanceof OwnerReadEvent => $this->applyOwnerRead($inbox, $event),
             default => false,
         };
     }
@@ -88,6 +94,32 @@ class MessageEventService
         $message->markDeleted($inbox->account->locale);
 
         return true;
+    }
+
+    // Chủ hộp thư đọc ở nền tảng: mỗi hội thoại có tin được báo đọc thì mốc đã xem tiến tới tin mới nhất trong số đó.
+    private function applyOwnerRead(Inbox $inbox, OwnerReadEvent $event): bool
+    {
+        $readThrough = [];
+
+        foreach ($event->sourceIds as $sourceId) {
+            $message = $this->findMessage($inbox, $sourceId);
+
+            if ($message === null) {
+                continue;
+            }
+
+            $current = $readThrough[$message->conversation_id] ?? null;
+
+            if ($current === null || $message->created_at->greaterThan($current['at'])) {
+                $readThrough[$message->conversation_id] = ['conversation' => $message->conversation, 'at' => $message->created_at];
+            }
+        }
+
+        foreach ($readThrough as ['conversation' => $conversation, 'at' => $readAt]) {
+            $this->ownerRead->markReadThrough($conversation, $readAt);
+        }
+
+        return $readThrough !== [];
     }
 
     private function applyEdit(Inbox $inbox, EditEvent $event): bool

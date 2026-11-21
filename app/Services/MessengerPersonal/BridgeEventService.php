@@ -4,6 +4,7 @@ namespace App\Services\MessengerPersonal;
 
 use App\Messaging\Inbound\Events\EditEvent;
 use App\Messaging\Inbound\Events\InboundEvent;
+use App\Messaging\Inbound\Events\OwnerReadEvent;
 use App\Messaging\Inbound\Events\ReactionEvent;
 use App\Messaging\Inbound\Events\RecallEvent;
 use App\Messaging\Inbound\Events\ReceiptEvent;
@@ -12,7 +13,9 @@ use App\Models\Channel\MessengerPersonal;
 use App\Models\Conversation;
 use App\Models\Inbox;
 use App\Services\Conversations\GroupMembersService;
+use App\Services\Conversations\OwnerRead;
 use App\Services\Conversations\TypingStatusManager;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -30,6 +33,7 @@ class BridgeEventService
         private readonly HealthMonitor $monitor,
         private readonly GroupMembersService $groupMembers,
         private readonly ProfileSync $profiles,
+        private readonly OwnerRead $ownerRead,
     ) {}
 
     /** @param array<string, mixed> $payload */
@@ -51,6 +55,7 @@ class BridgeEventService
             'chat_updated' => $this->inbound->applyChatUpdate($inbox, $payload),
             'card_update' => $this->inbound->applyCardUpdate($inbox, $payload),
             'receipt' => $this->apply($inbox, $this->receiptEvent($payload)),
+            'owner_read' => $this->ownerRead($inbox, $payload),
             'reaction' => $this->apply($inbox, $this->reactionEvent($channel, $payload)),
             'unsend' => $this->apply($inbox, $this->targetOf($payload) === null ? null : new RecallEvent($this->targetOf($payload))),
             'edit' => $this->apply($inbox, $this->targetOf($payload) === null ? null : new EditEvent($this->targetOf($payload), is_string($payload['text'] ?? null) ? $payload['text'] : null)),
@@ -100,16 +105,50 @@ class BridgeEventService
     /** @param array<string, mixed> $payload */
     private function receiptEvent(array $payload): ?ReceiptEvent
     {
-        $sourceIds = array_values(array_filter(
-            array_map(fn ($id) => is_scalar($id) ? (string) $id : '', is_array($payload['source_ids'] ?? null) ? $payload['source_ids'] : []),
-            fn (string $id) => $id !== '',
-        ));
+        $sourceIds = $this->sourceIdsOf($payload);
 
         if ($sourceIds === []) {
             return null;
         }
 
         return ($payload['status'] ?? null) === self::RECEIPT_READ ? ReceiptEvent::read($sourceIds) : ReceiptEvent::delivered($sourceIds);
+    }
+
+    /**
+     * Chủ tài khoản đã đọc hội thoại trong ứng dụng Messenger: theo id tin nếu kênh nêu (mã hoá đầu cuối),
+     * không thì theo mốc đọc của cả hội thoại.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function ownerRead(Inbox $inbox, array $payload): void
+    {
+        $sourceIds = $this->sourceIdsOf($payload);
+
+        if ($sourceIds !== []) {
+            $this->messageEvents->apply($inbox, new OwnerReadEvent($sourceIds));
+
+            return;
+        }
+
+        $chat = MessengerChat::fromPayload($payload['chat'] ?? null);
+        $readAtMs = (int) ($payload['read_at_ms'] ?? 0);
+        $conversation = $chat === null || $readAtMs <= 0 ? null : $this->conversationOf($inbox, $chat);
+
+        if ($conversation !== null) {
+            $this->ownerRead->markReadThrough($conversation, Carbon::createFromTimestampMs($readAtMs));
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return list<string>
+     */
+    private function sourceIdsOf(array $payload): array
+    {
+        return array_values(array_filter(
+            array_map(fn ($id) => is_scalar($id) ? (string) $id : '', is_array($payload['source_ids'] ?? null) ? $payload['source_ids'] : []),
+            fn (string $id) => $id !== '',
+        ));
     }
 
     /** @param array<string, mixed> $payload */

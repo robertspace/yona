@@ -372,6 +372,52 @@ export function registerPersonalMessageRoutes(app, deps) {
         }
     });
 
+    // Chủ tài khoản đã đọc hội thoại trong Yona: báo "đã xem" cho Zalo để ứng dụng Zalo cũng hết chấm chưa đọc.
+    // `messages` là ảnh chụp tin gốc phía zca (msgId, cliMsgId, uidFrom, msgType, ts), cùng thread.
+    app.post('/personal-messages/seen', async (req, res) => {
+        if (!checkSendSecret(req, res)) {
+            return;
+        }
+        const connectionId = connectionIdOrFail(req, res);
+        if (!connectionId) {
+            return;
+        }
+        const thread = threadOrFail(req, res);
+        if (!thread) {
+            return;
+        }
+        const slot = readySlotOrFail(res, connectionId);
+        if (!slot) {
+            return;
+        }
+        const seenMessages = (Array.isArray(req.body?.messages) ? req.body.messages : [])
+            .filter(message => message?.msgId && message?.cliMsgId && message?.uidFrom)
+            .map(message => ({
+                msgId: String(message.msgId),
+                cliMsgId: String(message.cliMsgId),
+                uidFrom: String(message.uidFrom),
+                idTo: Number(thread.thread_type) === 1 ? String(thread.thread_id) : String(slot.api.getOwnId()),
+                msgType: String(message.msgType ?? 'webchat'),
+                st: 0,
+                at: 0,
+                cmd: 0,
+                ts: message.ts ?? 0,
+            }));
+        if (seenMessages.length === 0) {
+            return failWith(res, 'bad_request', 'messages required');
+        }
+        try {
+            await slot.api.sendSeenEvent(seenMessages, zcaThreadType(thread.thread_type));
+            return res.json({ ok: true });
+        } catch (e) {
+            const code = classifyZcaError(e);
+            if (code === 'unknown') {
+                console.error('personal-messages/seen', e);
+            }
+            return failWith(res, code, e?.message || e);
+        }
+    });
+
     // ── Danh mục sticker ────────────────────────────────────────────────────
     // Chỉ đọc nhưng vẫn là lời gọi API không chính thức từ tài khoản Zalo của
     // khách, nên đi cùng cửa send secret như các cửa ra khác.

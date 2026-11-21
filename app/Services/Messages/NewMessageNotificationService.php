@@ -24,9 +24,12 @@ class NewMessageNotificationService
     }
 
     // MessageFilterHelpers#notifiable?: tin của khách hoặc của agent, không phải ghi chú riêng.
+    // Tin chủ hộp thư tự gửi từ ứng dụng nền tảng (dội lại) không phải tin mới để báo chính họ.
     private function isNotifiable(): bool
     {
-        return ($this->message->isIncoming() || $this->message->isOutgoing()) && ! $this->message->private;
+        return ($this->message->isIncoming() || $this->message->isOutgoing())
+            && ! $this->message->private
+            && ! $this->message->isExternalEcho();
     }
 
     // Tin đi do chính chủ hộp thư gửi (kể cả gửi từ điện thoại) nên chỉ tin đến mới báo.

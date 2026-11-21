@@ -3,6 +3,7 @@
 namespace App\Services\Zalo;
 
 use App\Messaging\Inbound\Events\InboundEvent;
+use App\Messaging\Inbound\Events\OwnerReadEvent;
 use App\Messaging\Inbound\Events\ReactionEvent;
 use App\Messaging\Inbound\Events\RecallEvent;
 use App\Messaging\Inbound\Events\ReceiptEvent;
@@ -41,28 +42,54 @@ class RelayEventParser
                 ),
                 self::reactions($payload),
             ),
-            'seen_messages' => [ReceiptEvent::read(self::receiptSourceIds($payload))],
+            'seen_messages' => array_values(array_filter([
+                ReceiptEvent::read(self::receiptSourceIds($payload)),
+                ($ownerRead = self::ownerReadSourceIds($payload)) === [] ? null : new OwnerReadEvent($ownerRead),
+            ])),
             'delivered_messages' => [ReceiptEvent::delivered(self::receiptSourceIds($payload))],
             default => [],
         };
     }
 
     /**
-     * Biên nhận seen/delivered — `msgId` của từng tin trong lô.
+     * Biên nhận seen/delivered của PHÍA BÊN KIA — `msgId` của từng tin trong lô.
      *
      * `isSelf` = biên nhận do CHÍNH tài khoản của tenant sinh ra (selfListen dội
-     * lại khi chủ shop đọc trên điện thoại). Không phải khách đã xem, nên bỏ.
+     * lại khi chủ shop đọc trên điện thoại). Không phải khách đã xem nên không vào
+     * đây; phần đó thành sự kiện "chủ hộp thư đã đọc" (`ownerReadSourceIds`).
      *
      * @param  array<int|string, mixed>  $payload
      * @return list<string>
      */
     public static function receiptSourceIds(array $payload): array
     {
+        return self::receiptSourceIdsBy($payload, isSelf: false);
+    }
+
+    /**
+     * `msgId` các tin mà chính chủ tài khoản vừa đọc ở ứng dụng Zalo.
+     *
+     * @param  array<int|string, mixed>  $payload
+     * @return list<string>
+     */
+    public static function ownerReadSourceIds(array $payload): array
+    {
+        return self::receiptSourceIdsBy($payload, isSelf: true);
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $payload
+     * @return list<string>
+     */
+    private static function receiptSourceIdsBy(array $payload, bool $isSelf): array
+    {
         $items = is_array($payload[0] ?? null) ? $payload[0] : $payload;
         $ids = [];
 
         foreach ($items as $item) {
-            if (is_array($item) && ($item['isSelf'] ?? false) === true) {
+            $itemIsSelf = is_array($item) && ($item['isSelf'] ?? false) === true;
+
+            if ($itemIsSelf !== $isSelf) {
                 continue;
             }
 

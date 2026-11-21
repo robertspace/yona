@@ -737,12 +737,18 @@ class Message extends Model
         return $priorOutgoingCount <= 1;
     }
 
+    /** Tin chính chủ hộp thư gửi từ ứng dụng của nền tảng, kênh dội lại vào Yona. */
+    public function isExternalEcho(): bool
+    {
+        return filled($this->content_attributes['external_echo'] ?? null);
+    }
+
     public function isHumanResponse(): bool
     {
         return $this->isOutgoing()
             && blank($this->content_attributes['automation_rule_id'] ?? null)
             && blank($this->additional_attributes['campaign_id'] ?? null)
-            && ($this->sender instanceof User || filled($this->content_attributes['external_echo'] ?? null));
+            && ($this->sender instanceof User || $this->isExternalEcho());
     }
 
     private function updateContactActivity(): void

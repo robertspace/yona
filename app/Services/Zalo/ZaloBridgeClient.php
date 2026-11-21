@@ -108,6 +108,12 @@ class ZaloBridgeClient
         return $this->post('/personal-messages/typing', $payload, $this->sendSecretHeader(), (int) config('zalo.bridge.typing_timeout'));
     }
 
+    /** @param array<string, mixed> $payload */
+    public function sendSeen(array $payload): ?Response
+    {
+        return $this->post('/personal-messages/seen', $payload, $this->sendSecretHeader(), (int) config('zalo.bridge.typing_timeout'));
+    }
+
     /**
      * Danh mục sticker: `{ok, stickers: [{id, cate_id, type, url, label}]}`. Địa chỉ
      * ảnh do bridge dựng — PHP không chép lại mẫu URL của Zalo.
