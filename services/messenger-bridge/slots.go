@@ -113,6 +113,8 @@ type Slot struct {
 	// regularJobs runs regular-transport message handling off the socket read
 	// loop, in order, so handling may wait for answers that loop delivers.
 	regularJobs chan func()
+	// missedHistory maps a thread being caught up to the timestamp it recovers back to.
+	missedHistory map[int64]int64
 }
 
 type SlotManager struct {

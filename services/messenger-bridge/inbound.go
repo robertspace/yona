@@ -251,6 +251,9 @@ func (slot *Slot) replayInitialTable(tbl *table.LSTable) {
 			slot.handleRegularMessage(message, true)
 		}
 	}
+	for _, upsert := range upserts {
+		slot.scheduleMissedHistory(upsert, watermark)
+	}
 }
 
 // handleLiveTable runs on the regular socket's read loop: it keeps the
@@ -285,10 +288,11 @@ func (slot *Slot) processLiveTable(tbl *table.LSTable) {
 	slot.mu.Unlock()
 	for _, upsert := range upserts {
 		for _, message := range upsert.Messages {
-			if message.TimestampMs > watermark {
+			if message.TimestampMs > slot.acceptanceFloor(message.ThreadKey, watermark) {
 				slot.handleRegularMessage(message, true)
 			}
 		}
+		slot.scheduleMissedHistory(upsert, watermark)
 	}
 	slot.handleRegularEdits(tbl.LSEditMessage)
 	for _, deleted := range tbl.LSDeleteMessage {
