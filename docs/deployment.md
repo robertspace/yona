@@ -2545,6 +2545,9 @@ Gắn chủ máy bên agent bằng user id thật trên production:
 yona-agent person link <tên> channel-api:<kid>:<user id>
 ```
 
+Mỗi lần chuyển tin (tối đa 10 phút một lần cho mỗi account), bridge gửi danh sách thành viên account sang agent
+(`people.sync`), nên chủ máy giao quyền được bằng tên, kể cả cho người chưa từng nhắn trợ lý.
+
 Trợ lý là chủ hộp thư có bot. Trong nhóm, agent chỉ trả lời khi tin nhắc tên trợ lý, nhắc @All,
 hoặc trả lời một tin của trợ lý.
 

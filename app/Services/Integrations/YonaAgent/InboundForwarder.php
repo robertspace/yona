@@ -39,6 +39,7 @@ class InboundForwarder
         private readonly PendingPermissions $pendingPermissions,
         private readonly AssistantGroupMembers $groupMembers,
         private readonly MessagePreview $preview,
+        private readonly AccountPeopleSync $peopleSync,
     ) {}
 
     public function forward(Conversation $conversation, Message $stored): void
@@ -82,6 +83,8 @@ class InboundForwarder
 
             return;
         }
+
+        $this->peopleSync->syncIfStale($conversation->account);
 
         $isGroup = $this->groupMembers->isGroup($conversation);
         [$fileLinks, $undeliveredNames] = $this->fileLinks($attachments);
