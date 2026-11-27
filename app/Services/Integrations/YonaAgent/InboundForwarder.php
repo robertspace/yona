@@ -84,7 +84,7 @@ class InboundForwarder
             return;
         }
 
-        $this->peopleSync->syncIfStale($conversation->account);
+        $this->peopleSync->syncIfStale($conversation, $this->senderUserId($conversation, $message));
 
         $isGroup = $this->groupMembers->isGroup($conversation);
         [$fileLinks, $undeliveredNames] = $this->fileLinks($attachments);
@@ -141,15 +141,37 @@ class InboundForwarder
             : trim($text."\n\n[attachment not delivered: ".implode(', ', $undeliveredNames).']');
     }
 
+    // Tin nhóm: contact của hội thoại là cả nhóm, người viết thật nằm ở `content_attributes.sender`.
+    /** @return array{external_id: string, name?: string}|null */
+    private function groupAuthorOf(Message $message): ?array
+    {
+        $groupAuthor = $message->content_attributes['sender'] ?? null;
+
+        return is_array($groupAuthor) && filled($groupAuthor['external_id'] ?? null) ? $groupAuthor : null;
+    }
+
+    private function sourceIdOf(Conversation $conversation, Message $message): ?string
+    {
+        $groupAuthor = $this->groupAuthorOf($message);
+
+        return $groupAuthor !== null ? (string) $groupAuthor['external_id'] : $conversation->contactInbox?->source_id;
+    }
+
+    // User id Yona của người viết, chỉ khi họ là người dùng Yona.
+    private function senderUserId(Conversation $conversation, Message $message): ?int
+    {
+        return $message->sender instanceof User
+            ? $message->sender->id
+            : Yona::userIdFromSourceId($this->sourceIdOf($conversation, $message));
+    }
+
     /** @return array{id: string, name: string} */
     private function senderOf(Conversation $conversation, Message $message): array
     {
         $person = $message->sender;
-        // Tin nhóm: contact của hội thoại là cả nhóm, người viết thật nằm ở `content_attributes.sender`.
-        $groupAuthor = $message->content_attributes['sender'] ?? null;
-        $groupAuthor = is_array($groupAuthor) && filled($groupAuthor['external_id'] ?? null) ? $groupAuthor : null;
-        $sourceId = $groupAuthor !== null ? (string) $groupAuthor['external_id'] : $conversation->contactInbox?->source_id;
-        $userId = $person instanceof User ? $person->id : Yona::userIdFromSourceId($sourceId);
+        $groupAuthor = $this->groupAuthorOf($message);
+        $sourceId = $this->sourceIdOf($conversation, $message);
+        $userId = $this->senderUserId($conversation, $message);
 
         return [
             'id' => $userId !== null ? (string) $userId : (string) ($sourceId ?? "contact:{$message->sender_id}"),
