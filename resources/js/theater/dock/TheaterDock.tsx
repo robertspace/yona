@@ -4,7 +4,7 @@ import { router, usePage } from '@inertiajs/react';
 import { accountScopedUrl } from 'dashboard/helper/URLHelper';
 
 import type { RoomSnapshot, TheaterPerson, TheaterRoomInfo, VenueLayout } from '../types';
-import { theaterDock, useTheaterDock } from './theaterDock';
+import { theaterDock, useTheaterDock } from './theaterDockStore';
 
 interface RoomPageResponse {
     component: string;

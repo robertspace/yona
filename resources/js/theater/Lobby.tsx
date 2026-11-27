@@ -9,7 +9,7 @@ import type { DashboardPageProps } from 'dashboard/types';
 
 import { t } from '../i18n';
 import { fetchVenueSummaries, openPrivateRoom } from './api';
-import { theaterDock } from './dock/theaterDock';
+import { theaterDock } from './dock/theaterDockStore';
 import { CharacterPreview } from './engine/CharacterPreview';
 import { DEFAULT_OUTFIT, OUTFITS } from './engine/outfits';
 import type { TheaterPerson, VenueSummary } from './types';

@@ -7,8 +7,8 @@ import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import Loader from 'shared/components/loader/Loader';
 
 import { t } from '../../i18n';
-import { theaterDock } from '../dock/theaterDock';
-import type { DockedRoom, DockMode } from '../dock/theaterDock';
+import { theaterDock } from '../dock/theaterDockStore';
+import type { DockedRoom, DockMode } from '../dock/theaterDockStore';
 import ChatPanel from '../hud/ChatPanel';
 import ScreenPanel from '../hud/ScreenPanel';
 import { MAX_SAY_LENGTH, useTheaterSession } from '../useTheaterSession';

@@ -5,7 +5,7 @@ import { accountScopedUrl } from 'dashboard/helper/URLHelper';
 import type { DashboardPageProps } from 'dashboard/types';
 
 import { t } from '../i18n';
-import { theaterDock } from './dock/theaterDock';
+import { theaterDock } from './dock/theaterDockStore';
 import type { RoomSnapshot, TheaterPerson, TheaterRoomInfo, VenueLayout } from './types';
 import { venueName } from './venueText';
 
