@@ -12,33 +12,17 @@ const MODEL_FILES: Record<string, string> = {
     character: 'chibi.glb',
     clips: 'character-clips.glb',
     'cinema-seat': 'cinema-seat.glb',
-    'cafe-table': 'cafe-table.glb',
-    'net-desk': 'net-desk.glb',
 };
 
 // Tripo xuất một số đồ vật hơi xoay quanh trục đứng (đo bằng tia trên mặt kính màn hình và ghế);
 // xoay thẳng lúc nạp để mặt bằng phía máy chủ khai báo theo trục vuông góc.
-const MODEL_STRAIGHTEN_YAW: Record<string, number> = { 'net-desk': -0.394, 'cafe-table': -0.366 };
+const MODEL_STRAIGHTEN_YAW: Record<string, number> = {};
 
 // Chiều cao nhân vật trong cảnh (mét); mô hình gốc cao 2 đơn vị.
 export const CHARACTER_HEIGHT = 1.15;
 
-const STOOL_SEAT_HEIGHT = 0.5;
-
 // Đồ vật đơn giản dựng bằng khối cơ bản, không cần tệp mô hình.
-const PRIMITIVE_BUILDERS: Record<string, () => THREE.Object3D> = {
-    stool: () => {
-        const stool = new THREE.Group();
-        const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 20), new THREE.MeshStandardMaterial({ color: '#2b2f3a', roughness: 0.6 }));
-        seat.position.y = STOOL_SEAT_HEIGHT - 0.035;
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, STOOL_SEAT_HEIGHT - 0.07, 10), new THREE.MeshStandardMaterial({ color: '#9aa3b2', metalness: 0.6, roughness: 0.3 }));
-        leg.position.y = (STOOL_SEAT_HEIGHT - 0.07) / 2;
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.03, 20), leg.material);
-        base.position.y = 0.015;
-        stool.add(seat, leg, base);
-        return stool;
-    },
-};
+const PRIMITIVE_BUILDERS: Record<string, () => THREE.Object3D> = {};
 
 export class ModelLibrary {
     private readonly loader: GLTFLoader;

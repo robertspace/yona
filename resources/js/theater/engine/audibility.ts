@@ -7,7 +7,7 @@ export interface Listener {
     seat: VenueSeat | null;
 }
 
-// Bàn khác trong quán cà phê: vẫn nghe tiếng rì rầm chứ không im hẳn.
+// Ghế ở vùng (bàn) khác: vẫn nghe tiếng rì rầm chứ không im hẳn.
 const MURMUR_VOLUME = 0.08;
 // Trong khoảng này nghe trọn, ngoài ra nhỏ dần tới hết bán kính.
 const FULL_VOLUME_DISTANCE = 1.2;

@@ -2,7 +2,7 @@
 
 namespace App\Services\Theater\Venues;
 
-// Một kiểu không gian (rạp, quán net, quán cà phê…) khai báo mặt bằng của mình: kích thước,
+// Một kiểu không gian (hiện chỉ có rạp phim) khai báo mặt bằng của mình: kích thước,
 // đồ vật, chỗ ngồi, màn chiếu. Lõi phòng và cảnh 3D chỉ đọc khai báo này, nên thêm kiểu mới
 // là thêm một lớp con, không sửa lõi.
 abstract class Venue
@@ -12,8 +12,6 @@ abstract class Venue
     public const SCREEN_PERSONAL = 'personal';
 
     public const POSE_SIT = 'sit';
-
-    public const POSE_GAME = 'game';
 
     // Số người đứng thêm ngoài số ghế trước khi phòng công khai mở phòng mới.
     private const STANDING_ROOM = 8;

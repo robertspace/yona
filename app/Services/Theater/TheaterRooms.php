@@ -170,7 +170,7 @@ final class TheaterRooms
         }
     }
 
-    // Rời ghế ở quán net là tắt máy: màn riêng của ghế đó về trống cho người ngồi sau.
+    // Rời một ghế có màn riêng: màn đó về trống cho người ngồi sau.
     private function clearSeatScreen(TheaterRoom $room, string $seatId): void
     {
         $screen = $this->venueFor($room)?->screenOfSeat($seatId);

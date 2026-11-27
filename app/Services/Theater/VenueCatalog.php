@@ -2,15 +2,14 @@
 
 namespace App\Services\Theater;
 
-use App\Services\Theater\Venues\CafeVenue;
 use App\Services\Theater\Venues\CinemaVenue;
-use App\Services\Theater\Venues\NetCafeVenue;
 use App\Services\Theater\Venues\Venue;
 
 // Sổ các kiểu không gian đang mở. Thêm kiểu mới = thêm một lớp Venue và một dòng ở đây.
+// Quán net và quán cà phê đã gỡ khỏi sản phẩm (27/11/2026), chỉ còn rạp phim.
 final class VenueCatalog
 {
-    private const VENUES = [CinemaVenue::class, NetCafeVenue::class, CafeVenue::class];
+    private const VENUES = [CinemaVenue::class];
 
     /** @return list<Venue> */
     public function all(): array

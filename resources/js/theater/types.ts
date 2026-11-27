@@ -3,7 +3,7 @@ import type { CaptionTrack } from './engine/captions';
 // Dạng dữ liệu máy chủ gửi cho Yona Theater; mặt bằng khai báo ở lớp Venue phía PHP.
 
 export type ScreenKind = 'shared' | 'personal';
-export type SeatPose = 'sit' | 'game';
+export type SeatPose = 'sit';
 
 export interface VenueSeat {
     id: string;

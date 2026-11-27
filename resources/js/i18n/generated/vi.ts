@@ -12807,14 +12807,6 @@ const messages: Record<string, unknown> = {
             "CINEMA": {
                 "NAME": "Rạp phim",
                 "DESCRIPTION": "Một màn lớn chung, cả rạp xem cùng lúc. Chọn ghế, tắt đèn, vỗ tay khi hết phim."
-            },
-            "NET_CAFE": {
-                "NAME": "Quán net",
-                "DESCRIPTION": "Mỗi người một máy, TV treo tường chiếu chung. Đi ngang qua là xem lén được màn của bạn."
-            },
-            "CAFE": {
-                "NAME": "Quán cà phê",
-                "DESCRIPTION": "Ngồi bàn hai người trò chuyện, góc sân khấu có màn chiếu nhạc cho cả quán."
             }
         },
         "EJECTED": "Nhảy mạnh quá, bạn văng khỏi phòng rồi! Chọn phòng để vào lại.",

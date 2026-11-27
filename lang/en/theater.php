@@ -29,14 +29,6 @@ return [
             'NAME' => 'Cinema',
             'DESCRIPTION' => 'One big shared screen, the whole room watches together. Pick a seat, dim the lights, clap at the end.',
         ],
-        'NET_CAFE' => [
-            'NAME' => 'Internet cafe',
-            'DESCRIPTION' => 'Everyone gets a computer, the wall TV plays for the room. Walk by to peek at a friend\'s screen.',
-        ],
-        'CAFE' => [
-            'NAME' => 'Coffee shop',
-            'DESCRIPTION' => 'Tables for two to chat, and a small stage with a music screen for the whole shop.',
-        ],
     ],
     'EJECTED' => 'That jump was too strong, you flew right out of the room! Pick a room to jump back in.',
     'DISMISS' => 'Dismiss',

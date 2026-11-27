@@ -5,21 +5,20 @@ import type { AvatarPlacement, EmoteName, SeatPose, TheaterPerson, VenueSeat } f
 import { CHARACTER_HEIGHT } from './ModelLibrary';
 import type { ModelLibrary } from './ModelLibrary';
 
-type MotionName = 'idle' | 'walk' | 'sit' | 'game' | 'wave' | 'clap' | 'laugh' | 'jump';
+type MotionName = 'idle' | 'walk' | 'sit' | 'wave' | 'clap' | 'laugh' | 'jump';
 
 // Tên động tác trong tệp clip của Tripo cho từng trạng thái nhân vật.
 const CLIP_NAMES: Record<MotionName, string> = {
     idle: 'idle',
     walk: 'walk',
     sit: 'sit',
-    game: 'play_video_game',
     wave: 'wave_goodbye_01',
     clap: 'clap',
     laugh: 'laugh_01',
     jump: 'jump',
 };
 
-const POSE_MOTION: Record<SeatPose, MotionName> = { sit: 'sit', game: 'game' };
+const POSE_MOTION: Record<SeatPose, MotionName> = { sit: 'sit' };
 
 // Cảm xúc đứng thì chạy động tác (đúng một lượt, tối đa vài giây); đang ngồi thì chỉ bay biểu tượng.
 const EMOTE_MOTION: Partial<Record<EmoteName, MotionName>> = { wave: 'wave', clap: 'clap', laugh: 'laugh', jump: 'jump' };
@@ -56,7 +55,7 @@ const CROUCH_SQUASH = 0.28;
 const CROUCH_SPREAD = 0.12;
 
 // Động tác ngồi của Tripo hạ hông xuống so với bàn chân; độ cao đặt nhân vật để mông chạm mặt ghế.
-const SIT_OFFSET_Y: Record<SeatPose, number> = { sit: -0.02, game: -0.02 };
+const SIT_OFFSET_Y: Record<SeatPose, number> = { sit: -0.02 };
 
 export class Avatar {
     readonly root = new THREE.Group();

@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 
-// Tên và mô tả một kiểu không gian theo khoá của nó (net-cafe → THEATER.VENUES.NET_CAFE).
+// Tên và mô tả một kiểu không gian theo khoá của nó (cinema → THEATER.VENUES.CINEMA).
 const venueKeyPath = (venueKey: string) => `THEATER.VENUES.${venueKey.toUpperCase().replace(/-/g, '_')}`;
 
 export const venueName = (venueKey: string) => t(`${venueKeyPath(venueKey)}.NAME`);
