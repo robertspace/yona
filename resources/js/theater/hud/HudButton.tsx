@@ -5,12 +5,14 @@ interface HudButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     label?: string;
     active?: boolean;
     badge?: number;
+    variant?: 'default' | 'danger';
 }
 
 // Nút trên thanh điều khiển của phòng (nền tối như trình phát video): trong suốt, sáng lên khi rê chuột,
 // bật thì nền màu thương hiệu. Cao 40px; không có chữ thì cần aria-label.
-export default function HudButton({ icon, label, active = false, badge = 0, className = '', ...buttonProps }: HudButtonProps) {
-    const tone = active ? 'bg-n-brand text-white' : 'text-n-slate-12 hover:bg-n-alpha-3';
+export default function HudButton({ icon, label, active = false, badge = 0, variant = 'default', className = '', ...buttonProps }: HudButtonProps) {
+    const tone =
+        variant === 'danger' ? 'bg-n-ruby-9 text-white hover:bg-n-ruby-10' : active ? 'bg-n-brand text-white' : 'text-n-slate-12 hover:bg-n-alpha-3';
     return (
         <button
             type="button"

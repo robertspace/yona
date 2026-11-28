@@ -94,6 +94,10 @@ export default function RoomControlBar(props: RoomControlBarProps) {
         </>
     );
 
+    const leave = (
+        <HudButton icon="i-lucide-log-out" variant="danger" aria-label={t('THEATER.ROOM.BACK')} title={t('THEATER.ROOM.BACK')} label={labelOf('LEAVE')} onClick={props.onLeave} />
+    );
+
     const windowControls = (
         <>
             {props.invite && (
@@ -105,7 +109,7 @@ export default function RoomControlBar(props: RoomControlBarProps) {
                     onClick={props.invite.copy}
                 />
             )}
-            <HudButton icon="i-lucide-picture-in-picture-2" aria-label={t('THEATER.ROOM.MINIMIZE')} title={t('THEATER.ROOM.MINIMIZE')} label={labelOf('MINIMIZE')} onClick={props.onMinimize} />
+            {leave}
             <HudButton
                 icon={isSmallScreen ? 'i-lucide-list-video' : props.sidebarOpen ? 'i-lucide-panel-right-close' : 'i-lucide-panel-right-open'}
                 active={isSmallScreen && props.sidebarOpen}
@@ -133,7 +137,7 @@ export default function RoomControlBar(props: RoomControlBarProps) {
         </div>
     );
 
-    const leave = <HudButton icon="i-lucide-log-out" className="hover:text-n-ruby-11" aria-label={t('THEATER.ROOM.BACK')} title={t('THEATER.ROOM.BACK')} label={labelOf('LEAVE')} onClick={props.onLeave} />;
+    const minimize = <HudButton icon="i-lucide-picture-in-picture-2" aria-label={t('THEATER.ROOM.MINIMIZE')} title={t('THEATER.ROOM.MINIMIZE')} label={labelOf('MINIMIZE')} onClick={props.onMinimize} />;
     const divider = <span className="mx-1 h-6 w-px shrink-0 bg-n-alpha-3" aria-hidden />;
 
     return (
@@ -145,7 +149,7 @@ export default function RoomControlBar(props: RoomControlBarProps) {
                         <div className="min-w-0 flex-1">{roomChip}</div>
                         {devices}
                         {windowControls}
-                        {leave}
+                        {minimize}
                     </div>
                 </div>
             ) : (
@@ -157,7 +161,7 @@ export default function RoomControlBar(props: RoomControlBarProps) {
                     {windowControls}
                     {divider}
                     <div className={`max-w-64 ps-1 ${showLabels ? 'shrink-0' : 'min-w-0'}`}>{roomChip}</div>
-                    {leave}
+                    {minimize}
                 </div>
             )}
         </div>
