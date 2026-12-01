@@ -199,6 +199,13 @@ final class TheaterRooms
         return is_string($json) ? ScreenPlayback::fromArray(json_decode($json, true)) : null;
     }
 
+    // Hiệu ứng trang trí không có trạng thái (rung ghế, đổi đèn): chỉ phát cho người đang ở phòng
+    // lúc bấm, không cần nhớ lại cho người vào sau.
+    public function triggerEffect(TheaterRoom $room, string $effect, int $userId): void
+    {
+        $this->broadcast($room, TheaterRoomEvent::EFFECT_TRIGGERED, ['effect' => $effect, 'byUserId' => $userId]);
+    }
+
     public function setScreen(TheaterRoom $room, string $screenId, ?ScreenPlayback $playback): void
     {
         if ($playback === null) {

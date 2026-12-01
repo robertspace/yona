@@ -23,6 +23,9 @@ final class TheaterRoomsController extends Controller
 {
     private const SCREEN_ACTIONS = ['play', 'queue', 'share', 'pause', 'resume', 'seek', 'next', 'jump', 'remove', 'prioritize', 'clear', 'stop'];
 
+    // Hiệu ứng trang trí phòng, ai cũng bấm được, không cần quyền chủ phòng: rung ghế, đổi đèn.
+    private const ROOM_EFFECTS = ['shake', 'lights'];
+
     // Video dài nhất YouTube cho phép là 12 giờ.
     private const MAX_SEEK_SECONDS = 43200;
 
@@ -83,6 +86,15 @@ final class TheaterRoomsController extends Controller
     {
         [$room] = $this->memberRoom($request, $roomId);
         $this->rooms->releaseSeatsOf($room, $this->user($request)->id);
+
+        return response()->noContent();
+    }
+
+    public function triggerEffect(Request $request, string $roomId): Response
+    {
+        [$room] = $this->memberRoom($request, $roomId);
+        $validated = $request->validate(['effect' => ['required', Rule::in(self::ROOM_EFFECTS)]]);
+        $this->rooms->triggerEffect($room, $validated['effect'], $this->user($request)->id);
 
         return response()->noContent();
     }

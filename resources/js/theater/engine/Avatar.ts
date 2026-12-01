@@ -23,7 +23,7 @@ const POSE_MOTION: Record<SeatPose, MotionName> = { sit: 'sit' };
 // Cảm xúc đứng thì chạy động tác (đúng một lượt, tối đa vài giây); đang ngồi thì chỉ bay biểu tượng.
 const EMOTE_MOTION: Partial<Record<EmoteName, MotionName>> = { wave: 'wave', clap: 'clap', laugh: 'laugh', jump: 'jump' };
 
-export const EMOTE_SYMBOL: Record<EmoteName, string> = { wave: '👋', clap: '👏', laugh: '😂', jump: '🎉', heart: '❤️' };
+export const EMOTE_SYMBOL: Record<EmoteName, string> = { wave: '👋', clap: '👏', laugh: '😂', jump: '🎉', heart: '❤️', popcorn: '🍿' };
 
 export const WALK_SPEED = 1.7;
 const TURN_SPEED = 10;

@@ -12848,7 +12848,12 @@ const messages: Record<string, unknown> = {
                 "CLAP": "Vỗ tay",
                 "LAUGH": "Cười",
                 "JUMP": "Ăn mừng",
-                "HEART": "Thả tim"
+                "HEART": "Thả tim",
+                "POPCORN": "Ném bỏng ngô"
+            },
+            "EFFECTS": {
+                "SHAKE": "Rung ghế",
+                "LIGHTS": "Đổi đèn"
             },
             "BAR": {
                 "MIC": "Mic",

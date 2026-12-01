@@ -3,7 +3,7 @@ import type Echo from 'laravel-echo';
 import { createEcho } from 'dashboard/realtime/echo';
 
 import { leaveRoomOnUnload, sendHeartbeat } from './api';
-import type { PeerMessage, ScreenPlayback, TheaterPerson, TheaterRoomInfo } from './types';
+import type { PeerMessage, RoomEffect, ScreenPlayback, TheaterPerson, TheaterRoomInfo } from './types';
 
 export interface RoomHandlers {
     onPresent: (people: TheaterPerson[]) => void;
@@ -12,6 +12,7 @@ export interface RoomHandlers {
     onPeerMessage: (fromId: number, message: PeerMessage) => void;
     onSeatChanged: (seatId: string, userId: number | null) => void;
     onScreenChanged: (screenId: string, state: ScreenPlayback | null) => void;
+    onEffectTriggered: (effect: RoomEffect) => void;
     onServerTime: (serverNow: number) => void;
     onReplaced: () => void;
 }
@@ -57,6 +58,7 @@ export class RoomConnection {
             .listen('.screen.changed', payload =>
                 this.handlers.onScreenChanged(payload.screenId as string, (payload.state as ScreenPlayback | null) ?? null),
             )
+            .listen('.effect.triggered', payload => this.handlers.onEffectTriggered(payload.effect as RoomEffect))
             .listenForWhisper(PEER_EVENT, payload => {
                 if (payload.from === this.me.id) {
                     // Cùng người mở phòng ở tab khác: tab mở sau giành quyền, tab này rút ra.

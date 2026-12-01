@@ -1,6 +1,6 @@
 import { deleteJson, getJson, postJson, putJson, xsrfToken } from 'dashboard/helper/apiClient';
 
-import type { ScreenAction, ScreenPlayback, VenueSummary } from './types';
+import type { RoomEffect, ScreenAction, ScreenPlayback, VenueSummary } from './types';
 
 const API_ROOT = '/api/v1/theater';
 
@@ -34,6 +34,9 @@ export interface ScreenCommand {
 
 export const controlScreen = (roomId: string, screenId: string, action: ScreenAction, command: ScreenCommand = {}) =>
     putJson<{ state: ScreenPlayback | null; serverNow: number }>(roomUrl(roomId, `screens/${screenId}`), { action, ...command });
+
+// Hiệu ứng trang trí cả phòng (rung ghế, đổi đèn): không có trạng thái để trả về, chỉ phát cho mọi người.
+export const triggerRoomEffect = (roomId: string, effect: RoomEffect) => postJson(roomUrl(roomId, 'effects'), { effect });
 
 // Rời phòng lúc đóng tab: request phải sống sót qua lúc trang bị huỷ nên dùng fetch keepalive.
 export function leaveRoomOnUnload(roomId: string): void {

@@ -132,6 +132,7 @@ Route::middleware('auth')->prefix('/api/v1')->group(function () {
         Route::post('/rooms/{roomId}/seats/{seatId}', [TheaterRoomsController::class, 'claimSeat'])->where('seatId', '[A-Z0-9]{1,4}');
         Route::delete('/rooms/{roomId}/seat', [TheaterRoomsController::class, 'releaseSeat']);
         Route::put('/rooms/{roomId}/screens/{screenId}', [TheaterRoomsController::class, 'controlScreen'])->where('screenId', '[A-Za-z0-9-]{1,24}');
+        Route::post('/rooms/{roomId}/effects', [TheaterRoomsController::class, 'triggerEffect']);
     });
 });
 

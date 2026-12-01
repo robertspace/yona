@@ -5,7 +5,7 @@ import { ApiError } from 'dashboard/helper/apiClient';
 
 import { t } from '../i18n';
 import { playRequestOf } from './chatCommands';
-import { claimSeat, controlScreen, fetchMediaTicket, releaseSeat } from './api';
+import { claimSeat, controlScreen, fetchMediaTicket, releaseSeat, triggerRoomEffect } from './api';
 import type { ScreenCommand } from './api';
 import { SUPER_JUMP_POWER } from './engine/Avatar';
 import { expandPlaylist } from './engine/YoutubePlayer';
@@ -18,6 +18,7 @@ import { playlistIdOf, startPlaylistAt, videoIdParamOf } from './youtubeLinks';
 import type {
     EmoteName,
     PeerMessage,
+    RoomEffect,
     RoomSnapshot,
     ScreenAction,
     ScreenPlayback,
@@ -239,6 +240,7 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
                     },
                     onPeerMessage: applyPeerMessage,
                     onSeatChanged: updateSeat,
+                    onEffectTriggered: effect => stageRef.current?.playEffect(effect),
                     onScreenChanged: (screenId, state) => {
                         updateScreen(screenId, state);
                         // Người khác chiếu thứ khác đè lên màn hình mình đang chia sẻ: không còn ai xem thì ngừng chia sẻ.
@@ -362,6 +364,11 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
         connectionRef.current?.send({ type: 'emote', emote: name });
     }, []);
 
+    // Rung ghế / đổi đèn: máy chủ phát lại cho cả phòng (kể cả mình), nên chỉ cần gọi API, không tự chạy hiệu ứng ở đây.
+    const triggerEffect = useCallback((effect: RoomEffect) => {
+        void triggerRoomEffect(room.id, effect).catch(() => undefined);
+    }, [room.id]);
+
     const runScreenAction = useCallback(
         async (screenId: string, action: ScreenAction, command: ScreenCommand = {}) => {
             const voice = voiceRef.current;
@@ -481,6 +488,7 @@ export function useTheaterSession(containerRef: RefObject<HTMLDivElement | null>
         screenCrackAt,
         steer,
         emote,
+        triggerEffect,
         say,
         chat,
         runScreenAction,

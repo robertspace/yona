@@ -123,7 +123,10 @@ export interface ScreenProgress {
     captionTracks: CaptionTrack[];
 }
 
-export type EmoteName = 'wave' | 'clap' | 'laugh' | 'jump' | 'heart';
+export type EmoteName = 'wave' | 'clap' | 'laugh' | 'jump' | 'heart' | 'popcorn';
+
+// Hiệu ứng trang trí cả phòng cùng thấy, ai cũng bấm được: rung ghế, đổi màu đèn một lúc rồi trả lại.
+export type RoomEffect = 'shake' | 'lights';
 
 // Những gì máy khách gửi thẳng cho nhau trên kênh presence (không qua máy chủ).
 export interface AvatarPlacement {

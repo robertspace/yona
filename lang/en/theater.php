@@ -70,6 +70,11 @@ return [
             'LAUGH' => 'Laugh',
             'JUMP' => 'Celebrate',
             'HEART' => 'Heart',
+            'POPCORN' => 'Throw popcorn',
+        ],
+        'EFFECTS' => [
+            'SHAKE' => 'Shake seats',
+            'LIGHTS' => 'Flash lights',
         ],
         'BAR' => [
             'MIC' => 'Mic',

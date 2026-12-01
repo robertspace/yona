@@ -72,6 +72,11 @@ return [
             'LAUGH' => 'Cười',
             'JUMP' => 'Ăn mừng',
             'HEART' => 'Thả tim',
+            'POPCORN' => 'Ném bỏng ngô',
+        ],
+        'EFFECTS' => [
+            'SHAKE' => 'Rung ghế',
+            'LIGHTS' => 'Đổi đèn',
         ],
         'BAR' => [
             'MIC' => 'Mic',

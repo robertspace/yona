@@ -191,6 +191,7 @@ export default function RoomView({ entry, mode }: RoomViewProps) {
                             sidebarOpen={sidebarOpen}
                             unreadChat={unreadChat}
                             onEmote={session.emote}
+                            onRoomEffect={session.triggerEffect}
                             onToggleView={session.toggleViewMode}
                             onToggleMuted={session.toggleMuted}
                             onMinimize={minimize}

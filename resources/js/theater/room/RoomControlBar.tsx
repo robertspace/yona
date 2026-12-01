@@ -7,7 +7,7 @@ import { t } from '../../i18n';
 import { EMOTE_SYMBOL } from '../engine/Avatar';
 import type { ViewMode } from '../engine/TheaterStage';
 import HudButton from '../hud/HudButton';
-import type { EmoteName, TheaterPerson } from '../types';
+import type { EmoteName, RoomEffect, TheaterPerson } from '../types';
 
 interface RoomControlBarProps {
     roomName: string;
@@ -22,6 +22,7 @@ interface RoomControlBarProps {
     sidebarOpen: boolean;
     unreadChat: number;
     onEmote: (emote: EmoteName) => void;
+    onRoomEffect: (effect: RoomEffect) => void;
     onToggleView: () => void;
     onToggleMuted: () => void;
     onMinimize: () => void;
@@ -36,7 +37,12 @@ export interface SeatControl {
     stand: () => void;
 }
 
-const EMOTES: EmoteName[] = ['wave', 'clap', 'laugh', 'jump', 'heart'];
+const EMOTES: EmoteName[] = ['wave', 'clap', 'laugh', 'jump', 'heart', 'popcorn'];
+// Hiệu ứng trang trí cả phòng cùng thấy, ai cũng bấm được, không cần quyền chủ phòng.
+const ROOM_EFFECTS: { effect: RoomEffect; icon: string }[] = [
+    { effect: 'shake', icon: 'i-lucide-vibrate' },
+    { effect: 'lights', icon: 'i-lucide-lightbulb' },
+];
 const MAX_VISIBLE_FACES = 3;
 
 // Thanh điều khiển ở đáy cảnh như trình phát video: bên trái là cử chỉ và thiết bị của mình,
@@ -57,6 +63,19 @@ export default function RoomControlBar(props: RoomControlBarProps) {
                     className="flex size-10 items-center justify-center rounded-full text-xl leading-none transition hover:bg-n-alpha-3 active:scale-90"
                 >
                     {EMOTE_SYMBOL[emote]}
+                </button>
+            ))}
+            <span className="mx-0.5 h-6 w-px shrink-0 bg-n-alpha-3" aria-hidden />
+            {ROOM_EFFECTS.map(({ effect, icon }) => (
+                <button
+                    key={effect}
+                    type="button"
+                    onClick={() => props.onRoomEffect(effect)}
+                    aria-label={t(`THEATER.ROOM.EFFECTS.${effect.toUpperCase()}`)}
+                    title={t(`THEATER.ROOM.EFFECTS.${effect.toUpperCase()}`)}
+                    className="flex size-10 items-center justify-center rounded-full text-n-slate-12 transition hover:bg-n-alpha-3 active:scale-90"
+                >
+                    <span className={`${icon} size-5`} aria-hidden />
                 </button>
             ))}
             {/* Điện thoại có nút ngồi/đứng lớn cạnh cần điều khiển. */}

@@ -12848,7 +12848,12 @@ const messages: Record<string, unknown> = {
                 "CLAP": "Clap",
                 "LAUGH": "Laugh",
                 "JUMP": "Celebrate",
-                "HEART": "Heart"
+                "HEART": "Heart",
+                "POPCORN": "Throw popcorn"
+            },
+            "EFFECTS": {
+                "SHAKE": "Shake seats",
+                "LIGHTS": "Flash lights"
             },
             "BAR": {
                 "MIC": "Mic",

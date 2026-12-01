@@ -14,6 +14,8 @@ final class TheaterRoomEvent implements ShouldBroadcastNow
 
     public const SCREEN_CHANGED = 'screen.changed';
 
+    public const EFFECT_TRIGGERED = 'effect.triggered';
+
     public function __construct(
         public readonly TheaterRoom $room,
         public readonly string $eventName,

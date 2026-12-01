@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { CSS3DRenderer } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 
-import type { AvatarPlacement, ScreenPlayback, ScreenProgress, TheaterPerson, VenueLayout, VenueSeat } from '../types';
+import type { AvatarPlacement, RoomEffect, ScreenPlayback, ScreenProgress, TheaterPerson, VenueLayout, VenueSeat } from '../types';
 import { audibility } from './audibility';
 import type { Listener } from './audibility';
 import { Avatar, WALK_SPEED } from './Avatar';
@@ -79,6 +79,12 @@ const MIN_FIRST_PERSON_FOV = 15;
 const WHEEL_ZOOM_RATE = 0.0015;
 const EYE_FORWARD = 0.08;
 const FRAMING_MARGIN = 1.04;
+// "Rung ghế": vài giây lắc nhẹ máy quay, biên độ giảm dần rồi dừng hẳn.
+const SHAKE_SECONDS = 1.4;
+const SHAKE_AMPLITUDE = 0.1;
+// "Đổi đèn": đèn phòng ngả sang màu này rồi trả lại màu gốc, đỉnh ở giữa khoảng thời gian.
+const LIGHT_PULSE_SECONDS = 2.2;
+const LIGHT_PULSE_COLOR = new THREE.Color('#ff3d9a');
 
 // Dựng và chạy một phòng 3D: cảnh, nhân vật, màn chiếu, máy quay bám theo nhân vật của mình,
 // bấm sàn để đi, bấm ghế để ngồi. Không biết gì về mạng: trang phòng nối nó với realtime.
@@ -105,6 +111,14 @@ export class TheaterStage {
     private readonly jumpSounds = new JumpSounds();
     private screenMaintenanceTimer = 0;
     private bubbleLayoutTimer = 0;
+    private shakeTimer = 0;
+    private readonly shakeOffset = new THREE.Vector3();
+    private lightPulseTimer = 0;
+    private readonly hemisphereLight: THREE.HemisphereLight | null;
+    private readonly sunLight: THREE.DirectionalLight | null;
+    private readonly baseHemisphereSky: THREE.Color | null;
+    private readonly baseHemisphereGround: THREE.Color | null;
+    private readonly baseSunColor: THREE.Color | null;
     private muted = false;
     private shareTrackOf: (userId: number) => MediaStreamTrack | null = () => null;
     private viewMode: ViewMode = 'third';
@@ -163,6 +177,15 @@ export class TheaterStage {
         const { decor, background } = buildDecor(layout);
         this.scene.background = background;
         this.scene.add(decor);
+
+        // Đèn trang trí dựng trong VenueDecor; giữ lại tham chiếu và màu gốc để "Đổi đèn" đổi màu rồi trả lại đúng như cũ.
+        const hemisphere = decor.getObjectByProperty('type', 'HemisphereLight');
+        const sun = decor.getObjectByProperty('type', 'DirectionalLight');
+        this.hemisphereLight = hemisphere instanceof THREE.HemisphereLight ? hemisphere : null;
+        this.sunLight = sun instanceof THREE.DirectionalLight ? sun : null;
+        this.baseHemisphereSky = this.hemisphereLight?.color.clone() ?? null;
+        this.baseHemisphereGround = this.hemisphereLight?.groundColor.clone() ?? null;
+        this.baseSunColor = this.sunLight?.color.clone() ?? null;
 
         this.jumpEffects = new JumpEffects(this.scene);
         this.buildProps();
@@ -240,6 +263,12 @@ export class TheaterStage {
 
     setScreenPlayback(screenId: string, playback: ScreenPlayback | null): void {
         this.screens.get(screenId)?.setPlayback(playback);
+    }
+
+    // Hiệu ứng trang trí cả phòng cùng thấy; máy chủ phát lại sự kiện này cho mọi người nên chỉ cần bật hẹn giờ ở đây.
+    playEffect(effect: RoomEffect): void {
+        if (effect === 'shake') this.shakeTimer = SHAKE_SECONDS;
+        else if (effect === 'lights') this.lightPulseTimer = LIGHT_PULSE_SECONDS;
     }
 
     // Nguồn luồng hình cho màn đang chiếu màn hình chia sẻ (thoại của phòng cung cấp).
@@ -428,6 +457,8 @@ export class TheaterStage {
         }
         this.jumpEffects.update(delta);
         this.updateNearbySeat();
+        // Bỏ độ lắc đã cộng ở khung trước để tính lại đúng vị trí máy quay thật, rồi mới cộng độ lắc mới vào cuối.
+        this.camera.position.sub(this.shakeOffset);
         if (this.framedScreen) {
             this.aimAtFramedScreen();
         } else if (this.viewMode === 'first') {
@@ -436,6 +467,8 @@ export class TheaterStage {
             this.followMyAvatar();
             this.controls.update();
         }
+        this.updateShake(delta);
+        this.updateLightPulse(delta);
 
         this.screenMaintenanceTimer -= delta;
         if (this.screenMaintenanceTimer <= 0) {
@@ -452,6 +485,30 @@ export class TheaterStage {
             this.bubbleLayoutTimer = BUBBLE_LAYOUT_SECONDS;
             this.stackBubbles();
         }
+    }
+
+    // "Rung ghế": lắc máy quay ngẫu nhiên quanh vị trí thật, biên độ giảm dần tới 0 rồi dừng hẳn.
+    private updateShake(delta: number): void {
+        if (this.shakeTimer <= 0) return;
+        this.shakeTimer = Math.max(0, this.shakeTimer - delta);
+        const fade = this.shakeTimer / SHAKE_SECONDS;
+        this.shakeOffset
+            .set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5)
+            .multiplyScalar(SHAKE_AMPLITUDE * fade);
+        this.camera.position.add(this.shakeOffset);
+    }
+
+    // "Đổi đèn": đèn ngả dần sang màu khác rồi trả lại màu gốc, đỉnh ở giữa khoảng thời gian (đường sin).
+    private updateLightPulse(delta: number): void {
+        if (this.lightPulseTimer <= 0) return;
+        this.lightPulseTimer = Math.max(0, this.lightPulseTimer - delta);
+        const progress = 1 - this.lightPulseTimer / LIGHT_PULSE_SECONDS;
+        const mix = this.lightPulseTimer > 0 ? Math.sin(progress * Math.PI) : 0;
+        if (this.hemisphereLight && this.baseHemisphereSky && this.baseHemisphereGround) {
+            this.hemisphereLight.color.copy(this.baseHemisphereSky).lerp(LIGHT_PULSE_COLOR, mix);
+            this.hemisphereLight.groundColor.copy(this.baseHemisphereGround).lerp(LIGHT_PULSE_COLOR, mix);
+        }
+        if (this.sunLight && this.baseSunColor) this.sunLight.color.copy(this.baseSunColor).lerp(LIGHT_PULSE_COLOR, mix);
     }
 
     // Người ngồi cạnh nhau nói cùng lúc thì bóng thoại trùng chỗ: bóng nói sau được đẩy lên trên bóng
