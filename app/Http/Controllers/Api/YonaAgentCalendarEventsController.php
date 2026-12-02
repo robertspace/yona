@@ -7,47 +7,48 @@ use App\Models\Calendar;
 use App\Models\CalendarEvent;
 use App\Services\Calendars\CalendarEventWriter;
 use App\Services\Calendars\EventDraft;
-use App\Support\TimestampedSignature;
+use App\Services\Integrations\YonaAgent\YonaAgentClient;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Đường riêng cho Yona Agent tạo/sửa/xoá sự kiện lịch thay mặt chủ account, ký bằng
- * HMAC-SHA256 cùng công thức với `TimestampedSignature` (không qua AccessToken). Chỉ cho
- * những account đã khai trong `services.yona_agent.calendar_account_ids`.
+ * Đường riêng cho Yona Agent tạo/sửa/xoá sự kiện lịch thay mặt Robert, ký cùng cặp
+ * kid/secret đã dùng cho bridge agent (YonaAgentClient) — không cần secret riêng, không
+ * qua AccessToken. Hiện chỉ cho account của Robert (id 5); mở rộng cho account khác thì
+ * đổi allowedAccountId() thành danh sách.
  */
 class YonaAgentCalendarEventsController extends Controller
 {
-    public function store(Request $request): JsonResponse
+    private const ALLOWED_ACCOUNT_ID = 5;
+
+    public function store(Request $request, YonaAgentClient $client): JsonResponse
     {
-        $this->authorize($request);
+        $this->authorize($request, $client);
 
         $calendar = $this->allowedCalendar((int) $request->input('calendar_id'));
 
-        $writer = app(CalendarEventWriter::class);
-        $writer->create($calendar, $this->draftFrom($request), (bool) $request->boolean('notify_guests'));
+        app(CalendarEventWriter::class)->create($calendar, $this->draftFrom($request), (bool) $request->boolean('notify_guests'));
 
         return response()->json(['ok' => true]);
     }
 
-    public function update(Request $request, int $eventId): JsonResponse
+    public function update(Request $request, int $eventId, YonaAgentClient $client): JsonResponse
     {
-        $this->authorize($request);
+        $this->authorize($request, $client);
 
         $event = $this->allowedEvent($eventId);
-        $writer = app(CalendarEventWriter::class);
         $scope = (string) $request->input('scope', CalendarEventWriter::SCOPE_THIS);
 
-        $writer->update($event, $this->draftFrom($request), $scope, (bool) $request->boolean('notify_guests'));
+        app(CalendarEventWriter::class)->update($event, $this->draftFrom($request), $scope, (bool) $request->boolean('notify_guests'));
 
         return response()->json(['ok' => true]);
     }
 
-    public function destroy(Request $request, int $eventId): JsonResponse
+    public function destroy(Request $request, int $eventId, YonaAgentClient $client): JsonResponse
     {
-        $this->authorize($request);
+        $this->authorize($request, $client);
 
         $event = $this->allowedEvent($eventId);
         $scope = (string) $request->input('scope', CalendarEventWriter::SCOPE_THIS);
@@ -57,12 +58,10 @@ class YonaAgentCalendarEventsController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    private function authorize(Request $request): void
+    private function authorize(Request $request, YonaAgentClient $client): void
     {
-        $secret = (string) config('services.yona_agent.calendar_secret');
-
-        $verified = $secret !== '' && TimestampedSignature::verify(
-            $secret,
+        $verified = $client->verifies(
+            $request->header('x-agent-kid'),
             $request->header('x-agent-timestamp'),
             $request->getContent(),
             $request->header('x-agent-signature'),
@@ -75,7 +74,7 @@ class YonaAgentCalendarEventsController extends Controller
     {
         $calendar = Calendar::query()->with('calendarAccount')->findOrFail($calendarId);
 
-        abort_unless($this->accountAllowed($calendar->calendarAccount->account_id), Response::HTTP_FORBIDDEN);
+        abort_unless($calendar->calendarAccount->account_id === self::ALLOWED_ACCOUNT_ID, Response::HTTP_FORBIDDEN);
 
         return $calendar;
     }
@@ -84,14 +83,9 @@ class YonaAgentCalendarEventsController extends Controller
     {
         $event = CalendarEvent::query()->with('calendar.calendarAccount')->findOrFail($eventId);
 
-        abort_unless($this->accountAllowed($event->calendar->calendarAccount->account_id), Response::HTTP_FORBIDDEN);
+        abort_unless($event->calendar->calendarAccount->account_id === self::ALLOWED_ACCOUNT_ID, Response::HTTP_FORBIDDEN);
 
         return $event;
-    }
-
-    private function accountAllowed(int $accountId): bool
-    {
-        return in_array($accountId, (array) config('services.yona_agent.calendar_account_ids', []), true);
     }
 
     private function draftFrom(Request $request): EventDraft
