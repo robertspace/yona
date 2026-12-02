@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\Webhooks\TwitterController as TwitterWebhooksContro
 use App\Http\Controllers\Api\Webhooks\WhatsappController as WhatsappWebhooksController;
 use App\Http\Controllers\Api\Webhooks\YonaAgentController as YonaAgentWebhooksController;
 use App\Http\Controllers\Api\Webhooks\ZaloController as ZaloWebhooksController;
+use App\Http\Controllers\Api\YonaAgentCalendarEventsController;
 use App\Http\Controllers\Calls\TelemetryController;
 use App\Http\Controllers\Platform\Api\V1\AccountsController as PlatformAccountsController;
 use App\Http\Controllers\Platform\Api\V1\AccountUsersController as PlatformAccountUsersController;
@@ -186,6 +187,15 @@ Route::post('/webhooks/yona-agent/bots/{agentBot}', [YonaAgentWebhooksController
     ->name('webhooks.yona-agent.bot');
 Route::post('/webhooks/yona-agent/events', [YonaAgentWebhooksController::class, 'agentEvent'])
     ->name('webhooks.yona-agent.events');
+
+// Agent tạo/sửa/xoá sự kiện lịch thay mặt chủ account (ký HMAC riêng, không qua AccessToken).
+// Chỉ các account đã khai trong services.yona_agent.calendar_account_ids được phép.
+Route::post('/internal/yona-agent/calendar-events', [YonaAgentCalendarEventsController::class, 'store'])
+    ->name('internal.yona-agent.calendar-events.store');
+Route::patch('/internal/yona-agent/calendar-events/{eventId}', [YonaAgentCalendarEventsController::class, 'update'])
+    ->whereNumber('eventId')->name('internal.yona-agent.calendar-events.update');
+Route::delete('/internal/yona-agent/calendar-events/{eventId}', [YonaAgentCalendarEventsController::class, 'destroy'])
+    ->whereNumber('eventId')->name('internal.yona-agent.calendar-events.destroy');
 
 // Nhà cung cấp phòng media (cuộc gọi) báo vào/ra phòng; driver theo {provider} trong
 // config/calls.php tự kiểm chữ ký.

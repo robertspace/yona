@@ -111,6 +111,10 @@ return [
         'api_url' => env('YONA_AGENT_API_URL'),
         'kid' => env('YONA_AGENT_KID'),
         'secret' => env('YONA_AGENT_SECRET'),
+        // Chiều ngược lại: agent gọi vào để tạo/sửa/xoá lịch (YonaAgentCalendarEventsController).
+        // Secret riêng, không dùng chung với 'secret' ở trên để hai chiều không lệ thuộc nhau.
+        'calendar_secret' => env('YONA_AGENT_CALENDAR_SECRET'),
+        'calendar_account_ids' => array_filter(array_map('intval', explode(',', (string) env('YONA_AGENT_CALENDAR_ACCOUNT_IDS', '')))),
     ],
 
     'microsoft_mail' => [
