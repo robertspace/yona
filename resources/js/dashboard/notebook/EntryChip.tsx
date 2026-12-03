@@ -102,7 +102,7 @@ export default function EntryChip({ entry, filled = false }: { entry: CalendarEn
             </span>
         </span>
     ) : (
-        <span className={`block min-w-0 ${WRAPPING_TEXT}`}>
+        <span className={`min-w-0 ${WRAPPING_TEXT} line-clamp-2`}>
             {badgeRoom}
             {pin}
             {time ? <span className="me-1 font-bold tabular-nums">{startClock}</span> : null}
