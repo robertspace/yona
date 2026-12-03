@@ -44,9 +44,10 @@ export default function NotebookMonth({
 
     return (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            {/* Mọi ô ngày cao bằng nhau, ưu tiên hình vuông (theo bề ngang cột), giới hạn chiều cao tối
-                đa để không phình to trên màn rộng; ghi chú tràn ô thì ẩn, hover vào ô để xem đủ. */}
-            <div className="grid flex-none grid-cols-7 md:mx-6 md:mb-6 md:rounded-xl md:border md:border-n-weak md:bg-n-surface-panel">
+            {/* Mọi ô ngày cao bằng nhau tuyệt đối (6 hàng x 10rem, "6" khớp WEEKS_IN_GRID), hàng tiêu đề
+                cao tự nhiên. Ép vuông theo cạnh ô (aspect-square) từng làm ô hẹp hơn cột thật trên màn
+                rộng — cột lưới luôn giãn hết bề ngang, ép vuông cố định chiều cao thì làm lệch khỏi cột. */}
+            <div className="grid flex-none grid-cols-7 md:mx-6 md:mb-6 md:grid-rows-[auto_repeat(6,10rem)] md:rounded-xl md:border md:border-n-weak md:bg-n-surface-panel">
                 {days.slice(0, 7).map(day => (
                     <span key={`label-${dayKey(day)}`} className="py-1.5 text-center text-xs font-medium text-n-slate-11 md:border-b md:border-n-weak">
                         {weekdayLabel(day)}
@@ -66,7 +67,7 @@ export default function NotebookMonth({
                             key={dayKey(day)}
                             data-day-cell
                             className={[
-                                'flex min-w-0 flex-col items-center gap-0.5 md:aspect-square md:max-h-40 md:cursor-pointer md:items-stretch md:hover:bg-n-surface-hover',
+                                'flex min-w-0 flex-col items-center gap-0.5 md:cursor-pointer md:items-stretch md:hover:bg-n-surface-hover',
                                 index % 7 !== 6 ? 'md:border-e md:border-n-weak' : '',
                                 index < days.length - 7 ? 'md:border-b md:border-n-weak' : '',
                             ].join(' ')}
