@@ -50,57 +50,63 @@ export default function NotebookMonth({
                     const lunar = lunarDayLabel(day);
 
                     return (
+                        // Ô ngoài CHỈ lo kích thước (vuông, cao tối đa) và không bao giờ đổi — đây là ô lưới thật,
+                        // đổi overflow/kích thước của nó theo hover từng làm cả HÀNG co giãn lúc trỏ chuột vào
+                        // (lưới CSS đo lại track theo nội dung ngay khi ô hết bị cắt). Lớp cắt nội dung nằm ở
+                        // div con riêng; popover xem thêm là phần tử anh em của div đó nên không bao giờ bị cắt.
                         <div
                             key={dayKey(day)}
                             data-day-cell
                             className={[
-                                'group relative flex min-w-0 flex-col items-center gap-0.5 md:aspect-square md:max-h-40 md:cursor-pointer md:items-stretch md:overflow-hidden md:p-1 md:hover:bg-n-surface-hover md:hover:z-10 md:hover:overflow-visible',
+                                'group relative flex min-w-0 flex-col items-center gap-0.5 md:aspect-square md:max-h-40 md:cursor-pointer md:items-stretch md:hover:bg-n-surface-hover md:hover:z-10',
                                 index % 7 !== 6 ? 'md:border-e md:border-n-weak' : '',
                                 index < days.length - 7 ? 'md:border-b md:border-n-weak' : '',
                             ].join(' ')}
                             onClick={() => isWideScreen() && onCreateOn(day)}
                         >
-                            <button
-                                type="button"
-                                aria-pressed={selected}
-                                aria-label={t('NOTEBOOK.DAY_LABEL', { day: day.getDate(), count: entries.length })}
-                                className="flex min-h-11 w-full flex-col items-center justify-center gap-1 md:min-h-0"
-                                onClick={event => {
-                                    event.stopPropagation();
-                                    // Máy tính: bấm số ngày trong tháng là mở kiểu Ngày, ngày của tháng trước/sau thì chuyển
-                                    // lịch sang tháng đó; điện thoại: chọn ngày, danh sách hiện bên dưới.
-                                    if (isWideScreen() && isInMonth(day, month)) onOpenDay(day);
-                                    else onSelectDay(day);
-                                }}
-                            >
-                                <span
-                                    className={[
-                                        'grid size-7 place-content-center rounded-full text-xs font-medium tabular-nums',
-                                        today ? 'bg-n-brand text-white' : isInMonth(day, month) ? 'text-n-slate-12' : 'text-n-slate-10',
-                                        selected && !today ? 'max-md:bg-n-surface-selected max-md:text-n-blue-11' : '',
-                                    ].join(' ')}
+                            <div className="flex min-h-0 min-w-0 flex-1 flex-col items-center gap-0.5 overflow-hidden md:items-stretch md:p-1">
+                                <button
+                                    type="button"
+                                    aria-pressed={selected}
+                                    aria-label={t('NOTEBOOK.DAY_LABEL', { day: day.getDate(), count: entries.length })}
+                                    className="flex min-h-11 w-full shrink-0 flex-col items-center justify-center gap-1 md:min-h-0"
+                                    onClick={event => {
+                                        event.stopPropagation();
+                                        // Máy tính: bấm số ngày trong tháng là mở kiểu Ngày, ngày của tháng trước/sau thì chuyển
+                                        // lịch sang tháng đó; điện thoại: chọn ngày, danh sách hiện bên dưới.
+                                        if (isWideScreen() && isInMonth(day, month)) onOpenDay(day);
+                                        else onSelectDay(day);
+                                    }}
                                 >
-                                    {day.getDate()}
-                                </span>
-                                <span
-                                    aria-hidden
-                                    className={`text-[0.6875rem] leading-none tabular-nums ${lunar.isHighlighted ? 'text-n-ruby-11' : 'text-n-slate-10'} ${isInMonth(day, month) ? '' : 'opacity-60'}`}
-                                >
-                                    {lunar.label}
-                                </span>
-                                <span className="flex h-1.5 gap-0.5 md:hidden" aria-hidden>
+                                    <span
+                                        className={[
+                                            'grid size-7 place-content-center rounded-full text-xs font-medium tabular-nums',
+                                            today ? 'bg-n-brand text-white' : isInMonth(day, month) ? 'text-n-slate-12' : 'text-n-slate-10',
+                                            selected && !today ? 'max-md:bg-n-surface-selected max-md:text-n-blue-11' : '',
+                                        ].join(' ')}
+                                    >
+                                        {day.getDate()}
+                                    </span>
+                                    <span
+                                        aria-hidden
+                                        className={`text-[0.6875rem] leading-none tabular-nums ${lunar.isHighlighted ? 'text-n-ruby-11' : 'text-n-slate-10'} ${isInMonth(day, month) ? '' : 'opacity-60'}`}
+                                    >
+                                        {lunar.label}
+                                    </span>
+                                    <span className="flex h-1.5 gap-0.5 md:hidden" aria-hidden>
+                                        {entries.slice(0, VISIBLE_NOTES_PER_DAY).map(entry => (
+                                            <span key={entry.key} className={`size-1.5 rounded-full ${entry.tone.dot.className} ${entry.done ? 'opacity-40' : ''}`} style={entry.tone.dot.style} />
+                                        ))}
+                                    </span>
+                                </button>
+                                <div className="flex min-w-0 flex-col gap-0.5 max-md:hidden">
                                     {entries.slice(0, VISIBLE_NOTES_PER_DAY).map(entry => (
-                                        <span key={entry.key} className={`size-1.5 rounded-full ${entry.tone.dot.className} ${entry.done ? 'opacity-40' : ''}`} style={entry.tone.dot.style} />
+                                        <DraggableDayChip key={entry.key} entry={entry} wrapsWeeks />
                                     ))}
-                                </span>
-                            </button>
-                            <div className="flex min-w-0 flex-col gap-0.5 max-md:hidden">
-                                {entries.slice(0, VISIBLE_NOTES_PER_DAY).map(entry => (
-                                    <DraggableDayChip key={entry.key} entry={entry} wrapsWeeks />
-                                ))}
-                                {hidden > 0 ? <span className="px-1.5 text-xs text-n-slate-11">{t('NOTEBOOK.MORE', { count: hidden })}</span> : null}
+                                    {hidden > 0 ? <span className="px-1.5 text-xs text-n-slate-11">{t('NOTEBOOK.MORE', { count: hidden })}</span> : null}
+                                </div>
                             </div>
-                            {/* Ô cắt bớt ghi chú theo chiều cao cố định; hover ra ô (không phải bấm) để xem đủ danh sách. */}
+                            {/* Ngoài div cắt ở trên nên không bao giờ bị cắt theo; hover ra ô (không phải bấm) để xem đủ danh sách. */}
                             {hidden > 0 && (
                                 <div
                                     className="invisible absolute inset-x-0 top-full z-20 mt-1 flex max-h-64 flex-col gap-0.5 overflow-y-auto rounded-lg border border-n-weak bg-n-surface-panel p-1.5 opacity-0 shadow-overlay transition-opacity max-md:hidden group-hover:visible group-hover:opacity-100"
