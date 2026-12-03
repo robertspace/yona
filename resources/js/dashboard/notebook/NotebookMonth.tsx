@@ -100,12 +100,10 @@ export default function NotebookMonth({
                                     </span>
                                 </button>
                                 <div className="flex min-w-0 flex-col gap-0.5 max-md:hidden">
-                                    {/* Mỗi thẻ cắt đúng 1 dòng (thẻ vốn tự xuống dòng) — ô nhỏ chỉ để nhận diện nhanh,
-                                        đọc đủ chữ thì xem ở bảng "xem thêm" bên dưới, không giới hạn bề ngang/chiều cao ô. */}
+                                    {/* Mỗi thẻ cắt "…" đúng 1 dòng — ô nhỏ chỉ để nhận diện nhanh, đọc đủ chữ thì
+                                        xem ở bảng "xem thêm" bên dưới (không cắt, không giới hạn bề ngang/chiều cao). */}
                                     {entries.slice(0, VISIBLE_NOTES_PER_DAY).map(entry => (
-                                        <div key={entry.key} className="max-h-6 overflow-hidden">
-                                            <DraggableDayChip entry={entry} wrapsWeeks />
-                                        </div>
+                                        <DraggableDayChip key={entry.key} entry={entry} wrapsWeeks truncate />
                                     ))}
                                     {hidden > 0 ? (
                                         <span className="rounded-full bg-n-surface-hover px-1.5 py-0.5 text-center text-[0.6875rem] font-medium text-n-slate-11">
