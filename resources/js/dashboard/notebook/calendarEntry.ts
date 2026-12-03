@@ -48,9 +48,21 @@ export function noteEntry(note: NotebookNote): CalendarEntry {
     };
 }
 
-const FALLBACK_EVENT_COLOR = 'rgb(var(--blue-9))';
 const DARK_TEXT = 'rgb(var(--slate-12))';
 const LIGHT_TEXT_LUMINANCE_LIMIT = 0.55;
+
+// Sự kiện chưa có màu riêng (và lịch nối cũng chỉ có đúng 1 màu cho mọi sự kiện): xoay vòng theo
+// từng sự kiện trong 8 tông tươi, cùng bảng màu với ghi chú, để lịch không bị dồn về 1 màu.
+const EVENT_AUTO_TONES: ReadonlyArray<{ background: string; text: string }> = [
+    { background: 'rgb(var(--blue-9))', text: 'white' },
+    { background: 'rgb(var(--orange-9))', text: 'white' },
+    { background: 'rgb(var(--teal-9))', text: 'white' },
+    { background: 'rgb(var(--pink-9))', text: 'white' },
+    { background: 'rgb(var(--green-9))', text: 'white' },
+    { background: 'rgb(var(--amber-9))', text: DARK_TEXT },
+    { background: 'rgb(var(--cyan-9))', text: 'white' },
+    { background: 'rgb(var(--ruby-9))', text: 'white' },
+];
 
 // Màu lịch ngoài thường là tông pastel: nền sáng thì chữ tối, nền đậm thì chữ trắng.
 function textOn(hex: string): string {
@@ -62,11 +74,11 @@ function textOn(hex: string): string {
     return luminance > LIGHT_TEXT_LUMINANCE_LIMIT ? DARK_TEXT : 'white';
 }
 
-export function calendarTone(color: string | null): EntryTone {
-    const background = color ?? FALLBACK_EVENT_COLOR;
+export function calendarTone(eventId: number, color: string | null): EntryTone {
+    const { background, text } = color ? { background: color, text: textOn(color) } : EVENT_AUTO_TONES[eventId % EVENT_AUTO_TONES.length];
 
     return {
-        chip: { className: '', style: { backgroundColor: background, color: color ? textOn(color) : 'white' } },
+        chip: { className: '', style: { backgroundColor: background, color: text } },
         dot: { className: '', style: { backgroundColor: background } },
     };
 }
@@ -85,7 +97,7 @@ export function eventEntry(event: CalendarEvent, calendar: ConnectedCalendar): C
         due_at: end.toISOString(),
         all_day: event.all_day,
         done: Boolean(event.completed_at),
-        tone: calendarTone(event.color ?? calendar.color),
+        tone: calendarTone(event.id, event.color),
         event,
         calendar,
     };
