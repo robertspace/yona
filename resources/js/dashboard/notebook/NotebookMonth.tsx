@@ -100,19 +100,32 @@ export default function NotebookMonth({
                                     </span>
                                 </button>
                                 <div className="flex min-w-0 flex-col gap-0.5 max-md:hidden">
+                                    {/* Mỗi thẻ cắt đúng 1 dòng (thẻ vốn tự xuống dòng) — ô nhỏ chỉ để nhận diện nhanh,
+                                        đọc đủ chữ thì xem ở bảng "xem thêm" bên dưới, không giới hạn bề ngang/chiều cao ô. */}
                                     {entries.slice(0, VISIBLE_NOTES_PER_DAY).map(entry => (
-                                        <DraggableDayChip key={entry.key} entry={entry} wrapsWeeks />
+                                        <div key={entry.key} className="max-h-6 overflow-hidden">
+                                            <DraggableDayChip entry={entry} wrapsWeeks />
+                                        </div>
                                     ))}
-                                    {hidden > 0 ? <span className="px-1.5 text-xs text-n-slate-11">{t('NOTEBOOK.MORE', { count: hidden })}</span> : null}
+                                    {hidden > 0 ? (
+                                        <span className="rounded-full bg-n-surface-hover px-1.5 py-0.5 text-center text-[0.6875rem] font-medium text-n-slate-11">
+                                            {t('NOTEBOOK.MORE', { count: hidden })}
+                                        </span>
+                                    ) : null}
                                 </div>
                             </div>
-                            {/* Ngoài div cắt ở trên nên không bao giờ bị cắt theo; hover ra ô (không phải bấm) để xem đủ danh sách. */}
-                            {hidden > 0 && (
+                            {/* Ngoài div cắt ở trên nên không bao giờ bị cắt theo; hover ra ô (không phải bấm) để xem đủ danh sách,
+                                bảng rộng hơn hẳn bề ngang 1 ô và không cắt dòng — đọc được hết chữ, không chỉ 1 dòng. */}
+                            {entries.length > 0 && (
                                 <div
-                                    className="invisible absolute inset-x-0 top-full z-20 mt-1 flex max-h-64 flex-col gap-0.5 overflow-y-auto rounded-lg border border-n-weak bg-n-surface-panel p-1.5 opacity-0 shadow-overlay transition-opacity max-md:hidden group-hover:visible group-hover:opacity-100"
+                                    className={[
+                                        'invisible absolute top-full z-20 mt-1 flex w-72 max-h-96 flex-col gap-1 overflow-y-auto rounded-xl border border-n-weak bg-n-surface-panel p-2 opacity-0 shadow-overlay transition-opacity max-md:hidden group-hover:visible group-hover:opacity-100',
+                                        // Nửa phải tuần thì bảng mở sang trái, không thì tràn khỏi màn hình.
+                                        index % 7 >= 4 ? 'end-0' : 'start-0',
+                                    ].join(' ')}
                                     onClick={event => event.stopPropagation()}
                                 >
-                                    {entries.slice(VISIBLE_NOTES_PER_DAY).map(entry => (
+                                    {entries.map(entry => (
                                         <DraggableDayChip key={entry.key} entry={entry} wrapsWeeks />
                                     ))}
                                 </div>
