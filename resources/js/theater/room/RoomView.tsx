@@ -11,7 +11,6 @@ import { theaterDock } from '../dock/theaterDockStore';
 import type { DockedRoom, DockMode } from '../dock/theaterDockStore';
 import ChatPanel from '../hud/ChatPanel';
 import ScreenPanel from '../hud/ScreenPanel';
-import { MyCharacter } from '../MyCharacter';
 import { MAX_SAY_LENGTH, useTheaterSession } from '../useTheaterSession';
 import ScreenCrack from '../hud/ScreenCrack';
 import TouchJoystick from '../hud/TouchJoystick';
@@ -220,7 +219,6 @@ export default function RoomView({ entry, mode }: RoomViewProps) {
                                 />
                             }
                             chat={<ChatPanel lines={session.chat} people={session.people} maxLength={MAX_SAY_LENGTH} onSay={session.say} />}
-                            character={<MyCharacter initialOutfit={me.outfit} />}
                         />
                     )}
                 </>

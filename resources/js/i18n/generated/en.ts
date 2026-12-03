@@ -10936,7 +10936,6 @@ const messages: Record<string, unknown> = {
         "DELETE_SHORT": "Delete",
         "CONFIRM_DELETE": "Really delete?",
         "DAY_LABEL": "Day {day}, {count} note | Day {day}, {count} notes",
-        "ENTRY_COUNT": "{count} note | {count} notes",
         "MORE": "+{count} more",
         "EMPTY_DAY": "{day}: no notes",
         "UNDATED": "No date",
@@ -12869,7 +12868,6 @@ const messages: Record<string, unknown> = {
             "SIDEBAR": {
                 "SCREEN": "Screen",
                 "CHAT": "Chat",
-                "CHARACTER": "Character",
                 "SHOW": "Show screen and chat",
                 "HIDE": "Hide sidebar"
             },

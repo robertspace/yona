@@ -14,9 +14,6 @@ import { entryStart, entryTime } from './notebookCalendar';
 // Nội dung xuống dòng thay vì cắt "…".
 export const WRAPPING_TEXT = 'min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]';
 
-// Một dòng, hết chỗ thì cắt "…" — ô lịch Tháng cao cố định, chữ xuống dòng sẽ bị cắt ngang nửa chừng.
-const TRUNCATED_TEXT = 'min-w-0 truncate';
-
 // Thẻ hẹp hơn mức này thì một dòng không đủ hai từ, chữ sẽ rớt từng từ: thẻ chỉ còn màu và giờ,
 // đủ chữ ở thẻ xem nhanh. Rộng hơn thì giờ (in đậm) đứng đầu và nội dung xuống dòng theo từ.
 const TEXT_MIN_WIDTH_PX = 56;
@@ -80,7 +77,7 @@ function chipPaint(entry: CalendarEntry): { className: string; style?: CSSProper
 // nền tảng ở góc; bấm vào là hiện thẻ xem nhanh.
 // Thường (ô Tháng, hàng cả ngày): giờ in đậm + nội dung, xuống dòng theo từ.
 // `filled` (khối lưới giờ Tuần/Ngày): giờ in đậm dòng trên, nội dung lớn hơn dòng dưới.
-export default function EntryChip({ entry, filled = false, truncate = false }: { entry: CalendarEntry; filled?: boolean; truncate?: boolean }) {
+export default function EntryChip({ entry, filled = false }: { entry: CalendarEntry; filled?: boolean }) {
     const time = entryTime(entry);
     const inbox = entry.kind === 'note' ? (entry.note.source?.inbox ?? null) : null;
     const pinned = entry.kind === 'note' && Boolean(entry.note.pinned_at);
@@ -105,7 +102,7 @@ export default function EntryChip({ entry, filled = false, truncate = false }: {
             </span>
         </span>
     ) : (
-        <span className={`block ${truncate ? TRUNCATED_TEXT : `min-w-0 ${WRAPPING_TEXT}`}`}>
+        <span className={`block min-w-0 ${WRAPPING_TEXT}`}>
             {badgeRoom}
             {pin}
             {time ? <span className="me-1 font-bold tabular-nums">{startClock}</span> : null}

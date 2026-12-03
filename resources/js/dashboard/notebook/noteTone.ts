@@ -1,7 +1,7 @@
 import type { NoteColor, NotebookNote } from './api';
 
-// Màu của ghi chú trên lịch: màu người dùng tự chọn; chưa chọn thì xoay vòng 8 tông tươi theo id ghi chú
-// (mỗi ghi chú một màu riêng, dễ phân biệt trên lịch), ghi chú tự viết màu xám. Class viết đầy đủ để Tailwind sinh được.
+// Màu của ghi chú trên lịch: màu người dùng tự chọn; chưa chọn thì theo kênh đã lưu nó (mỗi kênh một màu cố định
+// trong 8 tông tươi, theo id kênh), ghi chú tự viết màu xám. Class viết đầy đủ để Tailwind sinh được.
 export interface NoteTone {
     // Nền đặc; cũng là màu chấm ở lịch điện thoại, danh sách, Gantt.
     dot: string;
@@ -31,13 +31,13 @@ const CHANNEL_TONES: readonly NoteTone[] = Object.values(NOTE_TONES);
 
 const HANDWRITTEN_TONE = tone('bg-n-slate-9', 'text-white');
 
-// Màu tự động khi người dùng chưa chọn: xoay vòng theo chính ghi chú đó, ghi chú tự viết màu xám.
-export function automaticTone(note: Pick<NotebookNote, 'id' | 'source'>): NoteTone {
+// Màu tự động khi người dùng chưa chọn: theo kênh của tin gốc, ghi chú tự viết màu xám.
+export function automaticTone(note: Pick<NotebookNote, 'source'>): NoteTone {
     const inboxId = note.source?.inbox?.id;
 
-    return inboxId === undefined ? HANDWRITTEN_TONE : CHANNEL_TONES[note.id % CHANNEL_TONES.length];
+    return inboxId === undefined ? HANDWRITTEN_TONE : CHANNEL_TONES[inboxId % CHANNEL_TONES.length];
 }
 
-export function noteTone(note: Pick<NotebookNote, 'id' | 'source' | 'color'>): NoteTone {
+export function noteTone(note: Pick<NotebookNote, 'source' | 'color'>): NoteTone {
     return note.color ? NOTE_TONES[note.color] : automaticTone(note);
 }

@@ -8,7 +8,7 @@ import { isDraggable } from './useEntryMover';
 
 // Thẻ trong một ô ngày (lịch Tháng, hàng cả ngày của lưới giờ): kéo sang ô khác để dời ngày, giữ nguyên giờ.
 // `wrapsWeeks` = lưới nhiều hàng tuần (lịch Tháng): kéo lên/xuống một hàng là dời một tuần.
-export default function DraggableDayChip({ entry, wrapsWeeks = false, truncate = false }: { entry: CalendarEntry; wrapsWeeks?: boolean; truncate?: boolean }) {
+export default function DraggableDayChip({ entry, wrapsWeeks = false }: { entry: CalendarEntry; wrapsWeeks?: boolean }) {
     const { moveEntry } = useNotebookActions();
     const chipRef = useRef<HTMLDivElement>(null);
     const cellSize = () => chipRef.current?.parentElement?.closest('[data-day-cell]')?.getBoundingClientRect() ?? { width: 1, height: 1 };
@@ -33,7 +33,7 @@ export default function DraggableDayChip({ entry, wrapsWeeks = false, truncate =
             style={delta && cell ? { transform: `translate(${(delta.days - weeks * 7) * cell.width}px, ${weeks * cell.height}px)` } : undefined}
             {...bodyHandlers}
         >
-            <EntryChip entry={entry} truncate={truncate} />
+            <EntryChip entry={entry} />
         </div>
     );
 }

@@ -80,7 +80,6 @@ return [
     'DELETE_SHORT' => 'Xoá',
     'CONFIRM_DELETE' => 'Xoá thật?',
     'DAY_LABEL' => 'Ngày {day}, {count} ghi chú',
-    'ENTRY_COUNT' => '{count} ghi chú',
     'MORE' => '+{count} ghi chú khác',
     'EMPTY_DAY' => '{day}: chưa có ghi chú',
     'UNDATED' => 'Chưa có ngày',
