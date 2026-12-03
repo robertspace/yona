@@ -91,6 +91,7 @@ return [
         'SIDEBAR' => [
             'SCREEN' => 'Màn chiếu',
             'CHAT' => 'Trò chuyện',
+            'CHARACTER' => 'Nhân vật',
             'SHOW' => 'Mở màn chiếu và trò chuyện',
             'HIDE' => 'Ẩn thanh bên',
         ],

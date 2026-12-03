@@ -89,6 +89,7 @@ return [
         'SIDEBAR' => [
             'SCREEN' => 'Screen',
             'CHAT' => 'Chat',
+            'CHARACTER' => 'Character',
             'SHOW' => 'Show screen and chat',
             'HIDE' => 'Hide sidebar',
         ],

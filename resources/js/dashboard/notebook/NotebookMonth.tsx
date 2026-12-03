@@ -34,8 +34,9 @@ export default function NotebookMonth({
 
     return (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            {/* Ô ngày cao ít nhất 7rem, chữ dài thì cao thêm (không cắt chữ); lịch cuộn dọc khi cần. */}
-            <div className="grid flex-none grid-cols-7 md:mx-6 md:flex-1 md:grid-rows-[auto_repeat(6,minmax(min-content,1fr))] md:mb-6 md:rounded-xl md:border md:border-n-weak md:bg-n-surface-panel">
+            {/* Mọi ô ngày cao bằng nhau, ưu tiên hình vuông (theo bề ngang cột), giới hạn chiều cao tối
+                đa để không phình to trên màn rộng; ghi chú tràn ô thì ẩn, hover vào ô để xem đủ. */}
+            <div className="grid flex-none grid-cols-7 md:mx-6 md:mb-6 md:rounded-xl md:border md:border-n-weak md:bg-n-surface-panel">
                 {days.slice(0, 7).map(day => (
                     <span key={`label-${dayKey(day)}`} className="py-1.5 text-center text-xs font-medium text-n-slate-11 md:border-b md:border-n-weak">
                         {weekdayLabel(day)}
@@ -53,7 +54,7 @@ export default function NotebookMonth({
                             key={dayKey(day)}
                             data-day-cell
                             className={[
-                                'flex min-w-0 flex-col items-center gap-0.5 md:min-h-28 md:cursor-pointer md:items-stretch md:p-1 md:hover:bg-n-surface-hover',
+                                'group relative flex min-w-0 flex-col items-center gap-0.5 md:aspect-square md:max-h-40 md:cursor-pointer md:items-stretch md:overflow-hidden md:p-1 md:hover:bg-n-surface-hover md:hover:z-10 md:hover:overflow-visible',
                                 index % 7 !== 6 ? 'md:border-e md:border-n-weak' : '',
                                 index < days.length - 7 ? 'md:border-b md:border-n-weak' : '',
                             ].join(' ')}
@@ -99,6 +100,17 @@ export default function NotebookMonth({
                                 ))}
                                 {hidden > 0 ? <span className="px-1.5 text-xs text-n-slate-11">{t('NOTEBOOK.MORE', { count: hidden })}</span> : null}
                             </div>
+                            {/* Ô cắt bớt ghi chú theo chiều cao cố định; hover ra ô (không phải bấm) để xem đủ danh sách. */}
+                            {hidden > 0 && (
+                                <div
+                                    className="invisible absolute inset-x-0 top-full z-20 mt-1 flex max-h-64 flex-col gap-0.5 overflow-y-auto rounded-lg border border-n-weak bg-n-surface-panel p-1.5 opacity-0 shadow-overlay transition-opacity max-md:hidden group-hover:visible group-hover:opacity-100"
+                                    onClick={event => event.stopPropagation()}
+                                >
+                                    {entries.slice(VISIBLE_NOTES_PER_DAY).map(entry => (
+                                        <DraggableDayChip key={entry.key} entry={entry} wrapsWeeks />
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     );
                 })}
