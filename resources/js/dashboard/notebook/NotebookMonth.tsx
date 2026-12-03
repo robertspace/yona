@@ -4,7 +4,7 @@ import { isSameDay } from 'date-fns';
 import { t } from '../../i18n';
 import type { CalendarEntry } from './calendarEntry';
 import DraggableDayChip from './DraggableDayChip';
-import { dayKey, dayTitle, isInMonth, isToday, lunarDayLabel, monthGrid, weekdayLabel } from './notebookCalendar';
+import { dayKey, dayTitle, isInMonth, isToday, lunarDayLabel, monthGrid, weekdayLabel, WEEKS_IN_GRID } from './notebookCalendar';
 
 const VISIBLE_NOTES_PER_DAY = 3;
 const WIDE_SCREEN_QUERY = '(min-width: 768px)';
@@ -113,21 +113,23 @@ export default function NotebookMonth({
                                 </div>
                             </div>
                             {/* Ngoài div cắt ở trên nên không bao giờ bị cắt theo; hover ra ô (không phải bấm) để xem đủ danh sách,
-                                bảng rộng hơn hẳn bề ngang 1 ô và không cắt dòng — đọc được hết chữ, không chỉ 1 dòng. */}
+                                bảng rộng hơn hẳn bề ngang 1 ô và không cắt dòng — đọc được hết chữ, không chỉ 1 dòng.
+                                Mở cạnh nào (trên/dưới, trái/phải) theo đúng vị trí ô trong lưới để không tràn màn hình
+                                hay bị khung cuộn của lịch cắt mất, như popover của Google Calendar. */}
                             {entries.length > 0 && (
                                 <div
                                     className={[
-                                        'invisible absolute top-full z-20 mt-1 flex w-80 max-h-96 flex-col overflow-hidden rounded-2xl border border-n-weak bg-n-surface-raised opacity-0 shadow-overlay transition-opacity max-md:hidden group-hover:visible group-hover:opacity-100',
-                                        // Nửa phải tuần thì bảng mở sang trái, không thì tràn khỏi màn hình.
+                                        'invisible absolute z-20 flex w-96 max-h-96 flex-col overflow-hidden rounded-2xl border border-n-weak bg-n-surface-raised opacity-0 shadow-overlay transition-opacity max-md:hidden group-hover:visible group-hover:opacity-100',
                                         index % 7 >= 4 ? 'end-0' : 'start-0',
+                                        Math.floor(index / 7) >= WEEKS_IN_GRID - 2 ? 'bottom-full mb-1' : 'top-full mt-1',
                                     ].join(' ')}
                                     onClick={event => event.stopPropagation()}
                                 >
-                                    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-n-weak px-3 py-2">
+                                    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-n-weak px-4 py-2.5">
                                         <span className="text-sm font-medium text-n-slate-12">{dayTitle(day)}</span>
                                         <span className="text-xs text-n-slate-10">{t('NOTEBOOK.ENTRY_COUNT', { count: entries.length })}</span>
                                     </div>
-                                    <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto p-2">
+                                    <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto p-2.5">
                                         {entries.map(entry => (
                                             <DraggableDayChip key={entry.key} entry={entry} wrapsWeeks />
                                         ))}
