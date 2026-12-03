@@ -4,7 +4,7 @@ import { isSameDay } from 'date-fns';
 import { t } from '../../i18n';
 import type { CalendarEntry } from './calendarEntry';
 import DraggableDayChip from './DraggableDayChip';
-import { dayKey, isInMonth, isToday, lunarDayLabel, monthGrid, weekdayLabel } from './notebookCalendar';
+import { dayKey, dayTitle, isInMonth, isToday, lunarDayLabel, monthGrid, weekdayLabel } from './notebookCalendar';
 
 const VISIBLE_NOTES_PER_DAY = 3;
 const WIDE_SCREEN_QUERY = '(min-width: 768px)';
@@ -117,15 +117,21 @@ export default function NotebookMonth({
                             {entries.length > 0 && (
                                 <div
                                     className={[
-                                        'invisible absolute top-full z-20 mt-1 flex w-72 max-h-96 flex-col gap-1 overflow-y-auto rounded-xl border border-n-weak bg-n-surface-panel p-2 opacity-0 shadow-overlay transition-opacity max-md:hidden group-hover:visible group-hover:opacity-100',
+                                        'invisible absolute top-full z-20 mt-1 flex w-80 max-h-96 flex-col overflow-hidden rounded-2xl border border-n-weak bg-n-surface-raised opacity-0 shadow-overlay transition-opacity max-md:hidden group-hover:visible group-hover:opacity-100',
                                         // Nửa phải tuần thì bảng mở sang trái, không thì tràn khỏi màn hình.
                                         index % 7 >= 4 ? 'end-0' : 'start-0',
                                     ].join(' ')}
                                     onClick={event => event.stopPropagation()}
                                 >
-                                    {entries.map(entry => (
-                                        <DraggableDayChip key={entry.key} entry={entry} wrapsWeeks />
-                                    ))}
+                                    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-n-weak px-3 py-2">
+                                        <span className="text-sm font-medium text-n-slate-12">{dayTitle(day)}</span>
+                                        <span className="text-xs text-n-slate-10">{t('NOTEBOOK.ENTRY_COUNT', { count: entries.length })}</span>
+                                    </div>
+                                    <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto p-2">
+                                        {entries.map(entry => (
+                                            <DraggableDayChip key={entry.key} entry={entry} wrapsWeeks />
+                                        ))}
+                                    </div>
                                 </div>
                             )}
                         </div>
