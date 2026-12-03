@@ -24,6 +24,9 @@ interface PopoverProps {
     disableMobileView?: boolean;
     closeOnScroll?: boolean;
     triggerClassName?: string;
+    // Thay hẳn nền+bóng mặc định (overlay-surface) của khối nội dung — dùng khi cần nổi bật hơn mức
+    // overlay thường (vd. bóng đậm hơn để không bị chìm vào nền sáng phía sau).
+    contentSurfaceClassName?: string;
     // 'hover' (máy tính): rê chuột vào trigger hoặc vào chính nội dung popover là mở/giữ mở, rời cả hai một lúc mới đóng.
     // Vẫn giữ bấm để mở/đóng song song, vì màn cảm ứng không có hover thật.
     openOn?: 'click' | 'hover';
@@ -34,7 +37,18 @@ interface PopoverProps {
 }
 
 const Popover = forwardRef<PopoverHandle, PopoverProps>(function Popover(
-    { align = 'end', disableMobileView = false, closeOnScroll = true, triggerClassName = 'inline-flex', openOn = 'click', onShow, onHide, trigger, content },
+    {
+        align = 'end',
+        disableMobileView = false,
+        closeOnScroll = true,
+        triggerClassName = 'inline-flex',
+        contentSurfaceClassName = 'overlay-surface',
+        openOn = 'click',
+        onShow,
+        onHide,
+        trigger,
+        content,
+    },
     ref,
 ) {
     const [isActive, setIsActive] = useState(false);
@@ -165,7 +179,7 @@ const Popover = forwardRef<PopoverHandle, PopoverProps>(function Popover(
                           <div
                               ref={popoverRef}
                               data-popover-content=""
-                              className="relative flex flex-col w-full min-w-0 max-w-lg max-h-[calc(100vh-4rem)] mx-4 overlay-surface rounded-xl"
+                              className={`relative flex flex-col w-full min-w-0 max-w-lg max-h-[calc(100vh-4rem)] mx-4 rounded-xl ${contentSurfaceClassName}`}
                           >
                               <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-xl">{content({ hide })}</div>
                           </div>
@@ -179,7 +193,7 @@ const Popover = forwardRef<PopoverHandle, PopoverProps>(function Popover(
                           ref={popoverRef}
                           data-popover-content=""
                           style={style}
-                          className="flex flex-col overlay-surface rounded-xl"
+                          className={`flex flex-col rounded-xl ${contentSurfaceClassName}`}
                           {...hoverHandlers}
                       >
                           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-xl">

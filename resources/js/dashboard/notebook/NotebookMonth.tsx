@@ -103,6 +103,7 @@ export default function NotebookMonth({
                                         openOn="hover"
                                         align={index % 7 >= 4 ? 'end' : 'start'}
                                         triggerClassName="flex w-full min-w-0"
+                                        contentSurfaceClassName="border border-n-weak bg-n-surface-raised shadow-2xl"
                                         trigger={() => (
                                             <span className="flex min-h-[1.625rem] w-full min-w-0 items-center overflow-hidden rounded-lg bg-n-slate-9 px-2 py-1 text-start text-xs font-semibold leading-4 text-white">
                                                 {t('NOTEBOOK.MORE', { count: hidden })}
