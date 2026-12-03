@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { isSameDay } from 'date-fns';
 
+import Dialog from 'dashboard/components-next/dialog/Dialog';
+import type { DialogHandle } from 'dashboard/components-next/dialog/Dialog';
 import { t } from '../../i18n';
 import type { CalendarEntry } from './calendarEntry';
 import DraggableDayChip from './DraggableDayChip';
-import { dayKey, dayTitle, isInMonth, isToday, lunarDayLabel, monthGrid, weekdayLabel, WEEKS_IN_GRID } from './notebookCalendar';
+import { dayKey, dayTitle, isInMonth, isToday, lunarDayLabel, monthGrid, weekdayLabel } from './notebookCalendar';
 
 const VISIBLE_NOTES_PER_DAY = 3;
 const WIDE_SCREEN_QUERY = '(min-width: 768px)';
@@ -31,6 +34,13 @@ export default function NotebookMonth({
     agenda: ReactNode;
 }) {
     const days = monthGrid(month);
+    const [detailDay, setDetailDay] = useState<Date | null>(null);
+    const detailDialogRef = useRef<DialogHandle>(null);
+    const detailEntries = detailDay ? (byDay.get(dayKey(detailDay)) ?? []) : [];
+    const openDetail = (day: Date) => {
+        setDetailDay(day);
+        detailDialogRef.current?.open();
+    };
 
     return (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -50,15 +60,13 @@ export default function NotebookMonth({
                     const lunar = lunarDayLabel(day);
 
                     return (
-                        // Ô ngoài CHỈ lo kích thước (vuông, cao tối đa) và không bao giờ đổi — đây là ô lưới thật,
-                        // đổi overflow/kích thước của nó theo hover từng làm cả HÀNG co giãn lúc trỏ chuột vào
-                        // (lưới CSS đo lại track theo nội dung ngay khi ô hết bị cắt). Lớp cắt nội dung nằm ở
-                        // div con riêng; popover xem thêm là phần tử anh em của div đó nên không bao giờ bị cắt.
+                        // Ô ngoài CHỈ lo kích thước (vuông, cao tối đa) và không bao giờ đổi — ghi chú tràn ô thì ẩn
+                        // bớt, bấm "+N" mở hộp thoại riêng (Dialog) xem đủ danh sách, không còn phụ thuộc vị trí ô.
                         <div
                             key={dayKey(day)}
                             data-day-cell
                             className={[
-                                'group relative flex min-w-0 flex-col items-center gap-0.5 md:aspect-square md:max-h-40 md:cursor-pointer md:items-stretch md:hover:bg-n-surface-hover md:hover:z-10',
+                                'flex min-w-0 flex-col items-center gap-0.5 md:aspect-square md:max-h-40 md:cursor-pointer md:items-stretch md:hover:bg-n-surface-hover',
                                 index % 7 !== 6 ? 'md:border-e md:border-n-weak' : '',
                                 index < days.length - 7 ? 'md:border-b md:border-n-weak' : '',
                             ].join(' ')}
@@ -100,47 +108,46 @@ export default function NotebookMonth({
                                     </span>
                                 </button>
                                 <div className="flex min-w-0 flex-col gap-0.5 max-md:hidden">
-                                    {/* Mỗi thẻ cắt "…" đúng 1 dòng — ô nhỏ chỉ để nhận diện nhanh, đọc đủ chữ thì
-                                        xem ở bảng "xem thêm" bên dưới (không cắt, không giới hạn bề ngang/chiều cao). */}
+                                    {/* Mỗi thẻ cắt "…" đúng 1 dòng — ô nhỏ chỉ để nhận diện nhanh, bấm "+N" thì mở
+                                        hộp thoại xem đủ danh sách ngày đó (không cắt, không giới hạn bề ngang/chiều cao). */}
                                     {entries.slice(0, VISIBLE_NOTES_PER_DAY).map(entry => (
                                         <DraggableDayChip key={entry.key} entry={entry} wrapsWeeks truncate />
                                     ))}
                                     {hidden > 0 ? (
-                                        <span className="rounded-full bg-n-surface-hover px-1.5 py-0.5 text-center text-[0.6875rem] font-medium text-n-slate-11">
+                                        <button
+                                            type="button"
+                                            className="rounded-full bg-n-surface-hover px-1.5 py-0.5 text-center text-[0.6875rem] font-medium text-n-slate-11 hover:brightness-95"
+                                            onClick={event => {
+                                                event.stopPropagation();
+                                                openDetail(day);
+                                            }}
+                                        >
                                             {t('NOTEBOOK.MORE', { count: hidden })}
-                                        </span>
+                                        </button>
                                     ) : null}
                                 </div>
                             </div>
-                            {/* Ngoài div cắt ở trên nên không bao giờ bị cắt theo; hover ra ô (không phải bấm) để xem đủ danh sách,
-                                bảng rộng hơn hẳn bề ngang 1 ô và không cắt dòng — đọc được hết chữ, không chỉ 1 dòng.
-                                Mở cạnh nào (trên/dưới, trái/phải) theo đúng vị trí ô trong lưới để không tràn màn hình
-                                hay bị khung cuộn của lịch cắt mất, như popover của Google Calendar. */}
-                            {entries.length > 0 && (
-                                <div
-                                    className={[
-                                        'invisible absolute z-20 flex w-96 max-h-96 flex-col overflow-hidden rounded-2xl border border-n-weak bg-n-surface-raised opacity-0 shadow-overlay transition-opacity max-md:hidden group-hover:visible group-hover:opacity-100',
-                                        index % 7 >= 4 ? 'end-0' : 'start-0',
-                                        Math.floor(index / 7) >= WEEKS_IN_GRID - 2 ? 'bottom-full mb-1' : 'top-full mt-1',
-                                    ].join(' ')}
-                                    onClick={event => event.stopPropagation()}
-                                >
-                                    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-n-weak px-4 py-2.5">
-                                        <span className="text-sm font-medium text-n-slate-12">{dayTitle(day)}</span>
-                                        <span className="text-xs text-n-slate-10">{t('NOTEBOOK.ENTRY_COUNT', { count: entries.length })}</span>
-                                    </div>
-                                    <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto p-2.5">
-                                        {entries.map(entry => (
-                                            <DraggableDayChip key={entry.key} entry={entry} wrapsWeeks />
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
                         </div>
                     );
                 })}
             </div>
             <div className="md:hidden">{agenda}</div>
+            <Dialog
+                ref={detailDialogRef}
+                title={detailDay ? dayTitle(detailDay) : ''}
+                description={t('NOTEBOOK.ENTRY_COUNT', { count: detailEntries.length })}
+                width="xl"
+                overflowYAuto
+                showCancelButton={false}
+                showConfirmButton={false}
+                showCloseButton
+            >
+                <div className="flex min-h-0 flex-col gap-1.5">
+                    {detailEntries.map(entry => (
+                        <DraggableDayChip key={entry.key} entry={entry} wrapsWeeks />
+                    ))}
+                </div>
+            </Dialog>
         </div>
     );
 }
