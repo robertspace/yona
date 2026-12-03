@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { isSameDay } from 'date-fns';
 
+import Icon from 'dashboard/components-next/icon/Icon';
 import Popover from 'dashboard/components-next/popover/Popover';
 import { t } from '../../i18n';
 import type { CalendarEntry } from './calendarEntry';
@@ -111,8 +112,14 @@ export default function NotebookMonth({
                                         )}
                                         content={() => (
                                             <div className="flex max-h-96 w-80 flex-col overflow-hidden">
-                                                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-n-weak px-4 py-2.5">
-                                                    <span className="text-sm font-medium text-n-slate-12">{dayTitle(day)}</span>
+                                                {/* Thanh đầu nền hơi khác màu thân thẻ, có icon đi kèm chữ — cùng bố cục/phong cách
+                                                    thẻ sự kiện tham khảo (đầu thẻ tách biệt, icon dẫn dòng), không rập khuôn nội dung
+                                                    (người tham dự/RSVP) vì ghi chú không có các trường đó. */}
+                                                <div className="flex shrink-0 items-center justify-between gap-2 rounded-t-xl border-b border-n-weak bg-n-surface-panel px-4 py-2.5">
+                                                    <span className="flex items-center gap-1.5 text-sm font-medium text-n-slate-12">
+                                                        <Icon icon="i-lucide-calendar" className="size-3.5 text-n-slate-10" />
+                                                        {dayTitle(day)}
+                                                    </span>
                                                     <span className="text-xs text-n-slate-10">{t('NOTEBOOK.ENTRY_COUNT', { count: entries.length })}</span>
                                                 </div>
                                                 <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto p-2.5">
