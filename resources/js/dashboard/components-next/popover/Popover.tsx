@@ -10,6 +10,8 @@ import { createPortal } from 'react-dom';
 const MD_BREAKPOINT = 768;
 const SCROLL_CLOSE_THRESHOLD = 24;
 const VIEWPORT_MARGIN = 8;
+// Mở theo hover (openOn="hover"): trễ một chút trước khi đóng, để chuột đi từ trigger sang nội dung popover không bị tắt giữa chừng.
+const HOVER_CLOSE_DELAY_MS = 150;
 
 export interface PopoverHandle {
     show: () => void;
@@ -22,6 +24,9 @@ interface PopoverProps {
     disableMobileView?: boolean;
     closeOnScroll?: boolean;
     triggerClassName?: string;
+    // 'hover' (máy tính): rê chuột vào trigger hoặc vào chính nội dung popover là mở/giữ mở, rời cả hai một lúc mới đóng.
+    // Vẫn giữ bấm để mở/đóng song song, vì màn cảm ứng không có hover thật.
+    openOn?: 'click' | 'hover';
     onShow?: () => void;
     onHide?: () => void;
     trigger: (context: { isOpen: boolean }) => ReactNode;
@@ -29,7 +34,7 @@ interface PopoverProps {
 }
 
 const Popover = forwardRef<PopoverHandle, PopoverProps>(function Popover(
-    { align = 'end', disableMobileView = false, closeOnScroll = true, triggerClassName = 'inline-flex', onShow, onHide, trigger, content },
+    { align = 'end', disableMobileView = false, closeOnScroll = true, triggerClassName = 'inline-flex', openOn = 'click', onShow, onHide, trigger, content },
     ref,
 ) {
     const [isActive, setIsActive] = useState(false);
@@ -58,6 +63,28 @@ const Popover = forwardRef<PopoverHandle, PopoverProps>(function Popover(
     }, [isActive, hide, show]);
 
     useImperativeHandle(ref, () => ({ show, hide, toggle }), [show, hide, toggle]);
+
+    const hideTimeoutRef = useRef<number | null>(null);
+    const cancelScheduledHide = useCallback(() => {
+        if (hideTimeoutRef.current === null) return;
+        window.clearTimeout(hideTimeoutRef.current);
+        hideTimeoutRef.current = null;
+    }, []);
+    const scheduleHide = useCallback(() => {
+        cancelScheduledHide();
+        hideTimeoutRef.current = window.setTimeout(hide, HOVER_CLOSE_DELAY_MS);
+    }, [cancelScheduledHide, hide]);
+    useEffect(() => cancelScheduledHide, [cancelScheduledHide]);
+    const hoverHandlers =
+        openOn === 'hover'
+            ? {
+                  onMouseEnter: () => {
+                      cancelScheduledHide();
+                      show();
+                  },
+                  onMouseLeave: scheduleHide,
+              }
+            : undefined;
 
     useEffect(() => {
         const onResize = () => setIsMobile(!disableMobileView && window.innerWidth < MD_BREAKPOINT);
@@ -126,7 +153,7 @@ const Popover = forwardRef<PopoverHandle, PopoverProps>(function Popover(
 
     return (
         <>
-            <span ref={triggerRef} className={triggerClassName} onClick={toggle}>
+            <span ref={triggerRef} className={triggerClassName} onClick={toggle} {...hoverHandlers}>
                 {trigger({ isOpen: isActive })}
             </span>
             {isActive && isMobile
@@ -153,6 +180,7 @@ const Popover = forwardRef<PopoverHandle, PopoverProps>(function Popover(
                           data-popover-content=""
                           style={style}
                           className="flex flex-col overlay-surface rounded-xl"
+                          {...hoverHandlers}
                       >
                           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-xl">
                               {content({ hide })}

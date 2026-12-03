@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { isSameDay } from 'date-fns';
 
+import Popover from 'dashboard/components-next/popover/Popover';
 import { t } from '../../i18n';
 import type { CalendarEntry } from './calendarEntry';
 import DraggableDayChip from './DraggableDayChip';
-import { dayKey, isInMonth, isToday, lunarDayLabel, monthGrid, weekdayLabel } from './notebookCalendar';
+import { dayKey, dayTitle, isInMonth, isToday, lunarDayLabel, monthGrid, weekdayLabel } from './notebookCalendar';
 
 const VISIBLE_NOTES_PER_DAY = 3;
 const WIDE_SCREEN_QUERY = '(min-width: 768px)';
@@ -97,7 +98,31 @@ export default function NotebookMonth({
                                 {entries.slice(0, VISIBLE_NOTES_PER_DAY).map(entry => (
                                     <DraggableDayChip key={entry.key} entry={entry} wrapsWeeks />
                                 ))}
-                                {hidden > 0 ? <span className="px-1.5 text-xs text-n-slate-11">{t('NOTEBOOK.MORE', { count: hidden })}</span> : null}
+                                {hidden > 0 ? (
+                                    <Popover
+                                        openOn="hover"
+                                        align={index % 7 >= 4 ? 'end' : 'start'}
+                                        triggerClassName="flex w-full min-w-0"
+                                        trigger={() => (
+                                            <span className="flex min-h-[1.625rem] w-full min-w-0 items-center overflow-hidden rounded-lg bg-n-slate-9 px-2 py-1 text-start text-xs font-semibold leading-4 text-white">
+                                                {t('NOTEBOOK.MORE', { count: hidden })}
+                                            </span>
+                                        )}
+                                        content={() => (
+                                            <div className="flex max-h-96 w-80 flex-col overflow-hidden">
+                                                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-n-weak px-4 py-2.5">
+                                                    <span className="text-sm font-medium text-n-slate-12">{dayTitle(day)}</span>
+                                                    <span className="text-xs text-n-slate-10">{t('NOTEBOOK.ENTRY_COUNT', { count: entries.length })}</span>
+                                                </div>
+                                                <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto p-2.5">
+                                                    {entries.map(entry => (
+                                                        <DraggableDayChip key={entry.key} entry={entry} wrapsWeeks />
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                    />
+                                ) : null}
                             </div>
                         </div>
                     );

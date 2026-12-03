@@ -10936,6 +10936,7 @@ const messages: Record<string, unknown> = {
         "DELETE_SHORT": "Delete",
         "CONFIRM_DELETE": "Really delete?",
         "DAY_LABEL": "Day {day}, {count} note | Day {day}, {count} notes",
+        "ENTRY_COUNT": "{count} note | {count} notes",
         "MORE": "+{count} more",
         "EMPTY_DAY": "{day}: no notes",
         "UNDATED": "No date",
