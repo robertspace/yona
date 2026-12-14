@@ -1,3 +1,4 @@
+import { rename } from 'node:fs/promises';
 import path from 'node:path';
 import { buildSendMessageContent, captionOf } from './send-content.mjs';
 
@@ -28,6 +29,23 @@ const FALLBACK_MAX_ALBUM_PHOTOS = 50;
 
 export function isAlbumPhotoPath(filePath) {
     return ALBUM_PHOTO_EXTENSIONS.has(path.extname(String(filePath ?? '')).slice(1).toLowerCase());
+}
+
+/**
+ * Tải ảnh (`downloadUrlToTemp`) giữ nguyên đuôi tệp gốc Laravel gửi kèm, kể cả đuôi lạ
+ * (heic, jfif, không đuôi…) mà `content_type` vẫn đúng là ảnh — vào đây rồi thì chắc chắn
+ * là ảnh thật (Laravel đã lọc), nên đổi tên vật lý sang `.jpg` để qua được cổng đuôi tệp
+ * của `isAlbumPhotoPath`. Ảnh trong khối album Zalo không hiện tên tệp nên đổi tên vô hại.
+ * Không đổi gì nếu đuôi đã hợp lệ.
+ */
+export async function ensureAlbumPhotoExtension(filePath) {
+    if (isAlbumPhotoPath(filePath)) {
+        return filePath;
+    }
+    const { dir, name } = path.parse(filePath);
+    const renamed = path.join(dir, `${name}.jpg`);
+    await rename(filePath, renamed);
+    return renamed;
 }
 
 function chunk(items, size) {

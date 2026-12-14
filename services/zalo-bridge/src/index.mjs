@@ -13,7 +13,7 @@ import { Zalo, ThreadType, LoginQRCallbackEventType, CloseReason } from 'zca-js'
 import { registerPersonalMessageRoutes } from './routes/personal-messages.mjs';
 import { zcaReactionCode } from './reaction-icons.mjs';
 import { buildSendMessageContent } from './send-content.mjs';
-import { PartialSendError, parseAlbumItems, sendPhotoAlbum } from './send-album.mjs';
+import { PartialSendError, ensureAlbumPhotoExtension, parseAlbumItems, sendPhotoAlbum } from './send-album.mjs';
 import { sendForwardOrFallback } from './forward-content.mjs';
 import { stickerSendPayload } from './stickers.mjs';
 import { customStickerLayout, parseCustomSticker, sendCustomSticker } from './custom-sticker.mjs';
@@ -2404,7 +2404,10 @@ async function sendAlbumThroughZca(slot, { items, text, quote, mentions, maxByte
             })
         )
     );
-    const paths = downloads.filter((d) => d.status === 'fulfilled').map((d) => d.value);
+    const downloaded = downloads.filter((d) => d.status === 'fulfilled').map((d) => d.value);
+    // Tên tệp gốc có thể mang đuôi lạ (heic, jfif, không đuôi…) dù content_type đúng là ảnh —
+    // Laravel đã lọc nên đây chắc chắn là ảnh thật, đổi đuôi mới vào được khối album.
+    const paths = await Promise.all(downloaded.map(ensureAlbumPhotoExtension));
     try {
         const failedDownload = downloads.find((d) => d.status === 'rejected');
         if (failedDownload) {
