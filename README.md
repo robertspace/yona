@@ -1,23 +1,23 @@
 # Yona
 
-Hộp thư cá nhân gom Zalo, email và tin nhắn bạn bè về một chỗ. Đăng ký là có ngay hộp thư riêng và một `@username`. Chạy trên trình duyệt, cài lên điện thoại như ứng dụng (PWA).
+Unified personal inbox: all your messaging channels in one place. Every sign-up gets a private inbox and an `@username`. Runs in the browser and installs on phones as an app (PWA).
 
 **Stack:** Laravel 13 · React 19 + Inertia · PostgreSQL · Redis · Reverb
 
-## Chạy local
+## Run locally
 
-Cần PHP 8.4, PostgreSQL, Redis, Node 22.
+Requires PHP 8.4, PostgreSQL, Redis and Node 22.
 
 ```bash
-make setup     # cài đặt, tạo DB, migrate, seed, build
-make up        # chạy app, queue, websocket
+make setup     # install, create DB, migrate, seed, build
+make up        # start app, queue and websocket
 ```
 
-Mở http://localhost:8610, đăng nhập bằng `john@acme.inc` / `Password1!`.
+Open http://localhost:8610 and sign in with `john@acme.inc` / `Password1!`.
 
-Kiểm tra trước khi commit: `make check`.
+Before committing: `make check`.
 
-## Tài liệu
+## Documentation
 
-- [Hướng dẫn phát triển](docs/development.md): trạng thái tính năng, cấu hình local, i18n, bố cục repo, deploy
-- [Kiến trúc](docs/system-architecture.md) · [Quyết định UX](docs/ux-decisions.md) · [Định vị](docs/brand-positioning.md) · [Triển khai](docs/deployment.md)
+- [Development guide](docs/development.md) (Vietnamese): feature status, local setup, i18n, repo layout, deployment
+- [Architecture](docs/system-architecture.md) · [UX decisions](docs/ux-decisions.md) · [Positioning](docs/brand-positioning.md) · [Deployment](docs/deployment.md)
