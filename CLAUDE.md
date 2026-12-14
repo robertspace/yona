@@ -9,7 +9,7 @@
 > - **KHÔNG viết test tự động, dưới mọi hình thức** (Pest, vitest, `node --test`, e2e, snapshot): không tạo tệp `*.test.*`, không tạo lại `tests/`. Founder chốt 16/10/2026: test case không nói lên vấn đề gì. **Nghiệm thu = dùng thật trên UI** như người dùng cuối (máy tính và 375px khi đụng giao diện), **có ảnh chụp trước/sau làm bằng chứng** đính kèm vào báo cáo và việc trên dash.yona.vn. Chưa có ảnh = chưa xong.
 > - **DoD:** tsc + pint + i18n-check + build xanh, ảnh chụp nghiệm thu trên UI, bảng đối chiếu hành vi khi dựng tính năng từ mã tham khảo trong `refs/` (ghi ở báo cáo, không vào code), nghiệm thu trên trình duyệt như người dùng cuối. Thiếu 1 = chưa done.
 > - DB dev = `yona_rw`. **Cấm** `migrate:fresh/refresh/wipe`. Cổng dev lấy từ `.env`: app **8610**, Reverb **8611**, Zalo bridge **8612**.
-> - **Cấm tạo tài khoản thử trên production.** Thử luồng khách thì làm ở local (xem README, mục Chạy local).
+> - **Cấm tạo tài khoản thử trên production.** Thử luồng khách thì làm ở local (xem docs/development.md, mục Chạy local).
 
 **Repo:** github.com/locflamedia/yona · **Domain:** yona.vn · **Team:** bootstrapped, 3 dev
 **Định vị (30/10/2026):** Nền tảng hợp nhất giao tiếp, mục tiêu mang các nền tảng giao tiếp về một nơi. Tên Yona lấy cảm hứng từ Yoneda Lemma; “từ phân mảnh đến hợp nhất” là cách thương hiệu chuyển hóa cảm hứng đó thành sản phẩm. Nguồn chuẩn: `docs/brand-positioning.md`. Hộp thư là cách tổ chức trải nghiệm; Zalo cá nhân, Gmail và người dùng Yona là các kết nối hiện có, không định nghĩa toàn bộ thương hiệu. Sản phẩm vẫn B2C, không có nhân viên/team/phân công/báo cáo. Không diễn đạt mục tiêu dài hạn thành tuyên bố đã hỗ trợ mọi nền tảng.
