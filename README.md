@@ -19,5 +19,5 @@ Before committing: `make check`.
 
 ## Documentation
 
-- [Development guide](docs/development.md) (Vietnamese): feature status, local setup, i18n, repo layout, deployment
+- [Development guide](docs/development.md): feature status, local setup, i18n, repo layout, deployment
 - [Architecture](docs/system-architecture.md) · [UX decisions](docs/ux-decisions.md) · [Positioning](docs/brand-positioning.md) · [Deployment](docs/deployment.md)
