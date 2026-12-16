@@ -238,6 +238,14 @@ còn nằm trong DB, không còn code dùng).
 gửi chữ thuần (`text`), lựa chọn (nếu loại tin có) thành danh sách đánh số
 (`text_numbered`). Log `messaging.delivery.degraded`.
 
+### Album ảnh nhận về
+
+Khoá trung tính `content_attributes.media_group` (`id`, `index`, `total`): kênh gửi một
+album thành nhiều tin ảnh rời (Zalo cá nhân) thì driver đổ mã nhóm vào khoá này. Mỗi
+ảnh vẫn là một tin; hộp thư gom các tin liền nhau cùng `id`, cùng người gửi thành một
+lưới (`helpers/mediaGroup.ts`), thao tác và cảm xúc vẫn theo từng ảnh. Tin lưu trước
+khi có khoá này không được gom.
+
 ### Thẻ xem trước liên kết (mọi kênh, hai chiều)
 
 Khoá trung tính `content_attributes.link_preview` (`url`, `title`, `description`,

@@ -588,6 +588,12 @@ class IncomingMessageService
             $attributes['zca_message'] = $zcaMessage;
         }
 
+        $mediaGroup = $this->mediaGroup($zcaMessage);
+
+        if ($mediaGroup !== null) {
+            $attributes['media_group'] = $mediaGroup;
+        }
+
         // Tin nhóm: ai gửi, nhắc tên ai, thuộc nhóm nào — bong bóng lõi đọc khoá
         // chuẩn hoá này (docs/channel-capabilities.md §2.4 `group_threads`).
         $attributes = [...$attributes, ...$this->groupContext()];
@@ -719,6 +725,31 @@ class IncomingMessageService
         }
 
         return $snapshot;
+    }
+
+    /**
+     * Album Zalo là nhiều tin `chat.photo` rời, chỉ nối nhau bằng mã nhóm trong
+     * `content.params`. Quy về khoá trung tính `media_group` để giao diện gom lưới
+     * mà không phải biết tên trường của Zalo; mỗi ảnh vẫn là một tin riêng nên
+     * thả cảm xúc, trả lời, thu hồi vẫn đúng từng ảnh.
+     *
+     * @param  array<string, mixed>  $zcaMessage
+     * @return array{id: string, index: int, total: int}|null
+     */
+    private function mediaGroup(array $zcaMessage): ?array
+    {
+        $params = data_get($zcaMessage, 'content.params');
+        $params = is_string($params) ? json_decode($params, true) : $params;
+
+        if (! is_array($params) || blank($params['group_layout_id'] ?? null) || (int) ($params['total_item_in_group'] ?? 0) < 2) {
+            return null;
+        }
+
+        return [
+            'id' => (string) $params['group_layout_id'],
+            'index' => (int) ($params['id_in_group'] ?? 0),
+            'total' => (int) $params['total_item_in_group'],
+        ];
     }
 
     private function backfillZcaMessage(Message $message): void

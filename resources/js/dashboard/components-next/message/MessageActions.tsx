@@ -143,7 +143,8 @@ interface OpenMenu {
 
 // Thanh thao tác nằm giữa chiều cao bong bóng; bong bóng cao (thư email) thì
 // đứng ở đầu và bám theo khi cuộn, để không trôi ra giữa vùng trống.
-export type ActionBarPlacement = 'center' | 'top';
+// Ô lưới album không có chỗ cho thanh nằm cạnh: `overlay` chỉ đặt nút ⋯ đè lên góc ảnh.
+export type ActionBarPlacement = 'center' | 'top' | 'overlay';
 
 export default function MessageActions({
     className = '',
@@ -375,7 +376,8 @@ export default function MessageActions({
         endGesture();
     };
 
-    const isBarVisible = !isHoverlessPointer && (flags.react || flags.reply || hasMenuActions);
+    const isOverlay = barPlacement === 'overlay';
+    const isBarVisible = !isHoverlessPointer && (isOverlay ? hasMenuActions : flags.react || flags.reply || hasMenuActions);
     // Vùng bấm 32px (WCAG 2.2 Target Size tối thiểu 24px, chuột cần ít nhất 32px mới thoải mái).
     const barButtonClass =
         'size-8 grid place-content-center rounded-md text-n-slate-11 hover:text-n-slate-12 hover:bg-n-alpha-2 cursor-pointer transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand';
@@ -385,13 +387,15 @@ export default function MessageActions({
         <div
             ref={barRef}
             data-testid="message-action-bar"
-            className={`relative flex shrink-0 items-center gap-0.5 transition-opacity duration-150 ${
-                barPlacement === 'top' ? 'self-start sticky top-2 z-10' : 'self-center'
-            } ${
-                isBarPinned ? 'opacity-100' : 'opacity-0 focus-within:opacity-100 group-hover/message:opacity-100'
-            } ${orientation === ORIENTATION.RIGHT ? 'me-1' : 'ms-1'}`}
+            className={`flex shrink-0 items-center gap-0.5 transition-opacity duration-150 ${
+                isOverlay
+                    ? `absolute top-1 right-1 z-10 rounded-md bg-n-solid-2 shadow-sm ${isBarPinned ? 'opacity-100' : 'opacity-0 focus-within:opacity-100 group-hover/tile:opacity-100'}`
+                    : `relative ${barPlacement === 'top' ? 'self-start sticky top-2 z-10' : 'self-center'} ${
+                          isBarPinned ? 'opacity-100' : 'opacity-0 focus-within:opacity-100 group-hover/message:opacity-100'
+                      } ${orientation === ORIENTATION.RIGHT ? 'me-1' : 'ms-1'}`
+            }`}
         >
-            {flags.react ? (
+            {flags.react && !isOverlay ? (
                 <button
                     type="button"
                     className={barButtonClass}
@@ -403,7 +407,7 @@ export default function MessageActions({
                     <Icon icon="i-lucide-smile-plus" className="size-4" />
                 </button>
             ) : null}
-            {flags.reply ? (
+            {flags.reply && !isOverlay ? (
                 <button
                     type="button"
                     className={barButtonClass}
@@ -496,7 +500,7 @@ export default function MessageActions({
                     primary={rankedActions.primary}
                     more={rankedActions.more}
                     labelOf={labelOf}
-                    reactions={openMenu.variant === 'sheet' && flags.react ? QUICK_REACTIONS : []}
+                    reactions={(openMenu.variant === 'sheet' || isOverlay) && flags.react ? QUICK_REACTIONS : []}
                     onReact={emoji => {
                         closeMenu();
                         onToggleReaction?.(emoji);

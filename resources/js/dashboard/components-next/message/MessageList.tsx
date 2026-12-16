@@ -12,6 +12,7 @@ import { messageStamp, messageTimestamp } from 'shared/helpers/timeHelper';
 
 import Message from './Message';
 import SeenBy from './SeenBy';
+import { groupMediaAlbums } from './helpers/mediaGroup';
 import { placeReadMarkers } from './helpers/readMarkers';
 import { MESSAGE_STATUS, MESSAGE_TYPES } from './constants';
 import type { MessageAttachment } from './helpers/attachments';
@@ -149,7 +150,9 @@ const MessageList = forwardRef<HTMLUListElement, MessageListProps>(function Mess
 ) {
     // Một sự kiện cuộc gọi một mục: tin bắt đầu đã có thẻ kết thúc thì không vẽ, kể cả khi gộp cụm.
     const visibleMessages = useMemo(() => withoutSupersededStartNotices(withoutHiddenActivities(messages)), [messages]);
-    const groupPositions = useMemo(() => resolveGroupPositions(visibleMessages.map(toGroupableMessage)), [visibleMessages]);
+    // Một mục là một tin, hoặc cả album ảnh nhận thành nhiều tin liền nhau.
+    const entries = useMemo(() => groupMediaAlbums(visibleMessages), [visibleMessages]);
+    const groupPositions = useMemo(() => resolveGroupPositions(entries.map(entry => toGroupableMessage(entry.lead))), [entries]);
     const readMarkers = useMemo(() => placeReadMarkers(visibleMessages, readers), [visibleMessages, readers]);
     const resolveReactorName = useMemo(
         () => createReactorNameResolver(messages, groupMembers),
@@ -164,45 +167,61 @@ const MessageList = forwardRef<HTMLUListElement, MessageListProps>(function Mess
             onScroll={onScroll}
         >
             {beforeAll}
-            {visibleMessages.map((message, index) => (
-                <Fragment key={message.id}>
-                    {firstUnreadId != null && message.id === firstUnreadId && unreadBadge}
-                    {needsTimeDivider(index > 0 ? messageSentAt(visibleMessages[index - 1]) : null, messageSentAt(message)) ? (
-                        <li
-                            data-testid="message-time-divider"
-                            className="list-none flex justify-center py-2 text-xs font-medium text-n-slate-11"
-                        >
-                            <time className="group-data-[wallpaper]/message-list:rounded-full group-data-[wallpaper]/message-list:px-2.5 group-data-[wallpaper]/message-list:py-1 group-data-[wallpaper]/message-list:overlay-surface">
-                                {timeDividerLabel(messageSentAt(message))}
-                            </time>
-                        </li>
-                    ) : null}
-                    <Message
-                        message={message}
-                        channelType={channelType}
-                        inboxCapabilities={inboxCapabilities}
-                        chatAttachments={chatAttachments}
-                        groupPosition={groupPositions[index]}
-                        resolveReactorName={resolveReactorName}
-                        inReplyTo={findInReplyTo(message, messages, replyTargets)}
-                        choiceOf={findChoiceOf(message, messages)}
-                        onRetry={onRetry}
-                        onToggleReaction={onToggleReaction}
-                        onDeleteMessage={onDeleteMessage}
-                        onReplyTo={onReplyTo}
-                        onForward={onForward}
-                        onCreateCannedResponse={onCreateCannedResponse}
-                        onTranslate={onTranslate}
-                        onMakeSticker={onMakeSticker}
-                        onSnapshot={onSnapshot}
-                        onSaveToNotebook={onSaveToNotebook}
-                        onTogglePin={onTogglePin}
-                        isPinned={pinnedMessageIds.has(message.id)}
-                        onJumpToMessage={onJumpToMessage}
-                    />
-                    {readMarkers.has(message.id) && <SeenBy readers={readMarkers.get(message.id)!} />}
-                </Fragment>
-            ))}
+            {entries.map(({ lead, album, members }, index) => {
+                const previousEntry = entries[index - 1];
+                const readersHere = members.flatMap(member => readMarkers.get(member.id) ?? []);
+                const messageProps = (message: ConversationMessage) => ({
+                    message,
+                    channelType,
+                    inboxCapabilities,
+                    chatAttachments,
+                    resolveReactorName,
+                    inReplyTo: findInReplyTo(message, messages, replyTargets),
+                    choiceOf: findChoiceOf(message, messages),
+                    onRetry,
+                    onToggleReaction,
+                    onDeleteMessage,
+                    onReplyTo,
+                    onForward,
+                    onCreateCannedResponse,
+                    onTranslate,
+                    onMakeSticker,
+                    onSnapshot,
+                    onSaveToNotebook,
+                    onTogglePin,
+                    isPinned: pinnedMessageIds.has(message.id),
+                    onJumpToMessage,
+                });
+
+                return (
+                    <Fragment key={lead.id}>
+                        {members.some(member => member.id === firstUnreadId) && unreadBadge}
+                        {needsTimeDivider(previousEntry ? messageSentAt(previousEntry.lead) : null, messageSentAt(lead)) ? (
+                            <li
+                                data-testid="message-time-divider"
+                                className="list-none flex justify-center py-2 text-xs font-medium text-n-slate-11"
+                            >
+                                <time className="group-data-[wallpaper]/message-list:rounded-full group-data-[wallpaper]/message-list:px-2.5 group-data-[wallpaper]/message-list:py-1 group-data-[wallpaper]/message-list:overlay-surface">
+                                    {timeDividerLabel(messageSentAt(lead))}
+                                </time>
+                            </li>
+                        ) : null}
+                        <Message
+                            {...messageProps(lead)}
+                            groupPosition={groupPositions[index]}
+                            album={
+                                album
+                                    ? {
+                                          messages: album,
+                                          renderTile: (member, tile) => <Message {...messageProps(member)} albumTile={tile} />,
+                                      }
+                                    : undefined
+                            }
+                        />
+                        {readersHere.length > 0 && <SeenBy readers={readersHere} />}
+                    </Fragment>
+                );
+            })}
             {after}
         </ul>
     );

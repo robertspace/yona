@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
-import type { CSSProperties } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import Icon from 'dashboard/components-next/icon/Icon';
 import GalleryView from 'dashboard/components/widgets/conversation/components/GalleryView';
-import { imageGridTemplateColumns, planImageGrid } from 'shared/helpers/imageGrid';
+import { imageGridTemplateColumns, planAlbumGrid, planImageGrid } from 'shared/helpers/imageGrid';
 import { formatDuration } from 'shared/helpers/timeHelper';
 
 import { t } from '../../../../i18n';
@@ -213,17 +213,19 @@ function SingleMedia({ attachment, onOpen }: { attachment: MessageAttachment; on
 interface MediaGridProps {
     media: MessageAttachment[];
     className?: string;
+    // Album: bọc từng ô bằng khung của tin chứa ảnh đó; có hàm này thì hiện đủ mọi ảnh.
+    wrapTile?: (attachment: MessageAttachment, tile: ReactNode) => ReactNode;
 }
 
 // Ảnh và video của một tin xếp thành lưới theo luật dùng chung; bấm một ô mở
 // trình xem ngay tại mục đó.
-export default function MediaGrid({ media, className = '' }: MediaGridProps) {
+export default function MediaGrid({ media, className = '', wrapTile }: MediaGridProps) {
     const { filteredCurrentChatAttachments } = useMessageContext();
     const [openedAttachment, setOpenedAttachment] = useState<MessageAttachment | null>(null);
 
     if (!media.length) return null;
 
-    const plan = planImageGrid(media);
+    const plan = wrapTile ? planAlbumGrid(media) : planImageGrid(media);
     const galleryItems = openedAttachment
         ? resolveGalleryItems(media, filteredCurrentChatAttachments, openedAttachment)
         : [];
@@ -235,18 +237,22 @@ export default function MediaGrid({ media, className = '' }: MediaGridProps) {
                     <SingleMedia attachment={media[0]} onOpen={() => setOpenedAttachment(media[0])} />
                 ) : (
                     <div
-                        className="grid gap-0.5 w-72 max-w-full"
+                        className={`grid gap-0.5 max-w-full ${wrapTile ? 'w-96' : 'w-72'}`}
                         style={{ gridTemplateColumns: imageGridTemplateColumns(plan.columns) }}
                     >
                         {plan.tiles.map((tile) =>
                             tile.kind === 'image' ? (
-                                <MediaTile
-                                    key={tile.image.id}
-                                    attachment={tile.image}
-                                    className="aspect-square"
-                                    prefersThumbnail
-                                    onOpen={() => setOpenedAttachment(tile.image)}
-                                />
+                                <Fragment key={tile.image.id}>
+                                    {(wrapTile ?? ((_, content) => content))(
+                                        tile.image,
+                                        <MediaTile
+                                            attachment={tile.image}
+                                            className={`aspect-square ${wrapTile ? 'w-full rounded-lg' : ''}`}
+                                            prefersThumbnail
+                                            onOpen={() => setOpenedAttachment(tile.image)}
+                                        />,
+                                    )}
+                                </Fragment>
                             ) : (
                                 <MediaTile
                                     key={`overflow-${media[tile.firstHiddenIndex].id}`}

@@ -41,6 +41,13 @@ export function planImageGrid<T>(images: readonly T[], maxTiles = IMAGE_GRID_MAX
     return { layout, columns: COLUMNS_BY_LAYOUT[layout], tiles };
 }
 
+// Album (mỗi ảnh một tin) hiện đủ mọi ảnh, không gộp "+N": ảnh nào cũng phải bấm và thao tác được.
+export function planAlbumGrid<T>(images: readonly T[]): ImageGridPlan<T> {
+    const plan = planImageGrid(images, images.length);
+
+    return images.length > 4 ? { ...plan, columns: 3 } : plan;
+}
+
 // Giá trị `grid-template-columns` của lưới, cùng một nguồn cho mọi bề mặt.
 export const imageGridTemplateColumns = (columns: ImageGridPlan<unknown>['columns']): string =>
     Array.from({ length: columns }, () => '1fr').join(' ');

@@ -16,7 +16,8 @@ function reactorLabels(group: ReactionGroup, resolveName: (by: string) => string
     return [...new Set(labels.filter((label): label is string => Boolean(label)))];
 }
 
-export default function MessageReactions() {
+// `inset`: viên nằm trong ô lưới album thay vì đè ra mép dưới (ô ngay dưới sẽ che mất).
+export default function MessageReactions({ inset = false }: { inset?: boolean }) {
     const { contentAttributes, orientation, onToggleReaction, resolveReactorName } = useMessageContext();
     const [isListOpen, setIsListOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -50,7 +51,7 @@ export default function MessageReactions() {
     const resolveName = resolveReactorName ?? (() => null);
 
     return (
-        <div ref={containerRef} className={`absolute -bottom-3.5 z-10 ${pillSideClass}`}>
+        <div ref={containerRef} className={`absolute z-10 ${inset ? 'bottom-1' : '-bottom-3.5'} ${pillSideClass}`}>
             <button
                 type="button"
                 data-yona-reactions

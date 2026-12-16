@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { messageSentAt } from 'dashboard/conversation/messageTime';
 import { resolveStructured } from 'shared/messaging';
 import StructuredBubble, { ChoiceOfLabel } from './bubbles/Structured';
@@ -24,6 +24,8 @@ import type { MessageOrientation, MessageVariant } from './constants';
 import MessageActions from './MessageActions';
 import MessageError from './MessageError';
 import MessageMeta from './MessageMeta';
+import MessageReactions from './MessageReactions';
+import AlbumBubble from './bubbles/Album';
 import ActivityBubble from './bubbles/Activity';
 import { callNoticeSide } from './helpers/callNotice';
 import AudioBubble from './bubbles/Audio';
@@ -83,6 +85,10 @@ interface MessageProps {
     onTogglePin?: (message: ConversationMessage) => void;
     isPinned?: boolean;
     onJumpToMessage?: (messageId: number) => void;
+    // Tin đại diện một album: vùng bong bóng vẽ lưới của cả album (mỗi ô là một `Message` có `albumTile`).
+    album?: { messages: readonly ConversationMessage[]; renderTile: (message: ConversationMessage, tile: ReactNode) => ReactNode };
+    // Tin này đang là một ô trong lưới album: `albumTile` là ô ảnh của nó.
+    albumTile?: ReactNode;
 }
 
 const FLEX_ORIENTATION_MAP: Record<string, string> = {
@@ -156,6 +162,8 @@ export default function Message({
     onTogglePin,
     isPinned = false,
     onJumpToMessage,
+    album,
+    albumTile,
 }: MessageProps) {
     const messageType = message.message_type;
     const status = message.status;
@@ -307,15 +315,27 @@ export default function Message({
 
     if (!shouldRenderMessage) return null;
 
+    if (albumTile) {
+        return (
+            <MessageProvider value={contextValue}>
+                <div id={`message${message.id}`} data-message-id={message.id} className="group/tile relative min-w-0">
+                    <MessageActions barPlacement="overlay">{albumTile}</MessageActions>
+                    <MessageReactions inset />
+                </div>
+            </MessageProvider>
+        );
+    }
+
     // Trạng thái gửi và khoá ghi chú chỉ ở tin cuối nhóm; email tự vẽ dòng giờ trong khung thư.
     const showsStatusRow = !shouldGroupWithNext && variant !== MESSAGE_VARIANTS.EMAIL;
     const hasFooter = Boolean(contentAttributes.external_error) || isExternalEcho || showsStatusRow || Boolean(choiceOf);
 
     return (
         <MessageProvider value={contextValue}>
+            {/* Hàng album không mang id: mỗi ô ảnh đã mang id tin của nó để nhảy tới đúng ảnh. */}
             <div
-                id={`message${message.id}`}
-                data-message-id={message.id}
+                id={album ? undefined : `message${message.id}`}
+                data-message-id={album ? undefined : message.id}
                 className={`flex w-full group/message message-bubble-container ${FLEX_ORIENTATION_MAP[orientation]} ${
                     shouldGroupWithNext ? 'group-with-next mb-0.5' : 'mb-3'
                 }`}
@@ -349,6 +369,10 @@ export default function Message({
                         {isInitiatedNotice ? (
                             <div className={`[grid-area:bubble] flex min-w-0 items-end ${bubbleSideClass}`}>
                                 <ActivityBubble />
+                            </div>
+                        ) : album ? (
+                            <div className={`[grid-area:bubble] flex min-w-0 items-end ${bubbleSideClass}`}>
+                                <AlbumBubble {...album} />
                             </div>
                         ) : (
                             <MessageActions barPlacement={isEmailVariant ? 'top' : 'center'} className={`[grid-area:bubble] flex min-w-0 items-end ${bubbleSideClass}`}>

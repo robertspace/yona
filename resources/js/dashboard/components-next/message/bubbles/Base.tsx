@@ -62,6 +62,8 @@ interface BaseBubbleProps {
     // Khung không nền (khối ảnh/video): không màu, không bo theo nhóm; phần đầu
     // (trích dẫn, người gửi, chuyển tiếp) không nới bề ngang khối.
     bare?: boolean;
+    // Album tự vẽ cảm xúc trên từng ảnh nên khung chung không vẽ lại của tin đầu.
+    hideReactions?: boolean;
     onClick?: MouseEventHandler<HTMLDivElement>;
     children: ReactNode;
 }
@@ -72,6 +74,7 @@ export default function BaseBubble({
     title,
     dataBubbleName,
     bare = false,
+    hideReactions = false,
     onClick,
     children,
 }: BaseBubbleProps) {
@@ -87,7 +90,7 @@ export default function BaseBubble({
     } = useMessageContext();
 
     // Viên cảm xúc đè mép dưới bong bóng; chừa chỗ bên dưới để không đè tin sau.
-    const hasReactions = readReactions(contentAttributes).length > 0;
+    const hasReactions = !hideReactions && readReactions(contentAttributes).length > 0;
 
     // Tin nhóm: tên người gửi thật đứng trên nội dung như app gốc của kênh (ảnh
     // của người đó nằm ở cột avatar bên trái) — không có dòng này thì mọi tin
@@ -199,7 +202,7 @@ export default function BaseBubble({
                     <MessageMeta className={`${FLEX_ORIENTATION_MAP[orientation]} px-3 pb-3 text-n-slate-11 mt-2`} />
                 )}
             </div>
-            <MessageReactions />
+            {hideReactions ? null : <MessageReactions />}
         </div>
     );
 }

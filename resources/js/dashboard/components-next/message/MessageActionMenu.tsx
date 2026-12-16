@@ -175,6 +175,27 @@ export default function MessageActionMenu({
         </div>
     );
 
+    const reactionRow =
+        reactions.length > 0 && onReact ? (
+            <div
+                role="group"
+                aria-label={t('CONVERSATION.MESSAGE_ACTIONS.REACT')}
+                className={`flex items-center justify-around gap-1 border-b border-n-weak ${isSheet ? 'px-3 py-2' : 'p-1'}`}
+            >
+                {reactions.map(emoji => (
+                    <button
+                        key={emoji}
+                        type="button"
+                        aria-label={emoji}
+                        className={`grid place-content-center rounded-full hover:bg-n-alpha-2 cursor-pointer ${isSheet ? 'size-11 text-2xl' : 'size-8 text-lg'}`}
+                        onClick={() => onReact(emoji)}
+                    >
+                        {emoji}
+                    </button>
+                ))}
+            </div>
+        ) : null;
+
     const content = isSheet ? (
         <div className="fixed inset-0 z-50 flex flex-col justify-end">
             <div aria-hidden="true" className="absolute inset-0 bg-n-alpha-black1" onClick={onClose} />
@@ -186,25 +207,7 @@ export default function MessageActionMenu({
                 className="relative rounded-t-2xl border-t border-n-weak bg-n-solid-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] shadow-lg"
             >
                 <div aria-hidden="true" className="mx-auto mt-2 mb-1 h-1 w-10 rounded-full bg-n-slate-6" />
-                {reactions.length > 0 && onReact ? (
-                    <div
-                        role="group"
-                        aria-label={t('CONVERSATION.MESSAGE_ACTIONS.REACT')}
-                        className="flex items-center justify-around gap-1 px-3 py-2 border-b border-n-weak"
-                    >
-                        {reactions.map(emoji => (
-                            <button
-                                key={emoji}
-                                type="button"
-                                aria-label={emoji}
-                                className="size-11 grid place-content-center rounded-full text-2xl hover:bg-n-alpha-2 cursor-pointer"
-                                onClick={() => onReact(emoji)}
-                            >
-                                {emoji}
-                            </button>
-                        ))}
-                    </div>
-                ) : null}
+                {reactionRow}
                 {menu}
             </div>
         </div>
@@ -214,6 +217,7 @@ export default function MessageActionMenu({
             style={{ left: position.x, top: position.y }}
             className="fixed z-50 rounded-lg border border-n-weak bg-n-solid-2 shadow-lg"
         >
+            {reactionRow}
             {menu}
         </div>
     );
